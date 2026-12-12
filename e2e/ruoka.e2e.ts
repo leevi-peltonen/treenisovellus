@@ -31,7 +31,9 @@ test("ruokarajoitukset: kalliit ja poissuljetut ruoat korvataan", async ({ page 
   await page.getByLabel("Paino").fill("80");
   await page.getByRole("button", { name: "Aloita ruokavalio" }).click();
 
-  await page.getByRole("tab", { name: "Tavoitteet" }).click();
+  // Ruokarajoitukset ovat Asetuksissa (⚙ → Ruokavalio).
+  await page.getByRole("tab", { name: "Asetukset" }).click();
+  await page.getByRole("navigation", { name: "Asetusryhmät" }).getByRole("button", { name: "Ruokavalio" }).click();
   await page.getByLabel("Jätä kalliit ruoat pois").check();
   await page.getByLabel("Lisää poissuljettava ruoka").selectOption({ label: "Banaani" });
   await expect(page.getByRole("button", { name: "Poista rajoitus: Banaani" })).toBeVisible();
@@ -40,6 +42,7 @@ test("ruokarajoitukset: kalliit ja poissuljetut ruoat korvataan", async ({ page 
   await page.screenshot({ path: "test-results/ruokarajoitukset.png", fullPage: true });
 
   // Viikon ostoslistalla ei ole rajattuja ruokia.
+  await page.getByRole("tab", { name: "Ruokavalio" }).click();
   await page.getByRole("tab", { name: "Viikko" }).click();
   await page.getByLabel("Vain tulevat päivät").uncheck();
   const list = page.locator(".shopping");

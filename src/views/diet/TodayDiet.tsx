@@ -202,7 +202,7 @@ export default function TodayDiet({
                       <strong>{planned.meal.name}</strong>
                       <MacroLine m={planned.totals} />
                       {planned.meal.swaps && (
-                        <span className="sub swap-note" title="Ruokarajoitusten takia korvatut ruoat (Tavoitteet-välilehti)">
+                        <span className="sub swap-note" title="Ruokarajoitusten takia korvatut ruoat (Asetukset → Ruokavalio)">
                           Korvattu: {swapLabels(planned.meal).join(", ")}
                         </span>
                       )}

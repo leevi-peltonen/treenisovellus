@@ -5,8 +5,12 @@ import PreferenceSettings from "./settings/PreferenceSettings";
 import ReminderSettings from "./settings/ReminderSettings";
 import VoiceSettings from "./settings/VoiceSettings";
 import ExportSettings from "./settings/ExportSettings";
+import ProfileSettings from "./settings/ProfileSettings";
+import DietSettings from "./settings/DietSettings";
+import StretchSettings from "./settings/StretchSettings";
 import { getInventory, saveInventory } from "../training/repo";
 import type { Inventory } from "../training/inventory";
+import type { SettingsSection } from "../nav";
 
 /** Välinevarasto: tallentuu heti, kun jotain muutetaan. */
 function InventorySettings() {
@@ -41,17 +45,53 @@ function InventorySettings() {
   );
 }
 
-/** Asetukset-välilehti: välineet, mieltymykset, muistutukset ja varmuuskopiot. */
-export default function SettingsView() {
+const SECTIONS: { id: SettingsSection; label: string }[] = [
+  { id: "minä", label: "Minä ja tavoite" },
+  { id: "välineet", label: "Välineet" },
+  { id: "treeni", label: "Treeni" },
+  { id: "ruokavalio", label: "Ruokavalio" },
+  { id: "venyttely", label: "Venyttely ja tauot" },
+  { id: "ääni", label: "Ääni ja ilmoitukset" },
+  { id: "tiedot", label: "Tiedot ja varmuuskopiot" },
+];
+
+/** Asetukset (⚙): kaikki asetukset ryhmiteltyinä yhdessä paikassa. Kaikki tallentuu heti. */
+export default function SettingsView({ section: initial }: { section?: SettingsSection }) {
+  const [section, setSection] = useState<SettingsSection>(initial ?? "minä");
+  // Toisesta näkymästä tuleva linkki voi avata tietyn ryhmän, vaikka asetukset olisivat jo auki.
+  useEffect(() => {
+    if (initial) setSection(initial);
+  }, [initial]);
+
   return (
     <div className="settings">
-      <h2>Asetukset</h2>
-      <InventorySettings />
-      <PreferenceSettings />
-      <VoiceSettings />
-      <ReminderSettings />
-      <ExportSettings />
-      <BackupSettings />
+      <nav className="settings-nav" aria-label="Asetusryhmät">
+        <h2>Asetukset</h2>
+        {SECTIONS.map((s) => (
+          <button key={s.id} className={s.id === section ? "active" : ""} aria-current={s.id === section ? "page" : undefined} onClick={() => setSection(s.id)}>
+            {s.label}
+          </button>
+        ))}
+      </nav>
+      <div className="settings-body">
+        {section === "minä" && <ProfileSettings />}
+        {section === "välineet" && <InventorySettings />}
+        {section === "treeni" && <PreferenceSettings />}
+        {section === "ruokavalio" && <DietSettings />}
+        {section === "venyttely" && <StretchSettings />}
+        {section === "ääni" && (
+          <>
+            <VoiceSettings />
+            <ReminderSettings />
+          </>
+        )}
+        {section === "tiedot" && (
+          <>
+            <ExportSettings />
+            <BackupSettings />
+          </>
+        )}
+      </div>
     </div>
   );
 }

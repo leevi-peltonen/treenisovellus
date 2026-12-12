@@ -86,6 +86,9 @@ body { margin: 0; }
 
 .tab:hover { color: var(--accent); }
 .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+.topbar .tabs { flex: 1; }
+/* Asetukset on kuvake yläpalkin oikeassa reunassa, ei tavallinen välilehti. */
+.tab.gear { margin-left: auto; font-size: 1.3rem; line-height: 1; padding: 0.85rem 0.7rem; }
 
 .content { padding: 1.5rem; max-width: 1100px; width: 100%; }
 .muted { opacity: 0.7; }
@@ -487,7 +490,20 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
 .update-banner .row { margin: 0; }
 
 /* --- Asetukset: välineet (#37) ja varmuuskopiot (#27) ------------------------ */
-.settings { max-width: 860px; }
+.settings { display: flex; gap: 1.5rem; align-items: flex-start; }
+.settings-nav { flex: none; width: 200px; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 0; }
+.settings-nav h2 { margin: 0 0 0.6rem; }
+.settings-nav button {
+  font: inherit; text-align: left; background: none; border: none; border-radius: 8px;
+  padding: 0.5rem 0.7rem; cursor: pointer; color: inherit;
+}
+.settings-nav button:hover { color: var(--accent); }
+.settings-nav button.active { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-weight: 600; }
+.settings-body { flex: 1; min-width: 0; max-width: 900px; }
+.settings-body .wizard { margin: 0; }
+.settings-more { margin-top: 0.8rem; }
+.subtabs-info .link { margin-left: 0.8rem; font-weight: 500; }
+.settings-more summary { cursor: pointer; color: var(--text-muted); }
 .settings-section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.2rem; margin-bottom: 1rem; }
 .settings-section h3 { margin-top: 0; }
 .inventory .row { flex-wrap: wrap; }

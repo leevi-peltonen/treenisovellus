@@ -12,7 +12,7 @@ import {
   type RoutineType,
   type StretchGear,
 } from "../../stretching/generator";
-import { deleteStretchSession, getStretchGear, getStretchGoal, saveStretchGear, saveStretchGoal, type StretchGoal } from "../../stretching/repo";
+import { deleteStretchSession, getStretchGear, getStretchGoal, saveStretchGear, type StretchGoal } from "../../stretching/repo";
 import { goalProgress, streak, weeklyMinutes } from "../../stretching/stats";
 import { latestWeights } from "../../stretching/mobility";
 import { formatLong, formatShort, todayIso } from "../../training/dates";
@@ -20,14 +20,14 @@ import { fmtClock } from "../../training/format";
 import type { Program, WorkoutSummary } from "../../training/repo";
 import StretchSession, { routineLabel } from "./StretchSession";
 import MobilityPanel from "./MobilityPanel";
-import ReminderPanel from "./ReminderPanel";
+import { navigate } from "../../nav";
 import { trainingMuscleGroups, useStretchSessions } from "./hooks";
 import { ConfirmButton } from "../training/shared";
 import "./stretching.css";
 
 const minutesText = (sec: number) => `${Math.max(1, Math.round(sec / 60))} min`;
 
-/** Treeni-välilehden Venyttely: rutiinin valinta ja esikatselu, tilanne, testit, muistutus ja historia. */
+/** Treeni-välilehden Venyttely: rutiinin valinta ja esikatselu, tilanne, testit ja historia. Asetukset ovat Asetuksissa. */
 export default function StretchingView({ program, workouts }: { program: Program | null; workouts: WorkoutSummary[] }) {
   const today = todayIso();
   const { sessions, error } = useStretchSessions();
@@ -66,11 +66,6 @@ export default function StretchingView({ program, workouts }: { program: Program
     const next = gear.includes(g) ? gear.filter((x) => x !== g) : [...gear, g];
     setGear(next);
     saveStretchGear(next).catch(() => undefined);
-  };
-
-  const updateGoal = (g: StretchGoal) => {
-    setGoal(g);
-    saveStretchGoal(g).catch(() => undefined);
   };
 
   const weekly = weeklyMinutes(sessions, 6, today);
@@ -166,7 +161,12 @@ export default function StretchingView({ program, workouts }: { program: Program
       </section>
 
       <section className="panel">
-        <h3>Tilanne</h3>
+        <div className="row" style={{ justifyContent: "space-between" }}>
+          <h3 style={{ margin: 0 }}>Tilanne</h3>
+          <button className="link small" onClick={() => navigate("settings", "venyttely")}>
+            Viikkotavoite ja taukomuistutus
+          </button>
+        </div>
         {error && <p className="error">{error}</p>}
         <div className="stat-row">
           <div>
@@ -194,25 +194,6 @@ export default function StretchingView({ program, workouts }: { program: Program
             </div>
           )}
         </div>
-        {goal && (
-          <div className="row" style={{ marginTop: "0.6rem", flexWrap: "wrap" }}>
-            <label>
-              Tavoite: lantion asento{" "}
-              <select value={goal.pelvisPerWeek} onChange={(e) => updateGoal({ ...goal, pelvisPerWeek: Number(e.target.value) })}>
-                {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </select>{" "}
-              kertaa viikossa
-            </label>
-            <label className="checks" style={{ marginTop: 0 }}>
-              <input type="checkbox" checked={goal.breaksOnWorkdays} onChange={(e) => updateGoal({ ...goal, breaksOnWorkdays: e.target.checked })} /> Taukojumppa
-              työpäivinä
-            </label>
-          </div>
-        )}
         <div className="week-bars" aria-label="Venyttelyminuutit viikoittain">
           {[...weekly].reverse().map((w) => (
             <div key={w.week} className="week-bar">
@@ -227,7 +208,6 @@ export default function StretchingView({ program, workouts }: { program: Program
       </section>
 
       <MobilityPanel program={program} onWeights={setWeights} />
-      <ReminderPanel />
 
       <section className="panel">
         <h3>Historia</h3>

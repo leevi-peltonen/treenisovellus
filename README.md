@@ -66,15 +66,16 @@ ladattavaksi työnkulun artefakteina, eikä julkaisua tehdä.
 | Polku | Sisältö |
 | --- | --- |
 | `src/App.tsx` | Pääikkuna ja välilehdet |
-| `src/views/` | Tänään (etusivu), Treeni, Liikkeet, Ruokavalio, Asetukset |
+| `src/views/` | Tänään (etusivu), Treeni, Ruokavalio, Liikkeet ja Asetukset (⚙ yläpalkin oikeassa reunassa) |
 | `src/views/HomeView.tsx` | Tänään-etusivu: päivän treeni, ruoka, viikko ja venyttely yhdellä silmäyksellä |
-| `src/views/settings/`, `src/components/InventoryEditor.tsx` | Asetukset: välineet ja painot, varmuuskopiot |
+| `src/views/settings/`, `src/components/InventoryEditor.tsx` | Asetukset ryhmittäin: minä ja tavoite, välineet, treeni, ruokavalio, venyttely ja tauot, ääni ja ilmoitukset, tiedot |
+| `src/nav.ts` | Siirtyminen välilehdelle ja asetusryhmään mistä tahansa näkymästä |
 | `src/backup.ts`, `src-tauri/src/backup.rs` | Tietokannan varmuuskopiot ja palautus |
-| `src/exporter.ts`, `src-tauri/src/export.rs` | Tietojen vienti CSV- ja JSON-tiedostoiksi (Asetukset → Tietojen vienti) |
+| `src/exporter.ts`, `src-tauri/src/export.rs` | Tietojen vienti CSV- ja JSON-tiedostoiksi (Asetukset → Tiedot ja varmuuskopiot) |
 | `src/views/training/` | Ohjattu aloitus, Tänään, kalenteri, ohjelman säätö, treenin kirjaus, historia, edistyminen |
 | `src/training/` | Treenilogiikka: ohjelmageneraattori, kalenteri, progressio, tilastot ja tietokantafunktiot |
 | `src/circuit/`, `src/views/circuit/` | Kuntopiiri: piirigeneraattori, ohjatun piirin aikajana, ehdotus lepopäivälle ja ohjattu tila |
-| `src/views/diet/` | Ruokavalion ohjattu aloitus, Tänään (päiväkirja), Viikko ja ostoslista, Paino, Ruoat, Tavoitteet |
+| `src/views/diet/` | Ruokavalion ohjattu aloitus, Tänään (päiväkirja), Viikko ja ostoslista, Paino, Ruoat |
 | `src/views/stretching/` | Venytykset Liikkeet-välilehdellä, ohjattu venyttely, Treeni → Venyttely, liikkuvuustesti, taukomuistutus |
 | `src/stretching/` | Venyttelylogiikka: rutiinigeneraattori, ohjatun venyttelyn aikajana, tilastot, liikkuvuustestit, taukomuistutus ja tietokantafunktiot |
 | `src/diet/` | Ruokavaliologiikka: kalori- ja makrolaskuri, elintarvikkeet, ateriapankki, ateriasuunnittelija, painotrendi ja tietokantafunktiot |
@@ -152,7 +153,7 @@ toistoalueet, lepoajat ja arvioidut aloituspainot.
   Väliin jäänyt treeni siirtyy seuraavalle treenipäivälle.
 - **Progressio** (`src/training/progression.ts`): kun kaikki sarjat menevät toistoalueen ylärajaan,
   paino nousee. Jos alaraja jää kahdesti vajaaksi, paino kevenee noin 10 %.
-- **Omat välineet ja painot** (`src/training/inventory.ts`, Asetukset → Välineet ja painot):
+- **Omat välineet ja painot** (`src/training/inventory.ts`, Asetukset → Välineet):
   säädettävien käsipainojen pienin ja suurin paino ja säätöaskel (tai tanko ja levyt), kahvakuulat
   kiinteinä painoina ja kuminauha. Aloituspainot ja progressio käyttävät vain näitä painoja. Kun
   suurin paino tulee vastaan (esim. yksi 5 kg kahvakuula), progressio jatkuu toistoilla, sitten
@@ -167,7 +168,7 @@ toistoalueet, lepoajat ja arvioidut aloituspainot.
 - **Ryhtiosio** (`src/training/posture.ts`): jokaisen treenin loppuun kaksi lantion asentoa ja istumatyötä
   tukevaa liikettä (kuollut kärpänen, lintukoira, kylkilankku tai Pallof-punnerrus sekä pakaranosto, simpukka
   tai sivuaskeleet kuminauhalla), eri treeneissä eri liikkeet. Päällä aina, ei koskaan tai liikkuvuustestin
-  mukaan (Asetukset → Mieltymykset, myös ohjatussa aloituksessa). Ohjelma ei muutu, ja aikabudjetissa osio
+  mukaan (Asetukset → Treeni, myös ohjatussa aloituksessa). Ohjelma ei muutu, ja aikabudjetissa osio
   karsitaan vasta muiden apuliikkeiden jälkeen.
 - **Treenin aikana**: liikkeen voi vaihtaa vain tähän treeniin, ja **Treenitila** näyttää liikkeen
   isona koko ikkunassa. Näppäimet: välilyönti = sarja tehty, ↑/↓ = toistot, ←/→ = paino,
@@ -175,7 +176,7 @@ toistoalueet, lepoajat ja arvioidut aloituspainot.
 - **Tempo** (`src/training/tempo.ts`): kun paino, toistot ja sarjat ovat täynnä, progressio ehdottaa
   tempoa 3-1-1-0. Treenitilan metronomi soittaa lasku- ja nostovaiheen ja laskee toistot; sen voi
   käynnistää käsin mille tahansa liikkeelle.
-- **Ääniohjaus** (`src/voice.ts`, Asetukset → Ääniohjaus): treenitilassa liike, sarja, toistot, paino ja
+- **Ääniohjaus** (`src/voice.ts`, Asetukset → Ääni ja ilmoitukset): treenitilassa liike, sarja, toistot, paino ja
   levon loppu puheena, ohjatussa venyttelyssä venytys, puolen vaihto ja loppu. Vaatii Windowsin
   suomenkielisen puheäänen; ilman sitä käytetään äänimerkkejä.
 - **Kuntopiiri** (`src/circuit/`, Treeni → Tänään): sovellus tekee 10, 15 tai 20 minuutin
@@ -202,7 +203,7 @@ toistoalueet, lepoajat ja arvioidut aloituspainot.
 
 ## Muistutukset
 
-Asetukset → Muistutukset: treenipäivänä valittuna kellonaikana tulee Windows-ilmoitus, jos päivän
+Asetukset → Ääni ja ilmoitukset: treenipäivänä valittuna kellonaikana tulee Windows-ilmoitus, jos päivän
 treeni on vielä tekemättä. Kun muistutukset ovat päällä, ikkunan sulkeminen pienentää sovelluksen
 ilmaisinalueelle (kuvakkeen valikosta Avaa tai Lopeta). Sovelluksen voi myös käynnistää Windowsin
 mukana pienennettynä ilmaisinalueelle. Pluginit: `tauri-plugin-notification`, `tauri-plugin-autostart`
@@ -214,7 +215,7 @@ Sovellus tekee tietokannasta varmuuskopion automaattisesti kerran päivässä k�
 ennen kuin uusi versio päivittää tietokannan rakennetta. Automaattisista kopioista säilytetään 14
 uusinta. Oletuskansio on `%APPDATA%\fi.leevi.treenisovellus\varmuuskopiot`.
 
-Asetukset-välilehdellä (Varmuuskopiot) voit
+Asetuksissa (Tiedot ja varmuuskopiot) voit
 
 - tehdä kopion heti (**Tee varmuuskopio nyt**) ja nähdä viimeisimmän kopion ajan,
 - vaihtaa kansion (**Vaihda kansio…**), esimerkiksi OneDrive-kansioon, jolloin kopiot siirtyvät
@@ -239,7 +240,7 @@ ja painoindeksistä, joten ne ovat valmiiksi valittuina.
 - **Ateriasuunnitelma** (`src/diet/planner.ts`): sovellus valitsee joka päivälle ateriat ateriapankista
   (`src/diet/meals.ts`) ja skaalaa annokset kaloritavoitteeseen. Sama ruoka ei toistu peräkkäisinä päivinä.
   Tänään-näkymässä ateria kirjataan yhdellä painalluksella ("Söin tämän"), ja viikkonäkymä kokoaa ostoslistan.
-- **Hinta ja allergiat** (`src/diet/filter.ts`): Ruokavalio → Tavoitteet -välilehdellä voi jättää kalliit
+- **Hinta ja allergiat** (`src/diet/filter.ts`): Asetukset → Ruokavalio -ryhmässä voi jättää kalliit
   ruoat pois sekä rastittaa allergeeneja ja yksittäisiä ruokia, joita ei syö. Suunnitelma korvaa ne saman
   korvausryhmän ruoalla, jonka makrojakauma on lähimpänä (esim. lohi → seiti, banaani → omena). Jos
   korvaajaa ei ole, ateriaa ei ehdoteta. Asetus tallentuu settings-tauluun (`diet.filter`).
@@ -256,8 +257,8 @@ ja painoindeksistä, joten ne ovat valmiiksi valittuina.
   näkyvät Ruokavalio-välilehdellä, ja muutoksen voi hylätä.
 - **Treeni- ja lepopäivät** (`cycleTargets` tiedostossa `src/diet/calc.ts`): treenikalenterin
   treenipäivinä noin 10 % enemmän energiaa ja lepopäivinä vastaavasti vähemmän, viikon summa pysyy
-  samana. Ero tehdään hiilihydraateilla. Kytketään pois Ruokavalio → Tavoitteet.
-- **Yksi tavoite** (rasvanpudotus, ylläpito, lihasmassa) valitaan Ruokavalio → Tavoitteet, ja se näkyy
+  samana. Ero tehdään hiilihydraateilla. Kytketään pois Asetukset → Ruokavalio.
+- **Yksi tavoite** (rasvanpudotus, ylläpito, lihasmassa) valitaan Asetukset → Minä ja tavoite, ja se näkyy
   myös Treeni-välilehdellä. Pudotuksessa apuliikkeiden sarjoja on noin 20 % vähemmän ja painot pidetään,
   vaikka toistot jäisivät vajaaksi; massakaudella apuliikkeiden sarjoja on noin 20 % enemmän. Tavoitteen
   vaihto ehdottaa uutta jaksoa.

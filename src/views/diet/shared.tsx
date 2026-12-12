@@ -125,19 +125,26 @@ export function TargetsBreakdown({ t }: { t: Targets }) {
   );
 }
 
-/** Profiilin kentät: käytössä ohjatussa aloituksessa ja Tavoitteet-näkymässä. */
+/** Profiilin kenttäryhmät; Asetuksissa ne näytetään eri ryhmissä. */
+export type ProfilePart = "perustiedot" | "tavoite" | "aktiivisuus" | "ruokavalio";
+const ALL_PARTS: ProfilePart[] = ["perustiedot", "tavoite", "aktiivisuus", "ruokavalio"];
+
+/** Profiilin kentät: käytössä ohjatussa aloituksessa ja Asetuksissa. */
 export function ProfileFields({
   p,
   onChange,
   activityHint,
+  parts = ALL_PARTS,
 }: {
   p: DietProfile;
   onChange: (p: DietProfile) => void;
   activityHint?: string | null;
+  parts?: ProfilePart[];
 }) {
   const set = <K extends keyof DietProfile>(k: K, v: DietProfile[K]) => onChange({ ...p, [k]: v });
   return (
     <>
+      {parts.includes("perustiedot") && (
       <fieldset>
         <legend>Perustiedot</legend>
         <div className="row">
@@ -159,7 +166,9 @@ export function ProfileFields({
           </label>
         </div>
       </fieldset>
+      )}
 
+      {parts.includes("tavoite") && (
       <fieldset>
         <legend>Tavoite</legend>
         <p className="hint-text">Sama tavoite ohjaa myös treeniä: pudotuksessa apuliikkeitä on vähemmän ja painot pidetään, massakaudella apuliikkeitä on enemmän.</p>
@@ -172,7 +181,9 @@ export function ProfileFields({
           ))}
         </div>
       </fieldset>
+      )}
 
+      {parts.includes("aktiivisuus") && (
       <fieldset>
         <legend>Aktiivisuus</legend>
         <div className="activity-list">
@@ -186,7 +197,9 @@ export function ProfileFields({
         </div>
         {activityHint && <p className="hint-text">{activityHint}</p>}
       </fieldset>
+      )}
 
+      {parts.includes("ruokavalio") && (
       <fieldset>
         <legend>Ruokavalio ja ateriarytmi</legend>
         <div className="row">
@@ -206,6 +219,7 @@ export function ProfileFields({
           </div>
         </div>
       </fieldset>
+      )}
     </>
   );
 }

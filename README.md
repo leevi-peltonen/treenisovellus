@@ -25,7 +25,7 @@ Ensimmäinen käynnistys kääntää Rust-osan ja kestää muutaman minuutin.
 Käyttöliittymää voi kokeilla myös pelkässä selaimessa: `npm run dev` ja avaa `http://localhost:1420`.
 Silloin data tallentuu selaimen muistiin (sql.js), ei sovelluksen tietokantaan.
 
-Yksikkötestit (ohjelmageneraattori, kalenteri, progressio, tilastot, kalorilaskuri, ateriasuunnitelma, painotrendi): `npm test`.
+Yksikkötestit (ohjelmageneraattori, kalenteri, progressio, tilastot, kalorilaskuri, ateriasuunnitelma, painotrendi, venytykset ja venyttelyrutiinit): `npm test`.
 
 Asennettava versio (`.msi` / `.exe`) tehdään komennolla `npm run tauri build`; tulos löytyy kansiosta `src-tauri/target/release/bundle/`.
 
@@ -40,12 +40,15 @@ Asennettava versio (`.msi` / `.exe`) tehdään komennolla `npm run tauri build`;
 | `src/views/training/` | Ohjattu aloitus, Tänään, kalenteri, ohjelman säätö, treenin kirjaus, historia, edistyminen |
 | `src/training/` | Treenilogiikka: ohjelmageneraattori, kalenteri, progressio, tilastot ja tietokantafunktiot |
 | `src/views/diet/` | Ruokavalion ohjattu aloitus, Tänään (päiväkirja), Viikko ja ostoslista, Paino, Ruoat, Tavoitteet |
+| `src/views/stretching/` | Venytykset Liikkeet-välilehdellä, ohjattu venyttely, Treeni → Venyttely, liikkuvuustesti, taukomuistutus |
+| `src/stretching/` | Venyttelylogiikka: rutiinigeneraattori, ohjatun venyttelyn aikajana, tilastot, liikkuvuustestit, taukomuistutus ja tietokantafunktiot |
 | `src/diet/` | Ruokavaliologiikka: kalori- ja makrolaskuri, elintarvikkeet, ateriapankki, ateriasuunnittelija, painotrendi ja tietokantafunktiot |
 | `scripts/fineli.mjs` | Finelin avoimen datan muunnos tiedostoksi `src/data/fineli.json` |
 | `src/db.ts` | Tietokantayhteys frontendista |
 | `src/devDb.ts` | Selaimen testitietokanta (sql.js), kun sovellusta ajetaan ilman Tauria |
 | `src/data/exercises.ts` | Liikepankki: nimet, lihasryhmät, ohjeet |
-| `src/anim/` | 3D-hahmo, animaatiomoottori ja liikkeiden animaatiot (three.js) |
+| `src/data/stretches.ts` | Venytyspankki: kohdealueet, pidot, paikka, ohjeet ja varoitukset |
+| `src/anim/` | 3D-hahmo, animaatiomoottori, liikkeiden ja venytysten animaatiot (three.js) |
 | `src/components/ExerciseViewer.tsx` | 3D-katselin |
 | `dev/preview.html` | Animaatioiden kehitysnäkymä (`npm run dev` → `/dev/preview.html`) |
 | `src-tauri/src/lib.rs` | Tauri-sovellus ja migraatioiden rekisteröinti |
@@ -59,6 +62,7 @@ Tietokanta tallentuu kansioon `%APPDATA%\fi.leevi.treenisovellus\treeni.db`.
 2. ✅ Liikepankki ja 3D-animoidut liikeohjeet (30 liikettä)
 3. ✅ Automaattinen treeniohjelma, kalenteri, treenien kirjaus ja edistyminen
 4. ✅ Ruokavalio: kalori- ja makrolaskuri, ruokavaliopohjat, automaattinen ateriasuunnitelma, ateriapäiväkirja ja painonseuranta
+7. ✅ Venyttely ja liikkuvuus: 29 venytystä 3D-ohjein, automaattiset rutiinit, ohjattu venyttely, liikkuvuustesti ja taukomuistutus
 
 ## 3D-animaatiot
 
@@ -71,6 +75,24 @@ käänteiskinematiikalla. Uuden liikkeen lisääminen:
 2. Lisää liike tiedostoon `src/data/exercises.ts` ja viittaa animaatioon `animation`-kentällä.
 3. Tarkista asento selaimessa: `npm run dev` ja avaa `http://localhost:1420/dev/preview.html`,
    konsolissa `show("kyykky", 0.5)`.
+
+Venytykset (`src/anim/stretchAnimations.ts`) ovat pidettäviä animaatioita: `hold`-kenttä kertoo,
+missä kohtaa hahmo pysyy asennossa hengittäen, ja pidon pituus tulee rutiinista. Toispuolinen
+venytys kirjoitetaan vasemmalle puolelle, ja oikea toistetaan peilattuna (`show("kyyhkyasento", 0.5, null, true)`).
+Polvet ja jalkaterät voi naulata lattiaan (`kneeAtL`, `footAtR` …), ja välineinä on tuoli, seinä/oviaukko ja kuminauha.
+
+## Venyttely
+
+- **Venytykset** löytyvät Liikkeet-välilehdeltä (valinta "Liikkeet | Venytykset"), ja "Kokeile" käynnistää
+  yksittäisen venytyksen ajastimen kanssa.
+- **Rutiinit** (`src/stretching/generator.ts`): taukojumppa, lantion asento, treenin jälkeen, lämmittely ja
+  iltavenyttely. Generaattori valitsee venytykset, järjestyksen (seisten → lattialla → makuulla) ja pidot
+  valittuun aikaan, ja liikkuvuustestin tulokset painottavat kireitä alueita.
+- **Ohjattu venyttely**: koko ikkunan näkymä, siirtymäaika asentoon, puolen vaihto äänimerkillä ja
+  automaattinen eteneminen. Välilyönti = tauko, → ohita, ← edellinen, Esc lopeta.
+- **Tänään ja kalenteri**: päivän ehdotukset Tänään-näkymässä, venytellyt päivät kalenterissa, putki,
+  viikon minuutit ja historia Treeni → Venyttely -näkymässä. Treenin päätteeksi "Venyttele 5 min".
+- **Taukomuistutus**: työaikana muistutus nousta tuolilta; kortista alkaa taukojumppa suoraan.
 
 ## Treeniohjelma
 

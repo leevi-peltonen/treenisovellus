@@ -5,6 +5,8 @@ import { planDay, type WorkoutDraft } from "../../training/session";
 import type { Program, ProgramDay, WorkoutSummary } from "../../training/repo";
 import { fmtDuration, fmtVolume } from "../../training/format";
 import { DayPlanList, useAsync } from "./shared";
+import StretchTodayCard from "../stretching/StretchTodayCard";
+import { trainingMuscleGroups } from "../stretching/hooks";
 
 export default function TodayView({
   program,
@@ -93,6 +95,12 @@ export default function TodayView({
           <p className="muted">Ohjelmassa ei ole päiviä. Lisää päivä Ohjelma-välilehdellä.</p>
         )}
       </section>
+
+      <StretchTodayCard
+        isTrainingDay={isToday || doneToday.length > 0}
+        trainedToday={doneToday.length > 0}
+        muscleGroups={trainingMuscleGroups(program, workouts, today, next?.dayIndex)}
+      />
 
       <section className="week">
         <h3>

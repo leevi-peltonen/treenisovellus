@@ -90,7 +90,7 @@ export interface ExerciseAnimation {
   /** Seinän etupinnan keskikohta lattiassa; seinä on kohtisuorassa Z-akselia vastaan. `door` = oviaukko keskellä. */
   wall?: { pos: Vec3; rotY?: number; door?: boolean };
   /** Kuminauhan osat: kukin pari on yksi suora nauhan pätkä. Oletus käsien välissä. */
-  band?: [BandEnd, BandEnd][];
+  bandEnds?: [BandEnd, BandEnd][];
   /**
    * Pidettävä venytys: toiston kohdat [alku, loppu] (0–1), joiden välissä hahmo pysyy asennossa.
    * Pidon pituus tulee soittimelta (rutiini), ei animaatiosta: `duration` on sisääntulon ja paluun

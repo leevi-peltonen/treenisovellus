@@ -175,7 +175,7 @@ export class Props {
           break;
         }
         case "band": {
-          const ends = (anim.band ?? [["handL", "handR"]]).map(
+          const ends = (anim.bandEnds ?? [["handL", "handR"]]).map(
             ([a, b]) => [this.swap(a, mirrored), this.swap(b, mirrored)] as [BandEnd, BandEnd],
           );
           const site = (e: BandEnd, out: THREE.Vector3) => {

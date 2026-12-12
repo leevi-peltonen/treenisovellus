@@ -156,7 +156,7 @@ const kyyhky = hold(QUAD_FEET, PIGEON, {
 const takareisi = hold(
   { ...SUPINE, hipL: [-30, 0, 2], kneeL: [40, 0, 0], hands: [0.14, 0.45, -0.1] },
   { ...SUPINE, hipL: [-82, 0, 2], ankleL: [-10, 0, 0], hands: [0.12, 0.55, -0.12] },
-  { props: ["mat", "band"], band: [["handL", "footL"], ["handR", "footL"]], highlight: ["thighs"], camera: FLOOR_SIDE, deeper: { hipL: [-88, 0, 2] } },
+  { props: ["mat", "band"], bandEnds: [["handL", "footL"], ["handR", "footL"]], highlight: ["thighs"], camera: FLOOR_SIDE, deeper: { hipL: [-88, 0, 2] } },
 );
 
 const perhonen = hold(
@@ -415,6 +415,51 @@ const kasienPyoritys: ExerciseAnimation = {
   camera: FRONT,
 };
 
+// === Liikkuvuustestit (#64) ====================================================
+
+const thomas = hold(
+  { pos: [0, 0.57, 0.12], rot: [0, 0, 0], hip: [-90, 0, 4], knee: [90, 0, 0], hands: [0.25, 0.5, 0.05] },
+  { pos: [0, 0.55, 0.12], rot: [-90, 0, 0], hipR: [-125, 0, 4], kneeR: [135, 0, 0], hipL: [8, 0, 4], kneeL: [85, 0, 0], neck: [12, 0, 0], hands: [-0.06, 0.95, 0.15] },
+  { props: ["bench"], bench: [0, 0.44, -0.4], highlight: ["thighs", "torsoLower"], camera: cam([2.6, 1.3, 1.1], [0, 0.55, -0.1]) },
+);
+
+const testiSeina = hold(
+  { pos: [0, 0.99, -0.03], rot: [0, 0, 0], shoulder: [0, 0, 6], elbow: [-8, 0, 0] },
+  { pos: [0, 0.99, -0.03], rot: [5, 0, 0], spine: [-6, 0, 0], handL: [0.02, 1.0, -0.17], shoulderR: [0, 0, 6] },
+  { feet: { x: 0.11, z: 0.02 }, props: ["wall"], wall: { pos: [0, 0, -0.2] }, highlight: ["torsoLower", "back"], camera: cam([2.8, 1.4, 1.4], [0, 0.95, -0.1]) },
+);
+
+const testiJalanNosto = hold(
+  { ...SUPINE },
+  { ...SUPINE, hipL: [-75, 0, 2], ankleL: [-10, 0, 0] },
+  { props: ["mat"], highlight: ["thighs"], camera: FLOOR_SIDE },
+);
+
+const testiKadetYlos = hold(
+  { pos: [0, 0.97, -0.05], rot: [0, 0, 0], shoulder: [0, 0, 6], elbow: [0, 0, 0] },
+  { pos: [0, 0.97, -0.05], rot: [0, 0, 0], shoulder: [-172, 0, 10], elbow: [0, 0, 0] },
+  { feet: { x: 0.11, z: 0.08 }, props: ["wall"], wall: { pos: [0, 0, -0.2] }, highlight: ["shoulders", "back"], camera: cam([2.8, 1.6, 1.6], [0, 1.2, -0.1]) },
+);
+
+const testiNiska: ExerciseAnimation = {
+  duration: 7,
+  feet: CHAIR_FEET,
+  base: CHAIR,
+  keys: [
+    { t: 0, pose: {} },
+    { t: 0.15, pose: { neck: [12, 0, 0] } },
+    { t: 0.3, pose: {} },
+    { t: 0.5, pose: { neck: [0, 70, 0] } },
+    { t: 0.6, pose: {} },
+    { t: 0.8, pose: { neck: [0, -70, 0] } },
+    { t: 1, pose: {} },
+  ],
+  props: ["chair"],
+  chair: CHAIR_PROP,
+  highlight: ["head"],
+  camera: cam([1.2, 1.5, 2.4], [0, 1.15, 0]),
+};
+
 /** Venytysten animaatiot slugin mukaan. Avaimet eivät törmää liikkeiden animaatioihin. */
 export const STRETCH_ANIMATIONS: Record<string, ExerciseAnimation> = {
   "lonkankoukistajan-venytys": lonkankoukistaja,
@@ -446,6 +491,11 @@ export const STRETCH_ANIMATIONS: Record<string, ExerciseAnimation> = {
   "pakaravenytys-tuolilla": pakaraTuoli,
   "lonkankoukistajan-venytys-seisten": lonkankoukistajaSeisten,
   "kasien-pyoritys": kasienPyoritys,
+  "testi-thomas": thomas,
+  "testi-seina": testiSeina,
+  "testi-jalan-nosto": testiJalanNosto,
+  "testi-kadet-ylos": testiKadetYlos,
+  "testi-niska": testiNiska,
 };
 
 /** Perusasennot uusien venytysten ja liikkuvuustestien pohjaksi. */

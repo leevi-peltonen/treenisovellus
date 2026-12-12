@@ -8,7 +8,7 @@ test("kuntopiiri: ohjattu piiri loppuun ja kirjaus historiaan", async ({ page })
   await page.getByRole("button", { name: "Tee treeniohjelma" }).click();
   await page.getByRole("button", { name: "Luo ohjelma" }).click();
 
-  // Treeni > Tänään: kuntopiirikortti
+  // Lepopäivänä Tänään-sivulla on kuntopiirikortti
   await page.getByRole("button", { name: "Tee kuntopiiri" }).click();
   await page.getByRole("group", { name: "Kesto" }).getByRole("button", { name: "10 min" }).click();
   await page.getByRole("group", { name: "Taso" }).getByRole("button", { name: "Aloittelija" }).click();
@@ -35,6 +35,7 @@ test("kuntopiiri: ohjattu piiri loppuun ja kirjaus historiaan", async ({ page })
   await expect(done).toHaveCount(0);
 
   // Historiassa omana tyyppinään
+  await page.getByRole("tab", { name: "Treeni" }).click();
   await page.getByRole("tab", { name: "Historia" }).click();
   await expect(page.locator(".history-list .item").first()).toContainText("Kuntopiiri");
   await expect(page.locator(".history-detail")).toContainText("2/2 kierrosta");

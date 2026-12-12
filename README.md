@@ -67,12 +67,12 @@ ladattavaksi työnkulun artefakteina, eikä julkaisua tehdä.
 | --- | --- |
 | `src/App.tsx` | Pääikkuna ja välilehdet |
 | `src/views/` | Tänään (etusivu), Treeni, Ruokavalio, Liikkeet ja Asetukset (⚙ yläpalkin oikeassa reunassa) |
-| `src/views/HomeView.tsx` | Tänään-etusivu: päivän treeni, ruoka, viikko ja venyttely yhdellä silmäyksellä |
+| `src/views/HomeView.tsx`, `src/views/home/` | Tänään-etusivu: treenin aloitus, ilmoitukset, venyttely, kuntopiiri, ruoka ("Söin tämän"), punnitus ja viikko |
 | `src/views/settings/`, `src/components/InventoryEditor.tsx` | Asetukset ryhmittäin: minä ja tavoite, välineet, treeni, ruokavalio, venyttely ja tauot, ääni ja ilmoitukset, tiedot |
 | `src/nav.ts` | Siirtyminen välilehdelle ja asetusryhmään mistä tahansa näkymästä |
 | `src/backup.ts`, `src-tauri/src/backup.rs` | Tietokannan varmuuskopiot ja palautus |
 | `src/exporter.ts`, `src-tauri/src/export.rs` | Tietojen vienti CSV- ja JSON-tiedostoiksi (Asetukset → Tiedot ja varmuuskopiot) |
-| `src/views/training/` | Ohjattu aloitus, Tänään, kalenteri, ohjelman säätö, treenin kirjaus, historia, edistyminen |
+| `src/views/training/` | Ohjattu aloitus, kalenteri, ohjelman säätö, treenin kirjaus, historia, edistyminen |
 | `src/training/` | Treenilogiikka: ohjelmageneraattori, kalenteri, progressio, tilastot ja tietokantafunktiot |
 | `src/circuit/`, `src/views/circuit/` | Kuntopiiri: piirigeneraattori, ohjatun piirin aikajana, ehdotus lepopäivälle ja ohjattu tila |
 | `src/views/diet/` | Ruokavalion ohjattu aloitus, Tänään (päiväkirja), Viikko ja ostoslista, Paino, Ruoat |
@@ -182,7 +182,7 @@ toistoalueet, lepoajat ja arvioidut aloituspainot.
 - **Ääniohjaus** (`src/voice.ts`, Asetukset → Ääni ja ilmoitukset): treenitilassa liike, sarja, toistot, paino ja
   levon loppu puheena, ohjatussa venyttelyssä venytys, puolen vaihto ja loppu. Vaatii Windowsin
   suomenkielisen puheäänen; ilman sitä käytetään äänimerkkejä.
-- **Kuntopiiri** (`src/circuit/`, Treeni → Tänään): sovellus tekee 10, 15 tai 20 minuutin
+- **Kuntopiiri** (`src/circuit/`, Tänään-sivu lepopäivinä): sovellus tekee 10, 15 tai 20 minuutin
   intervallipiirin omista välineistä (esim. kahvakuulaheilautus, goblet-kyykky, kuminauhasoutu,
   vuorikiipeilijä). Taso ratkaisee työ- ja lepoajat (30/30, 40/20 tai 45/15 s). Ohjattu tila näyttää
   liikkeen 3D-hahmona (levossa seuraavan), piippaa kolme viimeistä sekuntia ja kertoo liikkeet

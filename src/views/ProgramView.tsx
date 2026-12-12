@@ -1,22 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
-import { getActiveProgram, getInventory, getProfile, getProgram, listPrograms, listWorkouts, createProgram, setSetting } from "../training/repo";
+import { getActiveProgram, getProgram, listPrograms, listWorkouts } from "../training/repo";
 import type { Program, ProgramDay, ProgramSummary, WorkoutSummary } from "../training/repo";
-import { NEW_BLOCK_KEY, buildDraft, getBodyGoal, loadDraft, type WorkoutDraft } from "../training/session";
+import { buildDraft, getBodyGoal, loadDraft, type WorkoutDraft } from "../training/session";
 import { BODY_GOAL_LABEL } from "../training/adjust";
-import { generateProgram } from "../training/generator";
-import { listAvoided, type Readiness } from "../training/prefs";
+import type { Readiness } from "../training/prefs";
 import { isTauri } from "../db";
 import Wizard from "./training/Wizard";
-import TodayView from "./training/TodayView";
 import CalendarView from "./training/CalendarView";
 import ProgramEditor from "./training/ProgramEditor";
 import WorkoutSession from "./training/WorkoutSession";
 import HistoryView from "./training/HistoryView";
 import ProgressView from "./training/ProgressView";
 import StretchingView from "./stretching/StretchingView";
+import { navigate } from "../nav";
 
 const SUBTABS = [
-  { id: "today", label: "Tänään" },
   { id: "calendar", label: "Kalenteri" },
   { id: "program", label: "Ohjelma" },
   { id: "history", label: "Historia" },
@@ -25,9 +23,9 @@ const SUBTABS = [
 ] as const;
 type SubTab = (typeof SUBTABS)[number]["id"];
 
-/** Treeni-välilehti: ohjelma, kalenteri, kirjaus, historia ja edistyminen. */
+/** Treeni-välilehti: ohjelma, kalenteri, kirjaus, historia ja edistyminen. Päivän treeni aloitetaan Tänään-sivulta. */
 export default function ProgramView() {
-  const [tab, setTab] = useState<SubTab>("today");
+  const [tab, setTab] = useState<SubTab>("calendar");
   const [program, setProgram] = useState<Program | null>(null);
   const [viewedId, setViewedId] = useState<number | null>(null);
   const [viewed, setViewed] = useState<Program | null>(null);
@@ -76,27 +74,6 @@ export default function ProgramView() {
     setInSession(true);
   }
 
-  async function newBlock(levelUp: boolean) {
-    if (!program?.level || !program.goal) return setWizard(true);
-    const [profile, inventory, avoided, bodyGoal] = await Promise.all([getProfile(), getInventory(), listAvoided(), getBodyGoal()]);
-    // Uusi jakso ottaa käyttöön nykyiset välineet ja painot (#37).
-    const settings = {
-      level: levelUp ? ("keskitaso" as const) : program.level,
-      // Massakausi (#54) ohjaa ohjelman lihasmassatavoitteeseen; muut kehon tavoitteet pitävät ohjelman tavoitteen.
-      goal: bodyGoal === "massa" ? ("lihasmassa" as const) : program.goal,
-      weekdays: program.weekdays,
-      equipment: inventory.items,
-      inventory,
-      avoid: avoided.map((a) => a.slug),
-      bodyweightKg: profile.weightKg,
-      sex: profile.sex,
-      variation: program.variation + 1,
-    };
-    await createProgram(settings, generateProgram(settings));
-    await setSetting(NEW_BLOCK_KEY, "");
-    await reload();
-  }
-
   if (!loaded) return <p className="muted">Ladataan…</p>;
   if (error)
     return (
@@ -115,8 +92,8 @@ export default function ProgramView() {
         onDone={() => {
           setWizard(false);
           setViewedId(null);
-          setTab("today");
-          reload();
+          // Uusi ohjelma näkyy heti Tänään-sivulla, josta ensimmäinen treeni aloitetaan.
+          navigate("home");
         }}
       />
     );
@@ -131,7 +108,8 @@ export default function ProgramView() {
         }}
         onClose={() => {
           setInSession(false);
-          reload();
+          // Treenin jälkeen (tai pienennettäessä) palataan päivän näkymään.
+          navigate("home");
         }}
       />
     );
@@ -151,9 +129,6 @@ export default function ProgramView() {
       </nav>
       {!isTauri() && <p className="dev-note">Selaintila: data tallentuu vain tämän selaimen muistiin.</p>}
 
-      {tab === "today" && (
-        <TodayView program={program} workouts={workouts} draft={draft} onStart={start} onResume={() => setInSession(true)} onNewBlock={newBlock} />
-      )}
       {tab === "calendar" && <CalendarView program={program} workouts={workouts} canStart={!draft} onStart={start} />}
       {tab === "program" && viewed && (
         <ProgramEditor

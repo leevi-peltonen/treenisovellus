@@ -612,15 +612,28 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
 .day-kind.lepo { background: transparent; color: inherit; border: 1px solid var(--line); font-weight: 500; }
 .week-table .day-col .sub { display: block; }
 
-/* Tänään-etusivu (#91) */
+/* Tänään-etusivu (#91, #109): kaksi saraketta, kapeassa ikkunassa yksi */
 .home-date { margin: 0 0 0.8rem; font-size: 1.2rem; }
-.home-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; }
-.home-card { margin-bottom: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.home-date .muted { font-weight: 500; }
+.home-cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.home-col { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.home .home-col > * { margin: 0; }
+@media (max-width: 860px) { .home-cols { grid-template-columns: minmax(0, 1fr); } }
+.home-card { margin-bottom: 0; display: flex; flex-direction: column; gap: 0.45rem; }
+.home-card h3 { margin: 0; }
 .home-card p { margin: 0; }
-.home-card .btn { align-self: flex-start; margin-top: auto; }
-.home-macro { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
-.home-macro strong { font-size: 1.15rem; }
-.home-macro strong.over { color: var(--danger); }
+.home-card .row { margin: 0.2rem 0 0; flex-wrap: wrap; }
+.home-plan { list-style: none; margin: 0.2rem 0; padding: 0; }
+.home-plan li { display: flex; justify-content: space-between; gap: 0.6rem; padding: 0.3rem 0; border-bottom: 1px dashed var(--line); }
+.home-plan .link { font-weight: 500; }
+.home-left strong { font-size: 2rem; color: var(--accent); margin-right: 0.3rem; }
+.home-left strong.over { color: var(--danger); }
+.home-meal { display: flex; flex-direction: column; gap: 0.2rem; background: var(--soft); border-radius: 10px; padding: 0.6rem 0.8rem; }
+.home-meal select { max-width: 14rem; }
+.home-notice { display: flex; flex-direction: column; gap: 0.3rem; border: 1px dashed var(--accent); border-radius: 10px; padding: 0.5rem 0.7rem; font-size: 0.9rem; }
+.week-strip.compact { gap: 0.25rem; }
+.week-strip.compact .week-day { min-height: 3.2rem; padding: 0.35rem; }
+.week-strip.compact .label { font-size: 0.75rem; overflow-wrap: anywhere; }
 
 /* Tempometronomi (#89) */
 .metronome { display: flex; gap: 0.8rem; align-items: stretch; margin: 0.6rem 0; }

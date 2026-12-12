@@ -1,5 +1,5 @@
 /** Käynnissä oleva treeni. Tallentuu localStorageen, joten se säilyy vaikka sovellus suljetaan. */
-import { exerciseHistoryWithMeta, getInventory, getProfile, getSetting, setSetting, workoutDates, type ProgramDay } from "./repo";
+import { createProgram, exerciseHistoryWithMeta, getInventory, getProfile, getSetting, setSetting, workoutDates, type Program, type ProgramDay } from "./repo";
 import { suggest, type Advice, type LoggedSet, type SuggestContext } from "./progression";
 import {
   breakStatus,
@@ -16,7 +16,7 @@ import {
 } from "./adjust";
 import { getDietProfile } from "../diet/repo";
 import { todayIso } from "./dates";
-import { estimateStartWeight, repRange, type Goal, type Level } from "./generator";
+import { estimateStartWeight, generateProgram, repRange, type Goal, type Level } from "./generator";
 import { metaFor } from "./meta";
 import type { Inventory } from "./inventory";
 import { isLowReadiness, listAvoided, type Feel, type Readiness } from "./prefs";
@@ -358,4 +358,29 @@ export async function stalledExercises(program: { days: ProgramDay[] }): Promise
     if (!h) return false;
     return suggest(slug, { sets: e.sets, repsMin: e.repsMin, repsMax: e.repsMax, weightKg: e.weightKg }, h.sets, { inventory }).advice === "kevenna";
   });
+}
+
+/**
+ * Uusi jakso (#34) nykyisillä välineillä, vältettävillä liikkeillä ja kehon tavoitteella.
+ * Palauttaa false, jos ohjelmalta puuttuu taso tai tavoite: silloin tarvitaan ohjattu aloitus.
+ */
+export async function createNextBlock(program: Program, levelUp: boolean): Promise<boolean> {
+  if (!program.level || !program.goal) return false;
+  const [profile, inventory, avoided, bodyGoal] = await Promise.all([getProfile(), getInventory(), listAvoided(), getBodyGoal()]);
+  // Uusi jakso ottaa käyttöön nykyiset välineet ja painot (#37).
+  const settings = {
+    level: levelUp ? ("keskitaso" as const) : program.level,
+    // Massakausi (#54) ohjaa ohjelman lihasmassatavoitteeseen; muut kehon tavoitteet pitävät ohjelman tavoitteen.
+    goal: bodyGoal === "massa" ? ("lihasmassa" as const) : program.goal,
+    weekdays: program.weekdays,
+    equipment: inventory.items,
+    inventory,
+    avoid: avoided.map((a) => a.slug),
+    bodyweightKg: profile.weightKg,
+    sex: profile.sex,
+    variation: program.variation + 1,
+  };
+  await createProgram(settings, generateProgram(settings));
+  await setSetting(NEW_BLOCK_KEY, "");
+  return true;
 }

@@ -14,6 +14,8 @@ import { WEEKDAY_SHORT } from "../../training/dates";
 import { createProgram, getProfile, saveProfile, type ProgramSummary } from "../../training/repo";
 import { fmtKg, fmtRange } from "../../training/format";
 import { exerciseName } from "./shared";
+import { SEXES, SEX_LABELS, type Sex } from "../../diet/calc";
+import { oneOf } from "../../parse";
 
 /** Ohjattu ohjelman luonti: muutama valinta, loput hoitaa generaattori. */
 export default function Wizard({
@@ -32,7 +34,7 @@ export default function Wizard({
   const [weekdays, setWeekdays] = useState<number[]>(previous?.weekdays.length ? previous.weekdays : DEFAULT_WEEKDAYS[3]);
   const [equipment, setEquipment] = useState<string[]>(previous?.equipment ?? [...EQUIPMENT]);
   const [bodyweight, setBodyweight] = useState("");
-  const [sex, setSex] = useState<"mies" | "nainen" | "">("");
+  const [sex, setSex] = useState<Sex | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,7 +48,7 @@ export default function Wizard({
   }, []);
 
   const bw = Number(bodyweight.replace(",", ".")) || null;
-  const settings = { level, goal, weekdays, equipment, bodyweightKg: bw, sex: sex || null };
+  const settings = { level, goal, weekdays, equipment, bodyweightKg: bw, sex };
   const preview = useMemo(() => generateProgram(settings), [level, goal, weekdays, equipment, bw, sex]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const setCount = (n: number) => setWeekdays(DEFAULT_WEEKDAYS[n]);
@@ -58,7 +60,7 @@ export default function Wizard({
     setBusy(true);
     setError(null);
     try {
-      if (bw || sex) await saveProfile({ weightKg: bw, sex: sex || null });
+      if (bw || sex) await saveProfile({ weightKg: bw, sex });
       await createProgram(settings, preview);
       onDone();
     } catch (e) {
@@ -152,10 +154,13 @@ export default function Wizard({
             </label>
             <label>
               Sukupuoli{" "}
-              <select value={sex} onChange={(e) => setSex(e.target.value as typeof sex)}>
+              <select value={sex ?? ""} onChange={(e) => setSex(oneOf(SEXES, e.target.value))}>
                 <option value="">–</option>
-                <option value="mies">mies</option>
-                <option value="nainen">nainen</option>
+                {SEXES.map((s) => (
+                  <option key={s} value={s}>
+                    {SEX_LABELS[s]}
+                  </option>
+                ))}
               </select>
             </label>
           </div>

@@ -4,6 +4,7 @@
  */
 import { EXERCISES } from "../data/exercises";
 import { canDo, metaFor, roundWeight } from "./meta";
+import type { Sex } from "../diet/calc";
 
 export const LEVELS = ["aloittelija", "keskitaso", "kokenut"] as const;
 export type Level = (typeof LEVELS)[number];
@@ -29,7 +30,7 @@ export interface ProgramSettings {
   equipment: string[];
   /** Kehonpaino kg aloituspainojen arvioon (valinnainen). */
   bodyweightKg?: number | null;
-  sex?: "mies" | "nainen" | null;
+  sex?: Sex | null;
   /** Jakson numero: vaihtaa apuliikkeiden variaatioita uudessa jaksossa. */
   variation?: number;
 }

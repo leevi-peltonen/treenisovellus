@@ -3,16 +3,19 @@ import {
   ACTIVITY_LEVELS,
   DIET_GOALS,
   DIET_STYLES,
+  MEALS_PER_DAY,
+  SEXES,
+  SEX_LABELS,
   SLOTS,
   SLOT_LABELS,
   STYLE_LABELS,
   TEMPLATES,
   mealsPerDayOf,
   type DietProfile,
-  type MealsPerDay,
   type Slot,
   type Targets,
 } from "../../diet/calc";
+import { oneOf } from "../../parse";
 import { macrosFor, searchFoods, type Food, type Macros } from "../../diet/foods";
 import type { NewEntry } from "../../diet/repo";
 import { fmtNum } from "../../training/format";
@@ -139,9 +142,9 @@ export function ProfileFields({
         <legend>Perustiedot</legend>
         <div className="row">
           <div className="segmented" role="group" aria-label="Sukupuoli">
-            {(["mies", "nainen"] as const).map((s) => (
+            {SEXES.map((s) => (
               <button key={s} className={p.sex === s ? "active" : ""} onClick={() => set("sex", s)}>
-                {s === "mies" ? "Mies" : "Nainen"}
+                {SEX_LABELS[s]}
               </button>
             ))}
           </div>
@@ -194,7 +197,7 @@ export function ProfileFields({
             ))}
           </div>
           <div className="segmented" role="group" aria-label="Aterioita päivässä">
-            {([3, 4, 5] as MealsPerDay[]).map((n) => (
+            {MEALS_PER_DAY.map((n) => (
               <button key={n} className={mealsPerDayOf(p) === n ? "active" : ""} onClick={() => set("mealsPerDay", n)}>
                 {n} ateriaa
               </button>
@@ -284,7 +287,7 @@ export function FoodPicker({
           </div>
           <label>
             Ateria{" "}
-            <select value={slot} onChange={(e) => setSlot(e.target.value as Slot)}>
+            <select value={slot} onChange={(e) => setSlot(oneOf(SLOTS, e.target.value) ?? slot)}>
               {SLOTS.map((s) => (
                 <option key={s} value={s}>
                   {SLOT_LABELS[s]}

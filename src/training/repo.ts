@@ -2,7 +2,9 @@
 import { getDb, type Db } from "../db";
 import { syncExercises } from "../exerciseStore";
 import { nowLocalTimestamp, todayIso } from "./dates";
-import type { GeneratedProgram, Goal, Level, ProgramSettings } from "./generator";
+import { GOALS, LEVELS, type GeneratedProgram, type Goal, type Level, type ProgramSettings } from "./generator";
+import { SEXES, type Sex } from "../diet/calc";
+import { oneOf } from "../parse";
 import type { LoggedSet } from "./progression";
 import type { SetRow } from "./stats";
 
@@ -100,8 +102,8 @@ type ProgramDbRow = {
 const toSummary = (r: ProgramDbRow): ProgramSummary => ({
   id: r.id,
   name: r.name,
-  level: r.level as Level | null,
-  goal: r.goal as Goal | null,
+  level: oneOf(LEVELS, r.level),
+  goal: oneOf(GOALS, r.goal),
   equipment: r.equipment ? JSON.parse(r.equipment) : [],
   weekdays: (r.weekdays ?? "").split(",").filter(Boolean).map(Number),
   isActive: !!r.is_active,
@@ -415,13 +417,13 @@ export async function setSetting(key: string, value: string) {
 }
 
 export interface Profile {
-  sex: "mies" | "nainen" | null;
+  sex: Sex | null;
   weightKg: number | null;
 }
 
 export async function getProfile(): Promise<Profile> {
   const [row] = await (await db()).select<{ sex: string | null; weight_kg: number | null }[]>("SELECT sex, weight_kg FROM profile WHERE id = 1");
-  return { sex: (row?.sex as Profile["sex"]) ?? null, weightKg: row?.weight_kg ?? null };
+  return { sex: oneOf(SEXES, row?.sex), weightKg: row?.weight_kg ?? null };
 }
 
 export async function saveProfile(p: Profile) {

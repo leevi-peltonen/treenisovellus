@@ -1,7 +1,9 @@
 /** Ruokavalion tietokantafunktiot: profiili, ateriapäiväkirja, omat elintarvikkeet ja paino. */
 import { getDb } from "../db";
 import { nowLocalTimestamp } from "../training/dates";
-import { EMPTY_PROFILE, type DietGoal, type DietProfile, type DietStyle, type MealsPerDay, type Sex, type Slot } from "./calc";
+import { DIET_GOALS, DIET_STYLES, EMPTY_PROFILE, MEALS_PER_DAY, SEXES, SLOTS, type DietProfile, type Slot } from "./calc";
+import { GOALS, type Goal } from "../training/generator";
+import { oneOf } from "../parse";
 import { FOODS, builtinFood, type Food, type Macros } from "./foods";
 import type { WeightEntry } from "./weight";
 
@@ -22,8 +24,6 @@ type ProfileRow = {
   kcal_adjusted_on: string | null;
 };
 
-const GOAL_VALUES: DietGoal[] = ["pudotus", "yllapito", "massa"];
-
 export async function getDietProfile(): Promise<DietProfile> {
   const db = await getDb();
   const [r] = await db.select<ProfileRow[]>(
@@ -33,14 +33,14 @@ export async function getDietProfile(): Promise<DietProfile> {
   );
   if (!r) return { ...EMPTY_PROFILE };
   return {
-    sex: r.sex === "mies" || r.sex === "nainen" ? (r.sex as Sex) : null,
+    sex: oneOf(SEXES, r.sex),
     birthYear: r.birth_year,
     heightCm: r.height_cm,
     weightKg: r.weight_kg,
     activity: r.activity,
-    goal: GOAL_VALUES.includes(r.goal as DietGoal) ? (r.goal as DietGoal) : null,
-    style: r.diet_style === "kasvis" ? "kasvis" : ("kaikkiruokainen" as DietStyle),
-    mealsPerDay: r.meals_per_day === 3 || r.meals_per_day === 4 || r.meals_per_day === 5 ? (r.meals_per_day as MealsPerDay) : null,
+    goal: oneOf(DIET_GOALS, r.goal),
+    style: oneOf(DIET_STYLES, r.diet_style) ?? "kaikkiruokainen",
+    mealsPerDay: oneOf(MEALS_PER_DAY, r.meals_per_day),
     proteinPerKg: r.protein_per_kg,
     fatPct: r.fat_pct,
     kcalAdjust: r.kcal_adjust ?? 0,
@@ -78,13 +78,13 @@ export async function saveDietProfile(p: DietProfile): Promise<void> {
 }
 
 /** Aktiivisen treeniohjelman viikkotreenit ja tavoite, joista ruokavalion oletukset päätellään. */
-export async function trainingInfo(): Promise<{ daysPerWeek: number; goal: string | null } | null> {
+export async function trainingInfo(): Promise<{ daysPerWeek: number; goal: Goal | null } | null> {
   const db = await getDb();
   const [r] = await db.select<{ weekdays: string | null; goal: string | null }[]>(
     "SELECT weekdays, goal FROM programs WHERE is_active = 1 ORDER BY id DESC LIMIT 1",
   );
   if (!r) return null;
-  return { daysPerWeek: (r.weekdays ?? "").split(",").filter(Boolean).length, goal: r.goal };
+  return { daysPerWeek: (r.weekdays ?? "").split(",").filter(Boolean).length, goal: oneOf(GOALS, r.goal) };
 }
 
 // --- Omat elintarvikkeet -------------------------------------------------------------
@@ -184,7 +184,7 @@ type MealRow = {
 const toEntry = (r: MealRow): DiaryEntry => ({
   id: r.id,
   date: r.eaten_on,
-  slot: (r.slot as Slot | null) ?? null,
+  slot: oneOf(SLOTS, r.slot),
   name: r.name,
   kcal: r.kcal,
   protein: r.protein_g,

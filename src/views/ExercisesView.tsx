@@ -1,23 +1,22 @@
 import { useMemo, useState } from "react";
 import ExerciseViewer from "../components/ExerciseViewer";
 import { ANIMATIONS } from "../anim/animations";
-import { EXERCISES, MUSCLE_GROUPS, type MuscleGroup } from "../data/exercises";
+import { EXERCISES, MUSCLE_GROUPS } from "../data/exercises";
 import { groupByMuscle } from "../data/exerciseGroups";
+import { EMPTY_FILTER, equipmentOptions, filterExercises, isFilterActive, type ExerciseFilter } from "../data/exerciseFilter";
+
+const EQUIPMENT_OPTIONS = equipmentOptions(EXERCISES);
+
+// Liikepankissa osa välineistä on pienellä ("penkki"), koska ne ovat listan jatkoja.
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export default function ExercisesView() {
-  const [query, setQuery] = useState("");
-  const [group, setGroup] = useState<MuscleGroup | null>(null);
+  const [filter, setFilter] = useState<ExerciseFilter>(EMPTY_FILTER);
   const [selected, setSelected] = useState(EXERCISES[0].slug);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return EXERCISES.filter(
-      (e) =>
-        (!group || e.muscleGroup === group) &&
-        (!q || e.name.toLowerCase().includes(q) || e.muscles.toLowerCase().includes(q) || e.equipment.toLowerCase().includes(q)),
-    );
-  }, [query, group]);
+  const filtered = useMemo(() => filterExercises(EXERCISES, filter), [filter]);
   const groups = useMemo(() => groupByMuscle(filtered), [filtered]);
+  const update = (change: Partial<ExerciseFilter>) => setFilter((f) => ({ ...f, ...change }));
 
   const exercise = EXERCISES.find((e) => e.slug === selected) ?? EXERCISES[0];
 
@@ -27,19 +26,34 @@ export default function ExercisesView() {
         <input
           type="search"
           placeholder="Hae liikettä, lihasta tai välinettä…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          value={filter.query}
+          onChange={(e) => update({ query: e.target.value })}
         />
         <div className="chips">
-          <button className={group === null ? "chip active" : "chip"} onClick={() => setGroup(null)}>
+          <button className={filter.muscleGroup === null ? "chip active" : "chip"} onClick={() => update({ muscleGroup: null })}>
             Kaikki
           </button>
           {MUSCLE_GROUPS.map((g) => (
-            <button key={g} className={group === g ? "chip active" : "chip"} onClick={() => setGroup(g)}>
+            <button key={g} className={filter.muscleGroup === g ? "chip active" : "chip"} onClick={() => update({ muscleGroup: g })}>
               {g}
             </button>
           ))}
         </div>
+        <div className="chips">
+          <button className={filter.equipment === null ? "chip active" : "chip"} onClick={() => update({ equipment: null })}>
+            Kaikki välineet
+          </button>
+          {EQUIPMENT_OPTIONS.map((eq) => (
+            <button key={eq} className={filter.equipment === eq ? "chip active" : "chip"} onClick={() => update({ equipment: eq })}>
+              {capitalize(eq)}
+            </button>
+          ))}
+        </div>
+        {isFilterActive(filter) && (
+          <button className="link small" onClick={() => setFilter(EMPTY_FILTER)}>
+            Tyhjennä haku ja suodattimet
+          </button>
+        )}
         <ul>
           {groups.flatMap((g) => [
             <li key={`ryhma-${g.muscleGroup}`} className="group-heading">

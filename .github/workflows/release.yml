@@ -1,0 +1,70 @@
+# Windows-asennuspaketti ja GitHub Release (#29).
+#
+# Julkaisu: `npm version 0.2.0` (päivittää package.jsonin, tekee commitin ja tagin v0.2.0)
+# ja `git push --follow-tags`. Tagin push käynnistää tämän työnkulun, joka kääntää
+# asennuspaketit, allekirjoittaa päivitystiedostot ja liittää ne julkaisuun. Asennettu
+# sovellus löytää uuden version julkaisun latest.json-tiedostosta.
+#
+# "Run workflow" -napista (workflow_dispatch) syntyy pelkkä testikäännös: asennuspaketit
+# ladattavaksi työnkulun artefakteina, ei julkaisua.
+name: Julkaisu
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows-asennuspaketti
+    runs-on: windows-latest
+    env:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+
+      - name: Tarkista tagi ja allekirjoitusavain
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tagi $GITHUB_REF_NAME ei vastaa package.jsonin versiota $version. Käytä 'npm version'."
+            exit 1
+          fi
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::Salaisuus TAURI_SIGNING_PRIVATE_KEY puuttuu (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+
+      # Ilman avainta (esim. testikäännös ennen salaisuuden lisäämistä) päivitystiedostot jätetään pois.
+      - name: Ohita päivitystiedostot ilman avainta
+        if: env.TAURI_SIGNING_PRIVATE_KEY == ''
+        shell: bash
+        run: echo 'TAURI_ARGS=--config src-tauri/tauri.no-updater.conf.json' >> "$GITHUB_ENV"
+
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
+          releaseName: ${{ startsWith(github.ref, 'refs/tags/') && 'Treenisovellus __VERSION__' || '' }}
+          releaseBody: "Asenna lataamalla .exe-tiedosto (suositus) tai .msi. Jo asennettu sovellus ehdottaa päivitystä itse käynnistyessään."
+          releaseDraft: false
+          prerelease: false
+          updaterJsonPreferNsis: true
+          uploadWorkflowArtifacts: ${{ !startsWith(github.ref, 'refs/tags/') }}
+          args: ${{ env.TAURI_ARGS }}

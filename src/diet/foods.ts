@@ -36,6 +36,8 @@ export interface Food {
   /** Sopii kasvisruokavalioon (maito ja munat sallittu). */
   veg: boolean;
   custom?: boolean;
+  /** Finelin aineistosta tuotu (ks. `diet/fineli.ts`). */
+  source?: "fineli";
 }
 
 type Portion = [g: number, name: string];
@@ -207,11 +209,14 @@ export function addMacros(a: Macros, b: Macros): Macros {
 
 export const sumMacros = (list: Macros[]) => list.reduce(addMacros, ZERO);
 
-/** Haku: kaikki hakusanan osat löytyvät nimestä, kirjainkoosta riippumatta. */
+/**
+ * Haku: kaikki hakusanan osat löytyvät nimestä, kirjainkoosta riippumatta. Omat ja sovelluksen
+ * valmiit elintarvikkeet tulevat ennen Finelin tuhansia rivejä, ja kummassakin ensin nimet,
+ * jotka alkavat hakusanalla.
+ */
 export function searchFoods(foods: Food[], query: string): Food[] {
   const parts = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!parts.length) return foods;
-  return foods
-    .filter((x) => parts.every((p) => x.name.toLowerCase().includes(p)))
-    .sort((a, b) => Number(!a.name.toLowerCase().startsWith(parts[0])) - Number(!b.name.toLowerCase().startsWith(parts[0])));
+  const rank = (x: Food) => (x.source === "fineli" ? 2 : 0) + (x.name.toLowerCase().startsWith(parts[0]) ? 0 : 1);
+  return foods.filter((x) => parts.every((p) => x.name.toLowerCase().includes(p))).sort((a, b) => rank(a) - rank(b));
 }

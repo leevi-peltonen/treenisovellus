@@ -3,6 +3,7 @@ import { getDb } from "../db";
 import { nowLocalTimestamp } from "../training/dates";
 import { EMPTY_PROFILE, type DietGoal, type DietProfile, type DietStyle, type MealsPerDay, type Sex, type Slot } from "./calc";
 import { FOODS, builtinFood, type Food, type Macros } from "./foods";
+import { loadFineli } from "./fineli";
 import type { WeightEntry } from "./weight";
 
 // --- Profiili ---------------------------------------------------------------------
@@ -146,9 +147,10 @@ export async function deleteCustomFood(key: string): Promise<void> {
   await (await getDb()).execute("DELETE FROM foods WHERE id = $1", [id]);
 }
 
-/** Kaikki elintarvikkeet: sisäänrakennetut ja omat. */
+/** Kaikki elintarvikkeet: omat, sisäänrakennetut ja Finelin aineisto (haussa tässä järjestyksessä). */
 export async function allFoods(): Promise<Food[]> {
-  return [...(await listCustomFoods()), ...FOODS];
+  const [custom, fineli] = await Promise.all([listCustomFoods(), loadFineli()]);
+  return [...custom, ...FOODS, ...fineli.foods];
 }
 
 export function findFood(key: string, custom: Food[]): Food | undefined {

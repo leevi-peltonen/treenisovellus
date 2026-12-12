@@ -1,8 +1,12 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CATEGORY_LABELS, searchFoods, type Food } from "../../diet/foods";
 import { addCustomFood, deleteCustomFood, type NewFood } from "../../diet/repo";
+import { loadFineli } from "../../diet/fineli";
 import { fmtNum } from "../../training/format";
 import { ConfirmButton, NumInput } from "../training/shared";
+
+/** Taulukko näyttää enintään näin monta riviä, koska Finelin kanssa elintarvikkeita on tuhansia. */
+const MAX_ROWS = 200;
 
 const EMPTY: NewFood = { name: "", kcal: 0, protein: 0, carbs: 0, fat: 0, portionG: null, portionName: null };
 
@@ -14,6 +18,12 @@ export default function FoodsView({ foods, onChanged }: { foods: Food[]; onChang
   const [error, setError] = useState<string | null>(null);
   const results = useMemo(() => searchFoods(foods, query), [foods, query]);
   const own = foods.filter((f) => f.custom).length;
+  const [source, setSource] = useState<{ source: string; license: string } | null>(null);
+  useEffect(() => {
+    loadFineli()
+      .then(setSource)
+      .catch(() => {});
+  }, []);
 
   // Energia lasketaan makroista, ellei käyttäjä anna sitä itse (esim. pakkauksesta).
   const kcalFromMacros = Math.round(form.protein * 4 + form.carbs * 4 + form.fat * 9);
@@ -56,12 +66,15 @@ export default function FoodsView({ foods, onChanged }: { foods: Food[]; onChang
               </tr>
             </thead>
             <tbody>
-              {results.map((f) => (
+              {results.slice(0, MAX_ROWS).map((f) => (
                 <tr key={f.key}>
                   <td>
                     {f.name} {f.custom && <span className="tag planned own">oma</span>}
                   </td>
-                  <td className="sub">{f.custom ? "Omat" : CATEGORY_LABELS[f.category]}</td>
+                  <td className="sub">
+                    {f.custom ? "Omat" : CATEGORY_LABELS[f.category]}
+                    {f.source === "fineli" && " · Fineli"}
+                  </td>
                   <td className="num-col">{fmtNum(f.kcal, 0)}</td>
                   <td className="num-col">{fmtNum(f.protein)} g</td>
                   <td className="num-col">{fmtNum(f.carbs)} g</td>
@@ -79,6 +92,16 @@ export default function FoodsView({ foods, onChanged }: { foods: Food[]; onChang
             </tbody>
           </table>
         </div>
+        {results.length > MAX_ROWS && (
+          <p className="hint-text">
+            Näytetään {MAX_ROWS} / {results.length}. Tarkenna hakua, esim. "kaurapuuro vesi".
+          </p>
+        )}
+        {source && (
+          <p className="hint-text">
+            Ravintoarvojen lähde: {source.source}, lisenssi {source.license}. Lisäksi sovelluksen omat tyypilliset arvot.
+          </p>
+        )}
       </div>
 
       <div className="panel">

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { addDays, daysBetween, formatLong, formatShort, isoWeekday, todayIso, weekStart, WEEKDAY_SHORT } from "../../training/dates";
 import { buildCalendar, nextPlanned, scheduleInputFor } from "../../training/schedule";
 import { planDay, type WorkoutDraft } from "../../training/session";
@@ -27,7 +27,7 @@ export default function TodayView({
   const week = useMemo(() => buildCalendar(input, weekStart(today), addDays(weekStart(today), 6)), [input, today]);
   const doneToday = workouts.filter((w) => w.date === today);
   const nextDay = next ? program.days[next.dayIndex] : program.days[0];
-  const plan = useAsync(() => (nextDay ? planDay(nextDay) : Promise.resolve([])), [nextDay?.id, workouts.length]);
+  const plan = useAsync(useCallback(() => (nextDay ? planDay(nextDay) : Promise.resolve([])), [nextDay]), workouts.length);
 
   const isToday = next?.date === today;
   const weekPlanned = week.filter((d) => d.isTraining).length;

@@ -63,7 +63,7 @@ export default function StretchSession({ routine, onClose }: { routine: Routine;
       stepStart.current = pausedAt.current ?? performance.now();
       setIndex(next);
     },
-    [steps.length],
+    [steps],
   );
 
   // Taukomuistutus ei keskeytä käynnissä olevaa venyttelyä.

@@ -4,6 +4,7 @@ import BackupSettings from "./settings/BackupSettings";
 import PreferenceSettings from "./settings/PreferenceSettings";
 import ReminderSettings from "./settings/ReminderSettings";
 import VoiceSettings from "./settings/VoiceSettings";
+import ExportSettings from "./settings/ExportSettings";
 import { getInventory, saveInventory } from "../training/repo";
 import type { Inventory } from "../training/inventory";
 
@@ -49,6 +50,7 @@ export default function SettingsView() {
       <PreferenceSettings />
       <VoiceSettings />
       <ReminderSettings />
+      <ExportSettings />
       <BackupSettings />
     </div>
   );

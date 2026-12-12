@@ -1,0 +1,115 @@
+/**
+ * Generaattorin ja progression tarvitsemat lisätiedot liikkeistä:
+ * liikemalli, kuormatyyppi, painonnostoaskel ja aloituspainon suhde kehonpainoon.
+ */
+import { EXERCISES, type ExerciseInfo } from "../data/exercises";
+
+export type Load = "levytanko" | "kasipaino" | "kahvakuula" | "kehonpaino";
+export type Unit = "toistot" | "sekunnit";
+
+export interface ExerciseMeta {
+  load: Load;
+  unit: Unit;
+  /** Moninivelliike, jota tehdään raskaammin. */
+  compound: boolean;
+  /** Painonnostoaskel kg (käsipainoissa per käsi). */
+  step: number;
+  /** Aloittelijan aloituspaino suhteessa kehonpainoon (käsipainoissa per käsi). */
+  startRatio?: number;
+  /** Ylävartalon liike (vaikuttaa naisten aloituspainoarvioon). */
+  upper: boolean;
+  conditioning?: boolean;
+}
+
+const M = (load: Load, compound: boolean, upper: boolean, startRatio?: number, extra: Partial<ExerciseMeta> = {}): ExerciseMeta => ({
+  load,
+  unit: "toistot",
+  compound,
+  upper,
+  startRatio,
+  step: load === "levytanko" ? 2.5 : load === "kasipaino" ? 2 : load === "kahvakuula" ? 4 : 0,
+  ...extra,
+});
+
+export const META: Record<string, ExerciseMeta> = {
+  kyykky: M("kehonpaino", true, false),
+  takakyykky: M("levytanko", true, false, 0.5),
+  sumokyykky: M("kahvakuula", true, false, 0.2),
+  maastaveto: M("levytanko", true, false, 0.6),
+  "romanialainen-maastaveto": M("levytanko", true, false, 0.4),
+  askelkyykky: M("kasipaino", true, false, 0.08),
+  pakaranosto: M("kehonpaino", false, false),
+  pohjenousu: M("kasipaino", false, false, 0.15),
+  penkkipunnerrus: M("levytanko", true, true, 0.4),
+  kasipainopenkki: M("kasipaino", true, true, 0.15),
+  punnerrus: M("kehonpaino", true, true),
+  dipit: M("kehonpaino", true, true),
+  leuanveto: M("kehonpaino", true, true),
+  kulmasoutu: M("levytanko", true, true, 0.35),
+  "takaolkapaa-vipunosto": M("kasipaino", false, true, 0.04, { step: 1 }),
+  superman: M("kehonpaino", false, true),
+  pystypunnerrus: M("levytanko", true, true, 0.25),
+  "vipunosto-sivulle": M("kasipaino", false, true, 0.05, { step: 1 }),
+  "vipunosto-eteen": M("kasipaino", false, true, 0.05, { step: 1 }),
+  hauiskaanto: M("kasipaino", false, true, 0.1),
+  vasarakaanto: M("kasipaino", false, true, 0.1),
+  "ojentajapunnerrus-paan-yli": M("kasipaino", false, true, 0.12),
+  lankku: M("kehonpaino", false, false, undefined, { unit: "sekunnit" }),
+  vatsarutistus: M("kehonpaino", false, false),
+  "jalkojen-nosto": M("kehonpaino", false, false),
+  "venalainen-kierto": M("kehonpaino", false, false),
+  vuorikiipeilija: M("kehonpaino", false, false, undefined, { conditioning: true }),
+  haarahyppy: M("kehonpaino", false, false, undefined, { conditioning: true }),
+  burpee: M("kehonpaino", false, false, undefined, { conditioning: true }),
+  kahvakuulaheilautus: M("kahvakuula", true, false, 0.2, { conditioning: true }),
+};
+
+const FALLBACK: ExerciseMeta = M("kehonpaino", false, false);
+
+export function metaFor(slug: string): ExerciseMeta {
+  return META[slug] ?? FALLBACK;
+}
+
+export const isWeighted = (slug: string) => metaFor(slug).load !== "kehonpaino";
+export const unitLabel = (slug: string) => (metaFor(slug).unit === "sekunnit" ? "s" : "toistoa");
+
+/** Välineet, joita liikepankin liikkeet käyttävät (kehonpaino on aina käytettävissä). */
+export const EQUIPMENT = ["Levytanko", "penkki", "Käsipainot", "Kahvakuula", "Leuanvetotanko", "Dippitanko"] as const;
+export type Equipment = (typeof EQUIPMENT)[number];
+
+export const EQUIPMENT_LABELS: Record<Equipment, string> = {
+  Levytanko: "Levytanko",
+  penkki: "Penkki",
+  Käsipainot: "Käsipainot",
+  Kahvakuula: "Kahvakuula",
+  Leuanvetotanko: "Leuanvetotanko",
+  Dippitanko: "Dippitanko",
+};
+
+export const EQUIPMENT_PRESETS: { id: string; label: string; items: Equipment[] }[] = [
+  { id: "sali", label: "Kuntosali", items: [...EQUIPMENT] },
+  { id: "koti", label: "Koti: käsipainot ja kahvakuula", items: ["Käsipainot", "Kahvakuula"] },
+  { id: "kehonpaino", label: "Pelkkä kehonpaino", items: [] },
+];
+
+export function canDo(e: ExerciseInfo, available: readonly string[]): boolean {
+  return e.equipment
+    .split(",")
+    .map((s) => s.trim())
+    .every((part) => part === "Kehonpaino" || available.includes(part));
+}
+
+const BY_SLUG = new Map(EXERCISES.map((e) => [e.slug, e]));
+export const exerciseBySlug = (slug: string) => BY_SLUG.get(slug);
+
+/** Pyöristää painon kuormatyypin mukaan järkeväksi (tanko 2,5 kg, käsipainot 1–2 kg, kahvakuula 4 kg). */
+export function roundWeight(slug: string, kg: number): number {
+  const m = metaFor(slug);
+  if (m.load === "levytanko") return Math.max(20, Math.round(kg / 2.5) * 2.5);
+  if (m.load === "kahvakuula") return Math.max(8, Math.round(kg / 4) * 4);
+  if (m.load === "kasipaino") {
+    const step = m.step >= 2 ? 2 : 1;
+    return Math.max(step === 2 ? 2 : 1, Math.round(kg / step) * step);
+  }
+  return Math.round(kg * 2) / 2;
+}

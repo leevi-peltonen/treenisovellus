@@ -6,15 +6,15 @@ import { syncExercises } from "./exerciseStore";
 import "./App.css";
 
 const TABS = [
+  { id: "program", label: "Treeni", View: ProgramView },
   { id: "exercises", label: "Liikkeet", View: ExercisesView },
-  { id: "program", label: "Treeniohjelma", View: ProgramView },
   { id: "diet", label: "Ruokavalio", View: DietView },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
 
 export default function App() {
-  const [active, setActive] = useState<TabId>("exercises");
+  const [active, setActive] = useState<TabId>("program");
   const current = TABS.find((t) => t.id === active)!;
 
   useEffect(() => {

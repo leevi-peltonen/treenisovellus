@@ -22,6 +22,11 @@ npm run tauri dev
 
 Ensimmäinen käynnistys kääntää Rust-osan ja kestää muutaman minuutin.
 
+Käyttöliittymää voi kokeilla myös pelkässä selaimessa: `npm run dev` ja avaa `http://localhost:1420`.
+Silloin data tallentuu selaimen muistiin (sql.js), ei sovelluksen tietokantaan.
+
+Yksikkötestit (ohjelmageneraattori, kalenteri, progressio, tilastot): `npm test`.
+
 Asennettava versio (`.msi` / `.exe`) tehdään komennolla `npm run tauri build`; tulos löytyy kansiosta `src-tauri/target/release/bundle/`.
 
 ## Rakenne
@@ -29,8 +34,11 @@ Asennettava versio (`.msi` / `.exe`) tehdään komennolla `npm run tauri build`;
 | Polku | Sisältö |
 | --- | --- |
 | `src/App.tsx` | Pääikkuna ja välilehdet |
-| `src/views/` | Liikkeet, Treeniohjelma, Ruokavalio |
+| `src/views/` | Treeni, Liikkeet, Ruokavalio |
+| `src/views/training/` | Ohjattu aloitus, Tänään, kalenteri, ohjelman säätö, treenin kirjaus, historia, edistyminen |
+| `src/training/` | Treenilogiikka: ohjelmageneraattori, kalenteri, progressio, tilastot ja tietokantafunktiot |
 | `src/db.ts` | Tietokantayhteys frontendista |
+| `src/devDb.ts` | Selaimen testitietokanta (sql.js), kun sovellusta ajetaan ilman Tauria |
 | `src/data/exercises.ts` | Liikepankki: nimet, lihasryhmät, ohjeet |
 | `src/anim/` | 3D-hahmo, animaatiomoottori ja liikkeiden animaatiot (three.js) |
 | `src/components/ExerciseViewer.tsx` | 3D-katselin |
@@ -44,7 +52,7 @@ Tietokanta tallentuu kansioon `%APPDATA%\fi.leevi.treenisovellus\treeni.db`.
 
 1. ✅ Pohja: Tauri + React + SQLite, kolme välilehteä
 2. ✅ Liikepankki ja 3D-animoidut liikeohjeet (30 liikettä)
-3. Treeniohjelman luonti ja treenien kirjaus
+3. ✅ Automaattinen treeniohjelma, kalenteri, treenien kirjaus ja edistyminen
 4. Ruokavaliot: kalori- ja makrolaskuri, pohjat, ateriapäiväkirja
 
 ## 3D-animaatiot
@@ -58,3 +66,16 @@ käänteiskinematiikalla. Uuden liikkeen lisääminen:
 2. Lisää liike tiedostoon `src/data/exercises.ts` ja viittaa animaatioon `animation`-kentällä.
 3. Tarkista asento selaimessa: `npm run dev` ja avaa `http://localhost:1420/dev/preview.html`,
    konsolissa `show("kyykky", 0.5)`.
+
+## Treeniohjelma
+
+Sovellus tekee ohjelman itse. Ensikäynnistyksellä kysytään taso (aloittelija, keskitaso, kokenut),
+tavoite, treenipäivät ja välineet, ja generaattori (`src/training/generator.ts`) valitsee niiden
+perusteella jaon (koko kroppa, ylä/ala tai push/pull/jalat), liikkeet liikemallien mukaan, sarjat,
+toistoalueet, lepoajat ja arvioidut aloituspainot.
+
+- **Kalenteri** (`src/training/schedule.ts`): ohjelman päivät kiertävät valittuina viikonpäivinä.
+  Väliin jäänyt treeni siirtyy seuraavalle treenipäivälle.
+- **Progressio** (`src/training/progression.ts`): kun kaikki sarjat menevät toistoalueen ylärajaan,
+  paino nousee. Jos alaraja jää kahdesti vajaaksi, paino kevenee noin 10 %.
+- **Jaksotus**: jakson (8 viikkoa) lopussa sovellus ehdottaa uutta jaksoa, joka vaihtaa apuliikkeet.

@@ -90,7 +90,8 @@ body { margin: 0; }
 /* Asetukset on kuvake yläpalkin oikeassa reunassa, ei tavallinen välilehti. */
 .tab.gear { margin-left: auto; font-size: 1.3rem; line-height: 1; padding: 0.85rem 0.7rem; }
 
-.content { padding: 1.5rem; max-width: 1100px; width: 100%; }
+/* Sisältö on keskellä ikkunaa, jotta leveällä näytöllä tyhjä tila jakautuu tasan (#119). */
+.content { padding: 1.5rem; max-width: 1100px; width: 100%; margin-inline: auto; }
 .muted { opacity: 0.7; }
 
 /* --- Liikkeet --------------------------------------------------------------- */
@@ -674,3 +675,19 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
 .menu-panel .confirm { padding: 0.3rem 0.6rem; flex-wrap: wrap; }
 .exercise-list > select { width: 100%; margin-bottom: 0.4rem; }
 .home-plan li > .muted { white-space: nowrap; }
+
+/* --- Leveä näyttö (#119) ---------------------------------------------------------
+   Yli 1500 px leveässä ikkunassa päänäkymät levenevät ja saavat lisää sarakkeita.
+   Raja on sama kuin useMediaQuery.ts:n WIDE. Lomakkeet (Asetukset, ohjattu aloitus)
+   ja treenitila pysyvät kapeina, koska niitä on helpompi lukea kapeina. */
+@media (min-width: 1500px) {
+  .content:has(.home), .content:has(.training), .content:has(.diet) { max-width: 1760px; }
+  .home-cols.three { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); }
+  .diet-layout { grid-template-columns: minmax(0, 2.4fr) minmax(300px, 1fr); }
+  .slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .week-plan { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 0 1.2rem; align-items: start; }
+  .week-plan > :not(.panel) { grid-column: 1 / -1; }
+  .week-plan .shopping { columns: 2 220px; }
+  .calendar-layout { grid-template-columns: minmax(0, 1.7fr) minmax(360px, 1fr); }
+  .cal-day { min-height: 7.5rem; }
+}

@@ -70,6 +70,7 @@ ladattavaksi työnkulun artefakteina, eikä julkaisua tehdä.
 | `src/views/HomeView.tsx`, `src/views/home/` | Tänään-etusivu: treenin aloitus, ilmoitukset, venyttely, kuntopiiri, ruoka ("Söin tämän"), punnitus ja viikko |
 | `src/views/settings/`, `src/components/InventoryEditor.tsx` | Asetukset ryhmittäin: minä ja tavoite, välineet, treeni, ruokavalio, venyttely ja tauot, ääni ja ilmoitukset, tiedot |
 | `src/nav.ts` | Siirtyminen välilehdelle ja asetusryhmään mistä tahansa näkymästä |
+| `src/zoom.ts`, `src/useMediaQuery.ts` | Näkymän koko (Asetukset → Näkymä) ja leveän näytön sarakkeet |
 | `src/backup.ts`, `src-tauri/src/backup.rs` | Tietokannan varmuuskopiot ja palautus |
 | `src/exporter.ts`, `src-tauri/src/export.rs` | Tietojen vienti CSV- ja JSON-tiedostoiksi (Asetukset → Tiedot ja varmuuskopiot) |
 | `src/views/training/` | Ohjattu aloitus, ohjelma, kalenteri, treenin kirjaus ja Seuranta (historia, edistyminen, paino) |
@@ -108,7 +109,8 @@ Tietokanta tallentuu kansioon `%APPDATA%\fi.leevi.treenisovellus\treeni.db`.
 8. ✅ Ryhti ja kotitreeni: ryhtiliikkeet ja ryhtiosio, ääniohjaus, tempometronomi ja kuntopiiri
 9. ✅ Arki ja laatu: Tänään-etusivu, tietojen vienti, animaatioiden automaattitarkistus ja päästä päähän -testit
 10. ✅ Puhelinsovellus: viikon ostoslista iPhonessa, siirto QR-koodilla
-11. ✅ Selkeämpi käyttöliittymä: Tänään-koti, asetukset ⚙-sivulla, neljä päävälilehteä, muokkaustyökalut napin takana
+11. ✅ Selkeämpi käyttöliittymä: Tänään-koti, asetukset ⚙-sivulla, neljä päävälilehteä, muokkaustyökalut napin takana,
+    leveällä näytöllä keskitetty sisältö, lisää sarakkeita ja automaattinen näkymän koko
 
 ## 3D-animaatiot
 

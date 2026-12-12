@@ -9,6 +9,7 @@ import { dailyBackup } from "./backup";
 import BreakReminder from "./views/stretching/BreakReminder";
 import UpdateBanner from "./components/UpdateBanner";
 import { startReminders } from "./reminders";
+import { startZoom } from "./zoom";
 import { onNavigate, type SettingsSection, type TabId } from "./nav";
 import "./App.css";
 
@@ -41,8 +42,14 @@ export default function App() {
     syncExercises().catch((e) => console.error("Liikkeiden synkronointi epäonnistui", e));
     // Päivittäinen varmuuskopio (#27): ei hidasta käynnistystä, virhe vain lokiin.
     dailyBackup().catch((e) => console.error("Automaattinen varmuuskopio epäonnistui", e));
+    // Isolla näytöllä näkymä suurennetaan automaattisesti (#119).
+    const stopZoom = startZoom();
     // Treenimuistutukset (#51) toimivat myös, kun ikkuna on piilossa ilmaisinalueella.
-    return startReminders();
+    const stopReminders = startReminders();
+    return () => {
+      stopZoom();
+      stopReminders();
+    };
   }, []);
 
   return (

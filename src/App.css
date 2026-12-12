@@ -472,3 +472,20 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
   .topbar, .subtabs, .day-nav, .week-plan > .panel:first-of-type, .dev-note, .week-plan header .btn { display: none !important; }
   .content { padding: 0; }
 }
+
+/* --- Asetukset: välineet (#37) ja varmuuskopiot (#27) ------------------------ */
+.settings { max-width: 860px; }
+.settings-section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.2rem; margin-bottom: 1rem; }
+.settings-section h3 { margin-top: 0; }
+.inventory .row { flex-wrap: wrap; }
+.inv-block { margin-top: 0.8rem; padding-top: 0.6rem; border-top: 1px dashed var(--line); }
+.inv-block h4 { margin: 0 0 0.4rem; }
+.inv-block .segmented { margin-bottom: 0.5rem; }
+.list-input { font: inherit; width: 12rem; padding: 0.25rem 0.4rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: inherit; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 0.3rem 1rem; margin: 0.6rem 0 0.9rem; }
+.kv dt { opacity: 0.7; }
+.kv dd { margin: 0; }
+.path { word-break: break-all; font-family: ui-monospace, monospace; font-size: 0.85rem; }
+.banner.warn { border-color: var(--danger); margin-top: 0.8rem; flex-wrap: wrap; }
+.backups { width: 100%; border-collapse: collapse; margin-top: 0.8rem; font-size: 0.9rem; }
+.backups th, .backups td { text-align: left; padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--line); }

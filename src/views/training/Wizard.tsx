@@ -9,9 +9,10 @@ import {
   type Goal,
   type Level,
 } from "../../training/generator";
-import { EQUIPMENT, EQUIPMENT_LABELS, EQUIPMENT_PRESETS } from "../../training/meta";
 import { WEEKDAY_SHORT } from "../../training/dates";
-import { createProgram, getProfile, saveProfile, type ProgramSummary } from "../../training/repo";
+import { createProgram, getInventory, getProfile, saveInventory, saveProfile, type ProgramSummary } from "../../training/repo";
+import { HOME_INVENTORY, type Inventory } from "../../training/inventory";
+import InventoryEditor from "../../components/InventoryEditor";
 import { fmtKg, fmtRange } from "../../training/format";
 import { exerciseName } from "./shared";
 import { SEXES, SEX_LABELS, type Sex } from "../../diet/calc";
@@ -32,13 +33,16 @@ export default function Wizard({
   const [level, setLevel] = useState<Level>(previous?.level ?? "aloittelija");
   const [goal, setGoal] = useState<Goal>(previous?.goal ?? "lihasmassa");
   const [weekdays, setWeekdays] = useState<number[]>(previous?.weekdays.length ? previous.weekdays : DEFAULT_WEEKDAYS[3]);
-  const [equipment, setEquipment] = useState<string[]>(previous?.equipment ?? [...EQUIPMENT]);
+  const [inventory, setInventory] = useState<Inventory>(HOME_INVENTORY);
   const [bodyweight, setBodyweight] = useState("");
   const [sex, setSex] = useState<Sex | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    getInventory()
+      .then(setInventory)
+      .catch(() => {});
     getProfile()
       .then((p) => {
         if (p.weightKg) setBodyweight(String(p.weightKg));
@@ -49,21 +53,21 @@ export default function Wizard({
 
   const bw = Number(bodyweight.replace(",", ".")) || null;
   const settings = useMemo(
-    () => ({ level, goal, weekdays, equipment, bodyweightKg: bw, sex }),
-    [level, goal, weekdays, equipment, bw, sex],
+    () => ({ level, goal, weekdays, equipment: inventory.items, inventory, bodyweightKg: bw, sex }),
+    [level, goal, weekdays, inventory, bw, sex],
   );
   const preview = useMemo(() => generateProgram(settings), [settings]);
 
   const setCount = (n: number) => setWeekdays(DEFAULT_WEEKDAYS[n]);
   const toggleDay = (d: number) =>
     setWeekdays((w) => (w.includes(d) ? (w.length > 1 ? w.filter((x) => x !== d) : w) : [...w, d].sort()));
-  const toggleEq = (e: string) => setEquipment((cur) => (cur.includes(e) ? cur.filter((x) => x !== e) : [...cur, e]));
 
   async function create() {
     setBusy(true);
     setError(null);
     try {
       if (bw || sex) await saveProfile({ weightKg: bw, sex });
+      await saveInventory(inventory);
       await createProgram(settings, preview);
       onDone();
     } catch (e) {
@@ -127,25 +131,9 @@ export default function Wizard({
         </fieldset>
 
         <fieldset>
-          <legend>Välineet</legend>
-          <div className="chips">
-            {EQUIPMENT_PRESETS.map((p) => (
-              <button
-                key={p.id}
-                className={p.items.length === equipment.length && p.items.every((x) => equipment.includes(x)) ? "chip active" : "chip"}
-                onClick={() => setEquipment([...p.items])}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-          <div className="checks">
-            {EQUIPMENT.map((e) => (
-              <label key={e}>
-                <input type="checkbox" checked={equipment.includes(e)} onChange={() => toggleEq(e)} /> {EQUIPMENT_LABELS[e]}
-              </label>
-            ))}
-          </div>
+          <legend>Välineet ja painot</legend>
+          <InventoryEditor value={inventory} onChange={setInventory} />
+          <p className="hint-text">Sovellus ehdottaa vain painoja, jotka näillä välineillä saa tehtyä. Voit muuttaa niitä myöhemmin Asetuksista.</p>
         </fieldset>
 
         <fieldset>

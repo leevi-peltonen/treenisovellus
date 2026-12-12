@@ -4,6 +4,7 @@
  */
 import { EXERCISES } from "../data/exercises";
 import { canDo, metaFor, roundWeight } from "./meta";
+import type { Inventory } from "./inventory";
 import type { Sex } from "../diet/calc";
 
 export const LEVELS = ["aloittelija", "keskitaso", "kokenut"] as const;
@@ -33,6 +34,8 @@ export interface ProgramSettings {
   sex?: Sex | null;
   /** Jakson numero: vaihtaa apuliikkeiden variaatioita uudessa jaksossa. */
   variation?: number;
+  /** Omat painot: aloituspainot pyöristetään niihin (#37). */
+  inventory?: Inventory | null;
 }
 
 export interface GeneratedExercise {
@@ -170,14 +173,17 @@ export function repRange(slug: string, level: Level, goal: Goal, isMain: boolean
 }
 
 /** Arvioitu aloituspaino. Null, jos kehonpainoa ei tiedetä tai liike on kehonpainoliike. */
-export function estimateStartWeight(slug: string, s: Pick<ProgramSettings, "level" | "goal" | "bodyweightKg" | "sex">): number | null {
+export function estimateStartWeight(
+  slug: string,
+  s: Pick<ProgramSettings, "level" | "goal" | "bodyweightKg" | "sex" | "inventory">,
+): number | null {
   const m = metaFor(slug);
   if (!s.bodyweightKg || m.startRatio === undefined) return null;
   let kg = s.bodyweightKg * m.startRatio * LEVEL_FACTOR[s.level];
   if (s.sex === "nainen") kg *= m.upper ? 0.6 : 0.8;
   if (s.goal === "voima" && m.compound) kg *= 1.1;
   if (s.goal === "yleiskunto") kg *= 0.85;
-  return roundWeight(slug, kg);
+  return roundWeight(slug, kg, s.inventory);
 }
 
 function pick(slot: Slot, available: string[], used: Set<string>, variation: number): string | null {

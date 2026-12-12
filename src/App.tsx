@@ -2,13 +2,16 @@ import { useEffect, useState } from "react";
 import ExercisesView from "./views/ExercisesView";
 import ProgramView from "./views/ProgramView";
 import DietView from "./views/DietView";
+import SettingsView from "./views/SettingsView";
 import { syncExercises } from "./exerciseStore";
+import { dailyBackup } from "./backup";
 import "./App.css";
 
 const TABS = [
   { id: "program", label: "Treeni", View: ProgramView },
   { id: "exercises", label: "Liikkeet", View: ExercisesView },
   { id: "diet", label: "Ruokavalio", View: DietView },
+  { id: "settings", label: "Asetukset", View: SettingsView },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -19,6 +22,8 @@ export default function App() {
 
   useEffect(() => {
     syncExercises().catch((e) => console.error("Liikkeiden synkronointi epäonnistui", e));
+    // Päivittäinen varmuuskopio (#27): ei hidasta käynnistystä, virhe vain lokiin.
+    dailyBackup().catch((e) => console.error("Automaattinen varmuuskopio epäonnistui", e));
   }, []);
 
   return (

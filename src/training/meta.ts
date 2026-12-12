@@ -3,6 +3,7 @@
  * liikemalli, kuormatyyppi, painonnostoaskel ja aloituspainon suhde kehonpainoon.
  */
 import { EXERCISES, equipmentOf, type ExerciseInfo } from "../data/exercises";
+import { availableWeights, nearestWeight, type Inventory } from "./inventory";
 
 export type Load = "levytanko" | "kasipaino" | "kahvakuula" | "kehonpaino";
 export type Unit = "toistot" | "sekunnit";
@@ -78,7 +79,7 @@ export const isTimed = (slug: string) => metaFor(slug).unit === "sekunnit";
 export const unitLabel = (slug: string) => (metaFor(slug).unit === "sekunnit" ? "s" : "toistoa");
 
 /** Välineet, joita liikepankin liikkeet käyttävät (kehonpaino on aina käytettävissä). */
-export const EQUIPMENT = ["Levytanko", "penkki", "Käsipainot", "Kahvakuula", "Leuanvetotanko", "Dippitanko"] as const;
+export const EQUIPMENT = ["Levytanko", "penkki", "Käsipainot", "Kahvakuula", "Leuanvetotanko", "Dippitanko", "Kuminauha"] as const;
 export type Equipment = (typeof EQUIPMENT)[number];
 
 export const EQUIPMENT_LABELS: Record<Equipment, string> = {
@@ -88,13 +89,8 @@ export const EQUIPMENT_LABELS: Record<Equipment, string> = {
   Kahvakuula: "Kahvakuula",
   Leuanvetotanko: "Leuanvetotanko",
   Dippitanko: "Dippitanko",
+  Kuminauha: "Kuminauha",
 };
-
-export const EQUIPMENT_PRESETS: { id: string; label: string; items: Equipment[] }[] = [
-  { id: "sali", label: "Kuntosali", items: [...EQUIPMENT] },
-  { id: "koti", label: "Koti: käsipainot ja kahvakuula", items: ["Käsipainot", "Kahvakuula"] },
-  { id: "kehonpaino", label: "Pelkkä kehonpaino", items: [] },
-];
 
 export function canDo(e: ExerciseInfo, available: readonly string[]): boolean {
   return equipmentOf(e).every((part) => part === "Kehonpaino" || available.includes(part));
@@ -104,11 +100,14 @@ const BY_SLUG = new Map(EXERCISES.map((e) => [e.slug, e]));
 export const exerciseBySlug = (slug: string) => BY_SLUG.get(slug);
 
 /**
- * Pyöristää painon liikkeen painonnostoaskeleeseen (`ExerciseMeta.step`). Alaraja on tyhjä
- * tanko 20 kg, kevein järkevä kahvakuula 8 kg ja käsipainoissa yksi askel.
+ * Pyöristää painon liikkeen painonnostoaskeleeseen (`ExerciseMeta.step`). Jos välinevarasto
+ * annetaan, tulos on aina paino, jonka omilla välineillä saa tehtyä (#37). Ilman varastoa
+ * alaraja on tyhjä tanko 20 kg, kevein järkevä kahvakuula 8 kg ja käsipainoissa yksi askel.
  */
-export function roundWeight(slug: string, kg: number): number {
+export function roundWeight(slug: string, kg: number, inv?: Inventory | null): number {
   const { load, step } = metaFor(slug);
+  const own = inv ? availableWeights(load, inv) : null;
+  if (own && own.length > 0) return nearestWeight(own, kg);
   if (step <= 0) return Math.round(kg * 2) / 2;
   const min = load === "levytanko" ? 20 : load === "kahvakuula" ? 8 : step;
   return Math.max(min, Math.round(kg / step) * step);

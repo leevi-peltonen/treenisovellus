@@ -3,10 +3,19 @@
 <script type="module">
 import { ExerciseScene } from "../src/anim/scene";
 import { ANIMATIONS } from "../src/anim/animations";
+import { STRETCH_ANIMATIONS } from "../src/anim/stretchAnimations";
+const ALL = { ...ANIMATIONS, ...STRETCH_ANIMATIONS };
 const scene = new ExerciseScene(document.getElementById("v"));
 window.__scene = scene;
 scene.playing = false;
-window.show = (key, phase, cam) => { const a = ANIMATIONS[key]; scene.setAnimation(cam ? { ...a, camera: cam } : a); scene.seek(phase); };
-window.keys = Object.keys(ANIMATIONS);
+// show("lonkankoukistajan-venytys", 0.5) näyttää venytyksen pidon; neljäs argumentti true = oikea puoli (peilattu).
+window.show = (key, phase, cam, mirror = false) => {
+  const a = ALL[key];
+  scene.setAnimation(cam ? { ...a, camera: cam } : a, { mirror });
+  scene.seek(phase);
+};
+window.keys = Object.keys(ALL);
+window.ALL = ALL;
+window.stretchKeys = Object.keys(STRETCH_ANIMATIONS);
 window.ready = true;
 </script></body></html>

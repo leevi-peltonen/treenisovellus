@@ -6,6 +6,8 @@ import { findNewRecords, setVolume, type NewRecord } from "../../training/stats"
 import { nowLocalTimestamp } from "../../training/dates";
 import { saveDraft, type WorkoutDraft } from "../../training/session";
 import { AdviceBadge, ConfirmButton, ExerciseLink, NumInput, exerciseName } from "./shared";
+import { PostWorkoutStretch } from "../stretching/StretchTodayCard";
+import { muscleGroupsOf } from "../../stretching/today";
 
 const REST_KEY = "treeni.restEndsAt";
 
@@ -191,6 +193,7 @@ export default function WorkoutSession({
           </div>
         )}
         <p className="muted">Seuraavan kerran painot ja toistot lasketaan näiden tulosten perusteella.</p>
+        <PostWorkoutStretch muscleGroups={muscleGroupsOf(draft.exercises.map((e) => e.slug))} />{" "}
         <button
           className="btn primary"
           onClick={() => {

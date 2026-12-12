@@ -1,16 +1,35 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import ExerciseViewer from "../components/ExerciseViewer";
 import { ANIMATIONS } from "../anim/animations";
 import { EXERCISES, MUSCLE_GROUPS } from "../data/exercises";
 import { groupByMuscle } from "../data/exerciseGroups";
 import { EMPTY_FILTER, equipmentOptions, filterExercises, isFilterActive, type ExerciseFilter } from "../data/exerciseFilter";
+import StretchBrowser from "./stretching/StretchBrowser";
 
 const EQUIPMENT_OPTIONS = equipmentOptions(EXERCISES);
 
 // Liikepankissa osa välineistä on pienellä ("penkki"), koska ne ovat listan jatkoja.
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+type Mode = "liikkeet" | "venytykset";
+
+/** Liikkeet-välilehti: liikepankki ja venytykset samassa näkymässä (ei omaa välilehteä). */
 export default function ExercisesView() {
+  const [mode, setMode] = useState<Mode>("liikkeet");
+  const switcher = (
+    <div className="segmented mode-switch" role="group" aria-label="Näytä">
+      <button className={mode === "liikkeet" ? "active" : ""} onClick={() => setMode("liikkeet")}>
+        Liikkeet
+      </button>
+      <button className={mode === "venytykset" ? "active" : ""} onClick={() => setMode("venytykset")}>
+        Venytykset
+      </button>
+    </div>
+  );
+  return mode === "liikkeet" ? <ExerciseBrowser switcher={switcher} /> : <StretchBrowser switcher={switcher} />;
+}
+
+function ExerciseBrowser({ switcher }: { switcher: ReactNode }) {
   const [filter, setFilter] = useState<ExerciseFilter>(EMPTY_FILTER);
   const [selected, setSelected] = useState(EXERCISES[0].slug);
 
@@ -23,6 +42,7 @@ export default function ExercisesView() {
   return (
     <div className="exercises">
       <aside className="exercise-list">
+        {switcher}
         <input
           type="search"
           placeholder="Hae liikettä, lihasta tai välinettä…"

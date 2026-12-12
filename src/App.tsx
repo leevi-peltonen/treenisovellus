@@ -5,6 +5,7 @@ import DietView from "./views/DietView";
 import SettingsView from "./views/SettingsView";
 import { syncExercises } from "./exerciseStore";
 import { dailyBackup } from "./backup";
+import BreakReminder from "./views/stretching/BreakReminder";
 import UpdateBanner from "./components/UpdateBanner";
 import "./App.css";
 
@@ -49,6 +50,7 @@ export default function App() {
       <main className="content">
         <current.View />
       </main>
+      <BreakReminder />
     </div>
   );
 }

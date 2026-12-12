@@ -5,6 +5,8 @@ import { planDay } from "../../training/session";
 import { getWorkoutSets, type Program, type ProgramDay, type WorkoutSummary } from "../../training/repo";
 import { fmtDuration, fmtSets, fmtVolume } from "../../training/format";
 import { DayPlanList, ExerciseLink, useAsync } from "./shared";
+import { useStretchSessions } from "../stretching/hooks";
+import { routineLabel } from "../stretching/StretchSession";
 
 export default function CalendarView({
   program,
@@ -37,6 +39,8 @@ export default function CalendarView({
     setMonth(toIsoDate(d).slice(0, 7));
   };
   const workoutById = new Map(workouts.map((w) => [w.id, w]));
+  const { sessions: stretches } = useStretchSessions();
+  const stretchDays = new Set(stretches.map((s) => s.date));
 
   return (
     <div className="calendar-layout">
@@ -88,6 +92,7 @@ export default function CalendarView({
                 ))}
                 {d.planned !== null && <span className="tag planned">{program.days[d.planned]?.name}</span>}
                 {d.missed && <span className="tag missed">väliin</span>}
+                {stretchDays.has(d.date) && <span className="cal-stretch">● venytelty</span>}
               </button>
             );
           })}
@@ -105,6 +110,13 @@ export default function CalendarView({
           <PlannedDay day={program.days[sel.planned]} canStart={canStart} isToday={selected === today} onStart={onStart} />
         )}
         {sel?.missed && <p className="muted">Treeni jäi väliin. Se tehdään seuraavana treenipäivänä.</p>}
+        {stretches
+          .filter((s) => s.date === selected)
+          .map((s) => (
+            <p key={`venyttely-${s.id}`} className="done-note">
+              ✓ Venyttely: {routineLabel({ type: s.routineType })}, {Math.max(1, Math.round(s.durationSec / 60))} min
+            </p>
+          ))}
         {sel && sel.done.length === 0 && sel.planned === null && !sel.missed && (
           <p className="muted">{selected < today ? "Ei treeniä." : program.weekdays.includes(isoWeekday(selected)) ? "Treenipäivä." : "Lepopäivä."}</p>
         )}

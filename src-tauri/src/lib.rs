@@ -32,6 +32,18 @@ fn migrations() -> Vec<Migration> {
             sql: include_str!("../migrations/004_diet.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 20,
+            description: "stretching",
+            sql: include_str!("../migrations/020_stretching.sql"),
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 21,
+            description: "mobility_tests",
+            sql: include_str!("../migrations/021_mobility_tests.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }
 

@@ -11,6 +11,7 @@ import ProgramEditor from "./training/ProgramEditor";
 import WorkoutSession from "./training/WorkoutSession";
 import HistoryView from "./training/HistoryView";
 import ProgressView from "./training/ProgressView";
+import StretchingView from "./stretching/StretchingView";
 
 const SUBTABS = [
   { id: "today", label: "Tänään" },
@@ -18,6 +19,7 @@ const SUBTABS = [
   { id: "program", label: "Ohjelma" },
   { id: "history", label: "Historia" },
   { id: "progress", label: "Edistyminen" },
+  { id: "stretching", label: "Venyttely" },
 ] as const;
 type SubTab = (typeof SUBTABS)[number]["id"];
 
@@ -155,6 +157,7 @@ export default function ProgramView() {
       )}
       {tab === "history" && <HistoryView workouts={workouts} onChanged={reload} />}
       {tab === "progress" && <ProgressView version={version} />}
+      {tab === "stretching" && <StretchingView program={program} workouts={workouts} />}
     </div>
   );
 }

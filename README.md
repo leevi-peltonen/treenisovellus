@@ -27,6 +27,13 @@ Silloin data tallentuu selaimen muistiin (sql.js), ei sovelluksen tietokantaan.
 
 Yksikkötestit (ohjelmageneraattori, kalenteri, progressio, tilastot, kalorilaskuri, ateriasuunnitelma, painotrendi, venytykset ja venyttelyrutiinit): `npm test`.
 
+Päästä päähän -testit (`e2e/`, Playwright) käyvät selaimessa läpi tärkeimmät polut: ohjelman luonti,
+treenin kirjaus ja historia, ruokavalion käyttöönotto ja aterian kirjaus sekä ohjattu venyttely.
+Ensimmäisellä kerralla asenna selain komennolla `npx playwright install chromium`, sen jälkeen
+`npm run e2e`. Testit käynnistävät `npm run dev` -palvelimen itse ja alkavat aina tyhjästä
+selaintietokannasta, joten ne eivät koske sovelluksen omaan tietokantaan. CI ajaa ne jokaisessa
+PR:ssä; jos testi kaatuu, kuvakaappaukset löytyvät ajon artefakteista (`e2e-tulokset`).
+
 Asennettava versio (`.msi` / `.exe`) tehdään komennolla `npm run tauri build`; tulos löytyy kansiosta `src-tauri/target/release/bundle/`.
 
 ## Julkaisu ja päivitykset
@@ -77,6 +84,7 @@ ladattavaksi työnkulun artefakteina, eikä julkaisua tehdä.
 | `src/data/stretches.ts` | Venytyspankki: kohdealueet, pidot, paikka, ohjeet ja varoitukset |
 | `src/anim/` | 3D-hahmo, animaatiomoottori, liikkeiden ja venytysten animaatiot (three.js) |
 | `src/components/ExerciseViewer.tsx` | 3D-katselin |
+| `e2e/`, `playwright.config.ts` | Päästä päähän -testit selaimessa (`npm run e2e`) |
 | `dev/preview.html` | Animaatioiden kehitysnäkymä (`npm run dev` → `/dev/preview.html`) |
 | `dev/gallery.html`, `src/anim/audit.ts` | Animaatiogalleria ja animaatioiden automaattitarkistus |
 | `src-tauri/src/lib.rs` | Tauri-sovellus ja migraatioiden rekisteröinti |

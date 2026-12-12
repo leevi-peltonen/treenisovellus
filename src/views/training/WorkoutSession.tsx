@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { metaFor, unitLabel } from "../../training/meta";
+import { isTimed, isWeighted, unitLabel } from "../../training/meta";
 import { fmtClock, fmtKg, fmtRange, fmtRest, fmtSets, fmtVolume } from "../../training/format";
 import { allSets, saveWorkout } from "../../training/repo";
 import { findNewRecords, setVolume, type NewRecord } from "../../training/stats";
@@ -216,8 +216,8 @@ export default function WorkoutSession({
       </header>
 
       {draft.exercises.map((ex, ei) => {
-        const weighted = metaFor(ex.slug).load !== "kehonpaino";
-        const unit = unitLabel(ex.slug) === "s" ? "s" : "toistot";
+        const weighted = isWeighted(ex.slug);
+        const unit = isTimed(ex.slug) ? "s" : "toistot";
         return (
           <section key={`${ex.slug}-${ei}`} className="session-ex">
             <header>

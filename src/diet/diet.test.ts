@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { bmr, calcTargets, isComplete, suggestActivity, suggestGoal, EMPTY_PROFILE, RHYTHMS, type CompleteProfile } from "./calc";
+import { bmr, calcTargets, isComplete, suggestActivity, suggestGoal, EMPTY_PROFILE, MEALS_PER_DAY, RHYTHMS, SEXES, SLOTS, type CompleteProfile } from "./calc";
+import { oneOf } from "../parse";
+import { GOALS, type Goal } from "../training/generator";
 import { FOODS, builtinFood, macrosFor, searchFoods } from "./foods";
 import { fineliFoods, type FineliData } from "./fineli";
 import fineliData from "../data/fineli.json";
@@ -201,6 +203,26 @@ describe("painonseuranta", () => {
     expect(suggestAdjustment(0, -0.45, -250, "2026-12-15", "2026-12-20")).toBeNull();
     // Kokonaisraja
     expect(suggestAdjustment(0, -0.45, -500, "2026-11-01", "2026-12-20")?.delta).toBe(-100);
+  });
+});
+
+describe("vakioarvot", () => {
+  it("oneOf hyväksyy vain listan arvot", () => {
+    expect(oneOf(SEXES, "mies")).toBe("mies");
+    expect(oneOf(SEXES, "Mies")).toBeNull();
+    expect(oneOf(SEXES, null)).toBeNull();
+    expect(oneOf(SEXES, undefined)).toBeNull();
+    expect(oneOf(MEALS_PER_DAY, 4)).toBe(4);
+    expect(oneOf(MEALS_PER_DAY, 6)).toBeNull();
+    expect(oneOf(MEALS_PER_DAY, "4")).toBeNull();
+    expect(oneOf(SLOTS, "brunssi")).toBeNull();
+    expect(oneOf(GOALS, "voima")).toBe("voima");
+  });
+
+  it("suggestGoal toimii tietokannasta tarkistetulla treenitavoitteella", () => {
+    const goal: Goal | null = oneOf(GOALS, "lihasmassa");
+    expect(suggestGoal(goal, 22)).toBe("massa");
+    expect(suggestGoal(oneOf(GOALS, "vanha-tavoite"), 22)).toBe("yllapito");
   });
 });
 

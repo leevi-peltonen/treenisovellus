@@ -24,7 +24,7 @@ type SubTab = (typeof SUBTABS)[number]["id"];
 export default function DietView() {
   const [tab, setTab] = useState<SubTab>("today");
   const [profile, setProfile] = useState<DietProfile | null>(null);
-  const [training, setTraining] = useState<{ daysPerWeek: number; goal: string | null } | null>(null);
+  const [training, setTraining] = useState<Awaited<ReturnType<typeof trainingInfo>>>(null);
   const [foods, setFoods] = useState<Food[]>([]);
   const [error, setError] = useState<string | null>(null);
 

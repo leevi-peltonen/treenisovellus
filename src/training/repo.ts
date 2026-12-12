@@ -5,6 +5,7 @@ import { nowLocalTimestamp, todayIso } from "./dates";
 import type { GeneratedProgram, Goal, Level, ProgramSettings } from "./generator";
 import type { LoggedSet } from "./progression";
 import type { SetRow } from "./stats";
+import { HOME_INVENTORY, parseInventory, type Inventory } from "./inventory";
 
 async function db(): Promise<Db> {
   const d = await getDb();
@@ -430,4 +431,17 @@ export async function saveProfile(p: Profile) {
      ON CONFLICT(id) DO UPDATE SET sex = excluded.sex, weight_kg = excluded.weight_kg`,
     [p.sex, p.weightKg],
   );
+}
+
+// --- Välinevarasto (#37) ------------------------------------------------------------
+
+const INVENTORY_KEY = "inventory";
+
+/** Omat välineet ja painot. Jos niitä ei ole vielä tallennettu, oletuksena kotivälineet. */
+export async function getInventory(): Promise<Inventory> {
+  return parseInventory(await getSetting(INVENTORY_KEY)) ?? HOME_INVENTORY;
+}
+
+export async function saveInventory(inv: Inventory) {
+  await setSetting(INVENTORY_KEY, JSON.stringify(inv));
 }

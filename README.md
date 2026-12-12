@@ -34,7 +34,9 @@ Asennettava versio (`.msi` / `.exe`) tehdään komennolla `npm run tauri build`;
 | Polku | Sisältö |
 | --- | --- |
 | `src/App.tsx` | Pääikkuna ja välilehdet |
-| `src/views/` | Treeni, Liikkeet, Ruokavalio |
+| `src/views/` | Treeni, Liikkeet, Ruokavalio, Asetukset |
+| `src/views/settings/`, `src/components/InventoryEditor.tsx` | Asetukset: välineet ja painot, varmuuskopiot |
+| `src/backup.ts`, `src-tauri/src/backup.rs` | Tietokannan varmuuskopiot ja palautus |
 | `src/views/training/` | Ohjattu aloitus, Tänään, kalenteri, ohjelman säätö, treenin kirjaus, historia, edistyminen |
 | `src/training/` | Treenilogiikka: ohjelmageneraattori, kalenteri, progressio, tilastot ja tietokantafunktiot |
 | `src/views/diet/` | Ruokavalion ohjattu aloitus, Tänään (päiväkirja), Viikko ja ostoslista, Paino, Ruoat, Tavoitteet |
@@ -80,7 +82,30 @@ toistoalueet, lepoajat ja arvioidut aloituspainot.
   Väliin jäänyt treeni siirtyy seuraavalle treenipäivälle.
 - **Progressio** (`src/training/progression.ts`): kun kaikki sarjat menevät toistoalueen ylärajaan,
   paino nousee. Jos alaraja jää kahdesti vajaaksi, paino kevenee noin 10 %.
+- **Omat välineet ja painot** (`src/training/inventory.ts`, Asetukset → Välineet ja painot):
+  säädettävien käsipainojen pienin ja suurin paino ja säätöaskel (tai tanko ja levyt), kahvakuulat
+  kiinteinä painoina ja kuminauha. Aloituspainot ja progressio käyttävät vain näitä painoja. Kun
+  suurin paino tulee vastaan (esim. yksi 5 kg kahvakuula), progressio jatkuu toistoilla, sitten
+  lisäsarjalla ja lopulta hitaammalla tempolla.
 - **Jaksotus**: jakson (8 viikkoa) lopussa sovellus ehdottaa uutta jaksoa, joka vaihtaa apuliikkeet.
+
+## Varmuuskopiot
+
+Sovellus tekee tietokannasta varmuuskopion automaattisesti kerran päivässä käynnistyessään ja aina
+ennen kuin uusi versio päivittää tietokannan rakennetta. Automaattisista kopioista säilytetään 14
+uusinta. Oletuskansio on `%APPDATA%\fi.leevi.treenisovellus\varmuuskopiot`.
+
+Asetukset-välilehdellä (Varmuuskopiot) voit
+
+- tehdä kopion heti (**Tee varmuuskopio nyt**) ja nähdä viimeisimmän kopion ajan,
+- vaihtaa kansion (**Vaihda kansio…**), esimerkiksi OneDrive-kansioon, jolloin kopiot siirtyvät
+  myös pilveen,
+- viedä kopion haluamaasi tiedostoon (**Vie tiedostoon…**),
+- palauttaa datan kopiosta (**Palauta tiedostosta…** tai listan **Palauta…**). Ennen palautusta
+  nykyisestä datasta tehdään vielä kopio, ja sovellus käynnistyy uudelleen. Vanhemmasta kopiosta
+  puuttuvat tietokantapäivitykset ajetaan automaattisesti.
+
+Uudelle koneelle siirtyminen: asenna sovellus, valitse sama varmuuskopiokansio ja palauta uusin kopio.
 
 ## Ruokavalio
 

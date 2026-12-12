@@ -3,7 +3,12 @@ import ExerciseViewer from "../components/ExerciseViewer";
 import { ANIMATIONS } from "../anim/animations";
 import { EXERCISES, MUSCLE_GROUPS } from "../data/exercises";
 import { groupByMuscle } from "../data/exerciseGroups";
-import { EMPTY_FILTER, filterExercises, type ExerciseFilter } from "../data/exerciseFilter";
+import { EMPTY_FILTER, equipmentOptions, filterExercises, isFilterActive, type ExerciseFilter } from "../data/exerciseFilter";
+
+const EQUIPMENT_OPTIONS = equipmentOptions(EXERCISES);
+
+// Liikepankissa osa välineistä on pienellä ("penkki"), koska ne ovat listan jatkoja.
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export default function ExercisesView() {
   const [filter, setFilter] = useState<ExerciseFilter>(EMPTY_FILTER);
@@ -34,6 +39,21 @@ export default function ExercisesView() {
             </button>
           ))}
         </div>
+        <div className="chips">
+          <button className={filter.equipment === null ? "chip active" : "chip"} onClick={() => update({ equipment: null })}>
+            Kaikki välineet
+          </button>
+          {EQUIPMENT_OPTIONS.map((eq) => (
+            <button key={eq} className={filter.equipment === eq ? "chip active" : "chip"} onClick={() => update({ equipment: eq })}>
+              {capitalize(eq)}
+            </button>
+          ))}
+        </div>
+        {isFilterActive(filter) && (
+          <button className="link small" onClick={() => setFilter(EMPTY_FILTER)}>
+            Tyhjennä haku ja suodattimet
+          </button>
+        )}
         <ul>
           {groups.flatMap((g) => [
             <li key={`ryhma-${g.muscleGroup}`} className="group-heading">

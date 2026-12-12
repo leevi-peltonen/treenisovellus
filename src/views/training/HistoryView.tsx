@@ -13,15 +13,27 @@ import {
 import { fmtDuration, fmtVolume } from "../../training/format";
 import { ConfirmButton, ExerciseLink, NumInput, useAsync } from "./shared";
 import { FEEL_LABEL, READINESS_LABEL, workoutFeels } from "../../training/prefs";
+import { LEVEL_INFO } from "../../training/generator";
+import { deleteCircuitSession, type CircuitSession } from "../../circuit/repo";
+import { useCircuitSessions } from "../circuit/hooks";
+import "../circuit/circuit.css";
+
+type Entry = { key: string; date: string; performedAt: string } & ({ kind: "treeni"; workout: WorkoutSummary } | { kind: "piiri"; circuit: CircuitSession });
 
 export default function HistoryView({ workouts, onChanged }: { workouts: WorkoutSummary[]; onChanged: () => void }) {
-  const [selected, setSelected] = useState<number | null>(workouts[0]?.id ?? null);
-  const current = workouts.find((w) => w.id === selected) ?? null;
+  // Kuntopiirit (#90) näkyvät historiassa omana tyyppinään treenien joukossa.
+  const { sessions: circuits } = useCircuitSessions();
+  const entries: Entry[] = [
+    ...workouts.map((w) => ({ key: `t${w.id}`, date: w.date, performedAt: w.performedAt, kind: "treeni" as const, workout: w })),
+    ...circuits.map((c) => ({ key: `p${c.id}`, date: c.date, performedAt: c.performedAt, kind: "piiri" as const, circuit: c })),
+  ].sort((a, b) => b.performedAt.localeCompare(a.performedAt));
+  const [selected, setSelected] = useState<string | null>(null);
+  const current = entries.find((e) => e.key === selected) ?? entries[0] ?? null;
 
-  if (workouts.length === 0) return <p className="muted">Ei vielä kirjattuja treenejä. Aloita ensimmäinen Tänään-välilehdeltä.</p>;
+  if (entries.length === 0) return <p className="muted">Ei vielä kirjattuja treenejä. Aloita ensimmäinen Tänään-välilehdeltä.</p>;
 
-  const byMonth = new Map<string, WorkoutSummary[]>();
-  for (const w of workouts) byMonth.set(w.date.slice(0, 7), [...(byMonth.get(w.date.slice(0, 7)) ?? []), w]);
+  const byMonth = new Map<string, Entry[]>();
+  for (const e of entries) byMonth.set(e.date.slice(0, 7), [...(byMonth.get(e.date.slice(0, 7)) ?? []), e]);
 
   return (
     <div className="history">
@@ -32,13 +44,24 @@ export default function HistoryView({ workouts, onChanged }: { workouts: Workout
               {MONTHS[Number(month.slice(5)) - 1]} {month.slice(0, 4)} <span className="muted">· {list.length} treeniä</span>
             </h4>
             <ul>
-              {list.map((w) => (
-                <li key={w.id}>
-                  <button className={w.id === selected ? "item active" : "item"} onClick={() => setSelected(w.id)}>
-                    <span className="item-name">{w.dayName ?? "Treeni"}</span>
-                    <span className="item-meta">
-                      {formatLong(w.date)} · {w.setCount} sarjaa · {fmtVolume(w.volume)}
-                    </span>
+              {list.map((e) => (
+                <li key={e.key}>
+                  <button className={e.key === current?.key ? "item active" : "item"} onClick={() => setSelected(e.key)}>
+                    {e.kind === "treeni" ? (
+                      <>
+                        <span className="item-name">{e.workout.dayName ?? "Treeni"}</span>
+                        <span className="item-meta">
+                          {formatLong(e.date)} · {e.workout.setCount} sarjaa · {fmtVolume(e.workout.volume)}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="item-name">Kuntopiiri</span>
+                        <span className="item-meta">
+                          {formatLong(e.date)} · {e.circuit.roundsDone}/{e.circuit.rounds} kierrosta · {fmtDuration(e.circuit.durationSec)}
+                        </span>
+                      </>
+                    )}
                   </button>
                 </li>
               ))}
@@ -46,10 +69,10 @@ export default function HistoryView({ workouts, onChanged }: { workouts: Workout
           </div>
         ))}
       </aside>
-      {current && (
+      {current?.kind === "treeni" && (
         <WorkoutDetail
-          key={current.id}
-          workout={current}
+          key={current.key}
+          workout={current.workout}
           onChanged={onChanged}
           onDeleted={() => {
             setSelected(null);
@@ -57,7 +80,47 @@ export default function HistoryView({ workouts, onChanged }: { workouts: Workout
           }}
         />
       )}
+      {current?.kind === "piiri" && <CircuitDetail key={current.key} circuit={current.circuit} onDeleted={() => setSelected(null)} />}
     </div>
+  );
+}
+
+/** Kuntopiirin tiedot historiassa. */
+function CircuitDetail({ circuit, onDeleted }: { circuit: CircuitSession; onDeleted: () => void }) {
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <section className="history-detail">
+      <header>
+        <div>
+          <h2>Kuntopiiri</h2>
+          <p className="muted">
+            {formatLong(circuit.date)} klo {circuit.performedAt.slice(11, 16)} · {fmtDuration(circuit.durationSec)} · {LEVEL_INFO[circuit.level]?.label ?? circuit.level}
+          </p>
+          <p className="muted">
+            {circuit.roundsDone}/{circuit.rounds} kierrosta · {circuit.intervalsDone} työjaksoa · {circuit.workSec} s työ / {circuit.restSec} s lepo
+          </p>
+        </div>
+        <ConfirmButton
+          question="Poistetaanko kuntopiiri pysyvästi?"
+          onConfirm={() =>
+            deleteCircuitSession(circuit.id)
+              .then(onDeleted)
+              .catch((e) => setError(String(e?.message ?? e)))
+          }
+        >
+          Poista piiri
+        </ConfirmButton>
+      </header>
+      {error && <p className="error">{error}</p>}
+      <ol className="circuit-stations">
+        {circuit.exercises.map((slug) => (
+          <li key={slug}>
+            <ExerciseLink slug={slug} />
+          </li>
+        ))}
+      </ol>
+      <p className="muted small">Kuntopiiri ei vaikuta voimaliikkeiden painoihin eikä ohjelman etenemiseen.</p>
+    </section>
   );
 }
 

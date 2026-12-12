@@ -14,6 +14,9 @@ import { fmtNum } from "../training/format";
 import StretchTodayCard from "./stretching/StretchTodayCard";
 import { trainingMuscleGroups } from "./stretching/hooks";
 import WeeklyReviewCard from "./training/WeeklyReviewCard";
+import { CIRCUIT_CHANGED, listCircuitSessions, type CircuitSession } from "../circuit/repo";
+import CircuitCard from "./circuit/CircuitCard";
+import { circuitSuggestionFor } from "./circuit/hooks";
 
 /** Välilehdet, joihin etusivulta voi siirtyä. */
 export type HomeTarget = "program" | "diet" | "exercises" | "settings";
@@ -25,15 +28,17 @@ interface HomeData {
   planSummary: { exercises: number; sets: number; minutes: number; posture: number } | null;
   diet: { targets: Targets; eaten: Macros; training: boolean | null } | null;
   stretches: StretchSession[];
+  circuits: CircuitSession[];
 }
 
 async function load(): Promise<HomeData> {
   const today = todayIso();
-  const [program, workouts, profile, stretches] = await Promise.all([
+  const [program, workouts, profile, stretches, circuits] = await Promise.all([
     getActiveProgram(),
     listWorkouts(),
     getDietProfile().catch(() => null),
     listStretchSessions().catch(() => [] as StretchSession[]),
+    listCircuitSessions().catch(() => [] as CircuitSession[]),
   ]);
   const next = program ? nextPlanned(scheduleInputFor(program, workouts, today)) : null;
   const day = program && next ? program.days[next.dayIndex] : null;
@@ -61,6 +66,7 @@ async function load(): Promise<HomeData> {
       : null,
     diet,
     stretches,
+    circuits,
   };
 }
 
@@ -82,7 +88,11 @@ export default function HomeView({ go }: { go: (tab: HomeTarget) => void }) {
   useEffect(() => {
     reload();
     window.addEventListener(STRETCH_CHANGED, reload);
-    return () => window.removeEventListener(STRETCH_CHANGED, reload);
+    window.addEventListener(CIRCUIT_CHANGED, reload);
+    return () => {
+      window.removeEventListener(STRETCH_CHANGED, reload);
+      window.removeEventListener(CIRCUIT_CHANGED, reload);
+    };
   }, [reload]);
 
   const today = todayIso();
@@ -95,12 +105,14 @@ export default function HomeView({ go }: { go: (tab: HomeTarget) => void }) {
     );
   if (!data) return <p className="muted">Ladataan…</p>;
 
-  const { program, workouts, next, planSummary, diet, stretches } = data;
+  const { program, workouts, next, planSummary, diet, stretches, circuits } = data;
   const doneToday = workouts.filter((w) => w.date === today);
   const isTrainingToday = next?.date === today;
   const day = program && next ? program.days[next.dayIndex] : null;
   const monday = weekStart(today);
   const weekWorkouts = new Set(workouts.filter((w) => w.date >= monday && w.date <= today).map((w) => w.date)).size;
+  const weekCircuits = circuits.filter((c) => c.date >= monday && c.date <= today).length;
+  const circuitSuggestion = circuitSuggestionFor(program, workouts, circuits, today);
   const weekStretches = stretches.filter((s) => s.date >= monday && s.date <= today && s.routineType !== "taukojumppa").length;
   const lastReadiness = workouts.find((w) => w.sleep !== null && w.energy !== null);
 
@@ -190,7 +202,12 @@ export default function HomeView({ go }: { go: (tab: HomeTarget) => void }) {
             <strong>
               {weekWorkouts}/{program?.weekdays.length ?? 0}
             </strong>{" "}
-            treeniä · <strong>{weekStretches}</strong> venyttelyä
+            treeniä · {weekCircuits > 0 && (
+              <>
+                <strong>{weekCircuits}</strong> {weekCircuits === 1 ? "kuntopiiri" : "kuntopiiriä"} ·{" "}
+              </>
+            )}
+            <strong>{weekStretches}</strong> venyttelyä
           </p>
           <p className="muted small">
             {lastReadiness
@@ -205,6 +222,8 @@ export default function HomeView({ go }: { go: (tab: HomeTarget) => void }) {
         trainedToday={doneToday.length > 0}
         muscleGroups={trainingMuscleGroups(program, workouts, today, next?.dayIndex)}
       />
+      {/* Kuntopiiri näkyy etusivulla vain ehdotuksena; muuten se löytyy Treeni → Tänään. */}
+      {circuitSuggestion && <CircuitCard level={program?.level ?? null} suggestion={circuitSuggestion} />}
       {program && (
         <div style={{ marginTop: "1rem" }}>
           <WeeklyReviewCard program={program} workouts={workouts} />

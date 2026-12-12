@@ -103,3 +103,12 @@ export function stretchCue(o: { name: string; side: "vasen" | "oikea" | null; se
 }
 export const SIDE_SWITCH = "Vaihda puolta.";
 export const STRETCH_DONE = "Venyttely valmis. Hyvää työtä.";
+
+// --- Kuntopiiri (#90) -------------------------------------------------------------
+
+/** Työjakson alku, esim. "Kahvakuulaheilautus, 40 sekuntia." */
+export const circuitWorkCue = (name: string, seconds: number) => `${name}, ${seconds} sekuntia.`;
+/** Lepojakson alku, esim. "Lepo. Seuraavaksi punnerrus." */
+export const circuitRestCue = (next: string, roundNo: number | null) =>
+  roundNo ? `Kierros ${roundNo} alkaa pian. Seuraavaksi ${next.toLowerCase()}.` : `Lepo. Seuraavaksi ${next.toLowerCase()}.`;
+export const CIRCUIT_DONE = "Kuntopiiri valmis. Hyvää työtä.";

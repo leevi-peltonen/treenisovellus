@@ -29,6 +29,29 @@ jobs:
       - run: npm run build
       - run: npm test
 
+  e2e:
+    name: Päästä päähän -testit
+    # Playwright ajaa sovelluksen selaimessa (npm run dev, sql.js-tietokanta) ja käy läpi
+    # tärkeimmät polut (#94). Epäonnistuessa kuvakaappaukset ladataan artefaktina.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e-tulokset
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 7
+
   rust:
     name: Rust (Windows)
     # Windowsilla, koska sovellus julkaistaan vain Windowsille; Linuxilla Tauri tarvitsisi

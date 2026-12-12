@@ -1,5 +1,5 @@
 /**
- * Tietojen vienti (#92): treenit, ateriat, paino, venyttelyt ja liikkuvuustestit CSV-tiedostoina
+ * Tietojen vienti (#92): treenit, kuntopiirit, ateriat, paino, venyttelyt ja liikkuvuustestit CSV-tiedostoina
  * (Excelin suomenkielinen muoto: puolipiste ja desimaalipilkku) sekä kaikki yhtenä JSON-tiedostona.
  * Vienti vain lukee tietokantaa.
  */
@@ -13,6 +13,8 @@ import { listStretchSessions } from "./stretching/repo";
 import { ROUTINE_INFO } from "./stretching/generator";
 import { listMobilityResults, MOBILITY_TESTS } from "./stretching/mobility";
 import { STRETCHES } from "./data/stretches";
+import { listCircuitSessions } from "./circuit/repo";
+import { LEVEL_INFO, type Level } from "./training/generator";
 
 export interface ExportFile {
   name: string;
@@ -39,12 +41,13 @@ export interface ExportData {
   weights: { date: string; kg: number }[];
   stretches: { date: string; time: string; routine: string; durationSec: number; stretches: string[] }[];
   mobility: { date: string; answers: Record<string, string> }[];
+  circuits?: { date: string; time: string; level: string; rounds: number; roundsDone: number; durationSec: number; exercises: string[] }[];
 }
 
 /** Kerää kaiken vietävän tietokannasta. */
 export async function collectExport(): Promise<ExportData> {
   const db = await getDb();
-  const [sets, meals, weights, stretches, mobility] = await Promise.all([
+  const [sets, meals, weights, stretches, mobility, circuits] = await Promise.all([
     db.select<{ performed_at: string; day_name: string | null; slug: string; set_number: number; reps: number; weight_kg: number | null }[]>(
       `SELECT w.performed_at, w.day_name, e.slug, ws.set_number, ws.reps, ws.weight_kg
          FROM workout_sets ws JOIN workouts w ON w.id = ws.workout_id JOIN exercises e ON e.id = ws.exercise_id
@@ -56,6 +59,7 @@ export async function collectExport(): Promise<ExportData> {
     listWeights(),
     listStretchSessions(),
     listMobilityResults(),
+    listCircuitSessions(),
   ]);
   return {
     sets: sets.map((r) => ({
@@ -73,6 +77,17 @@ export async function collectExport(): Promise<ExportData> {
       .sort((a, b) => a.performedAt.localeCompare(b.performedAt))
       .map((s) => ({ date: s.date, time: s.performedAt.slice(11, 16), routine: s.routineType, durationSec: s.durationSec, stretches: s.stretches })),
     mobility: [...mobility].sort((a, b) => a.date.localeCompare(b.date)).map((m) => ({ date: m.date, answers: m.answers })),
+    circuits: [...circuits]
+      .sort((a, b) => a.performedAt.localeCompare(b.performedAt))
+      .map((c) => ({
+        date: c.date,
+        time: c.performedAt.slice(11, 16),
+        level: c.level,
+        rounds: c.rounds,
+        roundsDone: c.roundsDone,
+        durationSec: c.durationSec,
+        exercises: c.exercises,
+      })),
   };
 }
 
@@ -95,6 +110,13 @@ export function buildExportFiles(d: ExportData, exportedAt = todayIso()): Export
       content: toCsv(
         ["Päivä", "Ateria", "Ruoka", "Määrä (g)", "Energia (kcal)", "Proteiini (g)", "Hiilihydraatit (g)", "Rasva (g)"],
         d.meals.map((m) => [m.date, m.slot && m.slot in SLOT_LABELS ? SLOT_LABELS[m.slot as Slot] : m.slot, m.name, m.grams, m.kcal, m.protein, m.carbs, m.fat]),
+      ),
+    },
+    {
+      name: "kuntopiirit.csv",
+      content: toCsv(
+        ["Päivä", "Kello", "Taso", "Kierrokset", "Suunnitellut kierrokset", "Kesto (min)", "Liikkeet"],
+        (d.circuits ?? []).map((c) => [c.date, c.time, LEVEL_INFO[c.level as Level]?.label ?? c.level, c.roundsDone, c.rounds, c.durationSec / 60, c.exercises.map(exerciseName).join(", ")]),
       ),
     },
     { name: "paino.csv", content: toCsv(["Päivä", "Paino (kg)"], d.weights.map((w) => [w.date, w.kg])) },

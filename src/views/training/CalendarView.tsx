@@ -8,6 +8,8 @@ import { fmtDuration, fmtSets, fmtVolume } from "../../training/format";
 import { DayPlanList, ExerciseLink, useAsync } from "./shared";
 import { useStretchSessions } from "../stretching/hooks";
 import { routineLabel } from "../stretching/StretchSession";
+import { useCircuitSessions } from "../circuit/hooks";
+import "../circuit/circuit.css";
 
 export default function CalendarView({
   program,
@@ -42,6 +44,8 @@ export default function CalendarView({
   const workoutById = new Map(workouts.map((w) => [w.id, w]));
   const { sessions: stretches } = useStretchSessions();
   const stretchDays = new Set(stretches.map((s) => s.date));
+  const { sessions: circuits } = useCircuitSessions();
+  const circuitDays = new Set(circuits.map((c) => c.date));
   // Kevennysviikot (#39): jakson viimeinen viikko ja käsin aloitettu kevennys.
   const manual = useAsync(useCallback(() => manualDeloadStart(program.id), [program.id]));
   const deloads = useMemo(() => deloadWeek(program, manual.data ?? null), [program, manual.data]);
@@ -98,6 +102,7 @@ export default function CalendarView({
                 ))}
                 {d.planned !== null && <span className="tag planned">{program.days[d.planned]?.name}</span>}
                 {d.missed && <span className="tag missed">väliin</span>}
+                {circuitDays.has(d.date) && <span className="cal-circuit">● kuntopiiri</span>}
                 {stretchDays.has(d.date) && <span className="cal-stretch">● venytelty</span>}
                 {isDeload(d.date) && (d.planned !== null || d.done.length > 0) && <span className="tag deload">kevennys</span>}
               </button>
@@ -118,6 +123,13 @@ export default function CalendarView({
           <PlannedDay day={program.days[sel.planned]} program={program} date={selected} canStart={canStart} isToday={selected === today} onStart={onStart} />
         )}
         {sel?.missed && <p className="muted">Treeni jäi väliin. Se tehdään seuraavana treenipäivänä.</p>}
+        {circuits
+          .filter((c) => c.date === selected)
+          .map((c) => (
+            <p key={`piiri-${c.id}`} className="done-note">
+              ✓ Kuntopiiri: {c.roundsDone}/{c.rounds} kierrosta, {Math.max(1, Math.round(c.durationSec / 60))} min
+            </p>
+          ))}
         {stretches
           .filter((s) => s.date === selected)
           .map((s) => (
@@ -125,7 +137,7 @@ export default function CalendarView({
               ✓ Venyttely: {routineLabel({ type: s.routineType })}, {Math.max(1, Math.round(s.durationSec / 60))} min
             </p>
           ))}
-        {sel && sel.done.length === 0 && sel.planned === null && !sel.missed && (
+        {sel && sel.done.length === 0 && sel.planned === null && !sel.missed && !circuitDays.has(selected) && (
           <p className="muted">{selected < today ? "Ei treeniä." : program.weekdays.includes(isoWeekday(selected)) ? "Treenipäivä." : "Lepopäivä."}</p>
         )}
       </aside>

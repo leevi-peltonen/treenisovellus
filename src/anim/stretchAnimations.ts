@@ -103,20 +103,30 @@ const lonkankoukistaja = hold(
 );
 
 const sohva = hold(
-  { ...HALF_KNEEL, kneeAtL: [0.1, 0.06, -0.36], kneeL: [172, 0, 0], ankleL: [60, 0, 0], pos: [0, 0.44, -0.08], rot: [30, 0, 0], hands: [0.3, 0.03, 0.3] },
+  // Alkuasennossa kädet etureiden päällä (lattia on liian kaukana, kun takapolvi on seinän vieressä).
+  { ...HALF_KNEEL, kneeAtL: [0.1, 0.06, -0.36], kneeL: [172, 0, 0], ankleL: [60, 0, 0], pos: [0, 0.44, -0.08], rot: [30, 0, 0], hands: [0.15, 0.52, 0.3] },
   { ...HALF_KNEEL, kneeAtL: [0.1, 0.06, -0.36], kneeL: [178, 0, 0], ankleL: [60, 0, 0], pos: [0, 0.45, -0.08], rot: [-4, 0, 0], hands: [0.15, 0.6, 0.3] },
   { props: ["mat", "wall"], wall: { pos: [0, 0, -0.42] }, highlight: ["thighs", "torsoLower"], camera: SIDE },
 );
 
-const etureisi = hold(
-  { ...STAND, footAtR: [0.1, 0.08, 0], shoulderR: [0, 0, 30] },
-  { ...STAND, footAtR: [0.1, 0.08, 0], hipL: [8, 0, 2], kneeL: [152, 0, 0], ankleL: [40, 0, 0], handL: [0.13, 0.86, -0.22], shoulderR: [0, 0, 45], elbowR: [-5, 0, 0] },
+const ETUREISI_START: Pose = { ...STAND, footAtR: [0.1, 0.08, 0], shoulderR: [0, 0, 30], handL: [0.25, 0.96, 0.04] };
+// Nosto alkaa kantapäästä: nilkka koukistuu, jotta varpaat eivät painu lattian läpi.
+const ETUREISI_LIFT: Pose = { ...ETUREISI_START, hipL: [6, 0, 2], kneeL: [50, 0, 0], ankleL: [-30, 0, 0], handL: [0.22, 0.97, -0.04] };
+const etureisiBase = hold(
+  // Vasen käsi on naulattu myös alkuasennossa (roikkuu kyljellä), jotta tarttuminen nilkkaan ei nykäise.
+  ETUREISI_START,
+  { ...STAND, footAtR: [0.1, 0.08, 0], hipL: [25, 0, 2], kneeL: [155, 0, 0], ankleL: [-10, 0, 0], handL: [0.137, 0.99, -0.186], shoulderR: [0, 0, 45], elbowR: [-5, 0, 0] },
   { highlight: ["thighs"], camera: SIDE },
 );
+const etureisi: ExerciseAnimation = {
+  ...etureisiBase,
+  keys: [etureisiBase.keys[0], { t: 0.15, pose: ETUREISI_LIFT }, ...etureisiBase.keys.slice(1, -1), { t: 0.85, pose: ETUREISI_LIFT }, etureisiBase.keys[etureisiBase.keys.length - 1]],
+};
 
 const SUPINE_HOOK: Pose = { ...SUPINE, feetAt: [0.13, 0.08, 0.42], ankle: [0, 0, 0] };
 const pakaraSelin = hold(
-  SUPINE_HOOK,
+  // Kädet naulattu lattiaan myös alkuasennossa, jotta tarttuminen reiteen ei nykäise.
+  { ...SUPINE_HOOK, handL: [0.31, 0.11, 0.03], handR: [0.31, 0.11, 0.03] },
   {
     ...SUPINE,
     footAtR: [0.095, 0.5, 0.46],
@@ -125,33 +135,50 @@ const pakaraSelin = hold(
     hipL: [0, -80, 0],
     ankleL: [0, 0, -60],
     neck: [8, 0, 0],
-    handL: [-0.05, 0.42, 0.02],
-    handR: [0.16, 0.42, 0.02],
+    handL: [-0.015, 0.37, -0.055],
+    handR: [0.16, 0.39, -0.03],
   },
   { props: ["mat"], highlight: ["glutes"], camera: cam([1.8, 1.5, 1.6], [0, 0.3, 0]) },
 );
 
+// Takajalka suorana: jalkaterä niin kaukana, ettei polvi koukistu lattian läpi. Lantio on
+// matalalla ja ylävartalo kallistettu eteen, jotta kädet ylettyvät lattiaan.
 const PIGEON: Pose = {
-  pos: [0, 0.22, 0],
-  rot: [20, 0, 0],
-  spine: [-12, 0, 0],
-  chest: [-8, 0, 0],
+  pos: [0, 0.19, 0],
+  rot: [40, 0, 0],
+  spine: [0, 0, 0],
+  chest: [0, 0, 0],
   footAtL: [-0.12, 0.07, 0.3],
   hipL: [0, 60, 0],
   ankleL: [0, 0, -70],
-  footAtR: [0.12, 0.06, -0.72],
+  footAtR: [0.12, 0.06, -0.9],
   ankleR: [180, 0, 0],
   hands: [0.26, 0.035, 0.22],
 };
 // Alkuasento nelinkontin, mutta jalkaterät naulattuina, jotta siirtymä kyyhkyyn on sujuva.
 const QUAD_FEET: Pose = { ...QUAD, kneesAt: undefined, feetAt: [0.1, 0.07, -0.5], ankle: [165, 0, 0] };
-const kyyhky = hold(QUAD_FEET, PIGEON, {
+const kyyhkyBase = hold(QUAD_FEET, PIGEON, {
   props: ["mat"],
   highlight: ["glutes"],
   camera: FLOOR_FRONT,
-  deeper: { rot: [34, 0, 0], spine: [2, 0, 0], hands: [0.26, 0.035, 0.38] },
+  deeper: { rot: [50, 0, 0], spine: [8, 0, 0], hands: [0.26, 0.035, 0.38] },
   duration: 6,
 });
+// Siirtymässä etujalka nostetaan irti lattiasta, jotta jalkaterän kääntyminen ei vie sitä lattian läpi.
+const PIGEON_STEP: Pose = {
+  ...PIGEON,
+  pos: [0, 0.4, -0.05],
+  rot: [62, 0, 0],
+  footAtL: [0.0, 0.3, -0.05],
+  hipL: [0, 30, 0],
+  ankleL: [80, 0, -35],
+  footAtR: [0.12, 0.07, -0.92],
+  hands: [0.24, 0.035, 0.36],
+};
+const kyyhky: ExerciseAnimation = {
+  ...kyyhkyBase,
+  keys: [kyyhkyBase.keys[0], { t: 0.22, pose: PIGEON_STEP }, ...kyyhkyBase.keys.slice(1, -1), { t: 0.78, pose: PIGEON_STEP }, kyyhkyBase.keys[kyyhkyBase.keys.length - 1]],
+};
 
 const takareisi = hold(
   { ...SUPINE, hipL: [-30, 0, 2], kneeL: [40, 0, 0], hands: [0.14, 0.45, -0.1] },
@@ -159,9 +186,11 @@ const takareisi = hold(
   { props: ["mat", "band"], bandEnds: [["handL", "footL"], ["handR", "footL"]], highlight: ["thighs"], camera: FLOOR_SIDE, deeper: { hipL: [-88, 0, 2] } },
 );
 
+// Jalat naulattu molemmissa asennoissa (alussa suorina edessä, varpaat ylös), jotta jalat eivät
+// mene lattian läpi eikä naulauksen alku nykäise.
 const perhonen = hold(
-  { ...SIT_FLOOR, hip: [-80, 0, 10], knee: [20, 0, 0] },
-  { ...SIT_FLOOR, feetAt: [0.05, 0.08, 0.38], hip: [0, 70, 0], ankle: [0, 0, -70], hands: [0.07, 0.09, 0.36], spine: [10, 0, 0], neck: [10, 0, 0] },
+  { ...SIT_FLOOR, rot: [-16, 0, 0], feetAt: [0.17, 0.1, 0.88], hip: [0, 0, 0], ankle: [-80, 0, 0], hands: [0.24, 0.04, -0.17] },
+  { ...SIT_FLOOR, feetAt: [0.05, 0.08, 0.38], hip: [0, 70, 0], ankle: [0, 0, -70], hands: [0.08, 0.14, 0.34], spine: [10, 0, 0], neck: [10, 0, 0] },
   { props: ["mat"], highlight: ["thighs"], camera: FLOOR_FRONT, deeper: { spine: [22, 0, 0], chest: [8, 0, 0] } },
 );
 
@@ -177,15 +206,16 @@ const pohje = hold(
   },
 );
 
+// Otsa lepää lattialla: lantio hieman ylempänä ja pää suoremmassa, jotta pää ei painu lattian läpi.
 const CHILD: Pose = {
-  pos: [0, 0.27, -0.3],
-  rot: [100, 0, 0],
+  pos: [0, 0.32, -0.3],
+  rot: [96, 0, 0],
   kneesAt: [0.12, 0.06, 0.02],
   knee: [90, 0, 0],
   ankle: [80, 0, 0],
   spine: [8, 0, 0],
   chest: [5, 0, 0],
-  neck: [10, 0, 0],
+  neck: [-8, 0, 0],
   hands: [0.2, 0.035, 0.85],
 };
 const lapsenAsento = hold({ ...QUAD, kneesAt: [0.12, 0.06, 0.02], hands: [0.2, 0.035, 0.72] }, CHILD, {
@@ -201,7 +231,8 @@ const kissaLehma: ExerciseAnimation = {
     { t: 0, pose: {} },
     { t: 0.25, pose: { spine: [18, 0, 0], chest: [14, 0, 0], neck: [25, 0, 0], pos: [0, 0.52, 0] } },
     { t: 0.5, pose: {} },
-    { t: 0.75, pose: { spine: [-14, 0, 0], chest: [-12, 0, 0], neck: [-30, 0, 0], rot: [78, 0, 0] } },
+    // Lehmä: selkä notkolle ja vartalo hieman eteen, jotta kädet pysyvät lattiassa.
+    { t: 0.75, pose: { spine: [-10, 0, 0], chest: [-8, 0, 0], neck: [-30, 0, 0], rot: [84, 0, 0] } },
     { t: 1, pose: {} },
   ],
   props: ["mat"],
@@ -261,7 +292,9 @@ const jalanHeilautus: ExerciseAnimation = {
   keys: [
     { t: 0, pose: { hipL: [0, 0, 3] } },
     { t: 0.3, pose: { hipL: [-55, 0, 3], kneeL: [8, 0, 0] } },
-    { t: 0.75, pose: { hipL: [25, 0, 3], kneeL: [10, 0, 0] } },
+    // Polvi koukistuu, kun jalka ohittaa tukijalan, jotta jalkaterä ei raavi lattian läpi.
+    { t: 0.58, pose: { hipL: [-6, 0, 3], kneeL: [32, 0, 0], ankleL: [-30, 0, 0] } },
+    { t: 0.75, pose: { hipL: [25, 0, 3], kneeL: [10, 0, 0], ankleL: [-15, 0, 0] } },
     { t: 1, pose: { hipL: [0, 0, 3] } },
   ],
   highlight: ["thighs", "glutes"],
@@ -288,10 +321,21 @@ const rintarankaTuoli = hold(
   { feet: CHAIR_FEET, props: ["chair"], chair: CHAIR_PROP, highlight: ["back", "chestFront"], camera: cam([2.6, 1.4, 1.2], [0, 0.95, 0]) },
 );
 
+const KIRJA_OPEN: Pose = { handL: [-0.6, 0.155, -0.44], chest: [0, -35, 0], spine: [0, -15, 0], neck: [0, -40, -12] };
 const avautuvaKirja: ExerciseAnimation = {
   duration: 6,
-  base: SIDE_LYING,
-  keys: rep({}, { handL: [-0.6, 0.14, -0.56], chest: [0, -35, 0], spine: [0, -15, 0], neck: [0, -40, -12] }, 0.15),
+  // Hartiat ovat lantiota leveämmät, joten vartalo kallistuu hieman pää ylöspäin, jotta
+  // alempi olkapää ei painu lattian läpi. Kädet naulataan kohtiin, joihin ne yltävät.
+  base: { ...SIDE_LYING, pos: [0, 0.21, 0], rot: [0, 0, 86], handL: [-0.62, 0.135, 0.54], handR: [0.62, 0.06, 0.47] },
+  // Käsi kaartaa ylhäältä, ei vartalon läpi.
+  keys: [
+    { t: 0, pose: {} },
+    { t: 0.2, pose: { handL: [-0.5, 0.7, 0.1], chest: [0, -15, 0], spine: [0, -6, 0], neck: [0, -18, -12] } },
+    { t: 0.425, pose: KIRJA_OPEN },
+    { t: 0.575, pose: KIRJA_OPEN },
+    { t: 0.8, pose: { handL: [-0.5, 0.7, 0.1], chest: [0, -15, 0], spine: [0, -6, 0], neck: [0, -18, -12] } },
+    { t: 1, pose: {} },
+  ],
   props: ["mat"],
   highlight: ["back", "chestFront"],
   camera: cam([0.6, 1.9, 2.2], [0, 0.2, 0]),
@@ -369,8 +413,9 @@ const ulosveto: ExerciseAnimation = {
 };
 
 const ranne = hold(
-  { ...STAND, shoulderL: [-20, 0, 6] },
-  { ...STAND, shoulderL: [-90, 0, 6], elbowL: [0, 0, 0], wristL: [-70, 0, 0], handR: [0.12, 1.5, 0.62] },
+  // Oikea käsi on naulattu myös alkuasennossa (roikkuu kyljellä), jotta sormiin tarttuminen ei nykäise.
+  { ...STAND, shoulderL: [-20, 0, 6], handR: [0.254, 0.961, 0.045] },
+  { ...STAND, shoulderL: [-90, 0, -10], elbowL: [0, 0, 0], wristL: [-70, 0, 0], handR: [-0.07, 1.6, 0.58] },
   { feet: { x: 0.12, z: 0 }, highlight: ["forearms"], camera: cam([2.4, 1.5, 1.8], [0, 1.2, 0.2]) },
 );
 
@@ -380,19 +425,36 @@ const kylki = hold(
   { feet: { x: 0.14, z: 0 }, highlight: ["abs", "back"], camera: FRONT, deeper: { spine: [0, 0, 15], chest: [0, 0, 18] } },
 );
 
-const pakaraTuoli = hold(
-  { ...CHAIR },
-  {
-    ...CHAIR,
-    footAtR: [0.13, 0.08, 0.42],
-    hipL: [-95, 55, 35],
-    kneeL: [100, 0, 0],
-    rot: [22, 0, 0],
-    neck: [-15, 0, 0],
-    hands: [0.12, 0.62, 0.3],
-  },
-  { props: ["chair"], chair: CHAIR_PROP, highlight: ["glutes"], camera: CHAIR_CAM },
-);
+// Jalkaterät on naulattu kaikissa avaimissa: vasen nilkka nostetaan oikean reiden päälle
+// (nelonen), ja lonkan Y-kulma kääntää vasemman polven ulos.
+const PAKARA_START: Pose = { ...CHAIR, feetAt: [0.13, 0.08, 0.42], hands: [0.15, 0.64, 0.22] };
+const PAKARA_LIFT: Pose = { ...PAKARA_START, footAtL: [0.1, 0.4, 0.42], hipL: [0, -40, 0], ankleL: [0, -40, 0], handL: [0.24, 0.72, 0.3] };
+const PAKARA_STRETCH: Pose = {
+  ...PAKARA_START,
+  footAtL: [-0.04, 0.63, 0.36],
+  hipL: [0, -90, 0],
+  ankleL: [0, -80, 0],
+  rot: [22, 0, 0],
+  neck: [-15, 0, 0],
+  handL: [0.36, 0.67, 0.26],
+  handR: [0.02, 0.7, 0.36],
+};
+const pakaraTuoli: ExerciseAnimation = {
+  duration: 5,
+  hold: [0.45, 0.55],
+  keys: [
+    { t: 0, pose: PAKARA_START },
+    { t: 0.2, pose: PAKARA_LIFT },
+    { t: 0.45, pose: PAKARA_STRETCH },
+    { t: 0.55, pose: PAKARA_STRETCH },
+    { t: 0.8, pose: PAKARA_LIFT },
+    { t: 1, pose: PAKARA_START },
+  ],
+  props: ["chair"],
+  chair: CHAIR_PROP,
+  highlight: ["glutes"],
+  camera: CHAIR_CAM,
+};
 
 const lonkankoukistajaSeisten = hold(
   { pos: [0, 0.96, 0.0], rot: [0, 0, 0], shoulder: [0, 0, 6], elbow: [-10, 0, 0] },
@@ -418,16 +480,33 @@ const kasienPyoritys: ExerciseAnimation = {
 // === Liikkuvuustestit (#64) ====================================================
 
 const thomas = hold(
-  { pos: [0, 0.57, 0.12], rot: [0, 0, 0], hip: [-90, 0, 4], knee: [90, 0, 0], hands: [0.25, 0.5, 0.05] },
-  { pos: [0, 0.55, 0.12], rot: [-90, 0, 0], hipR: [-125, 0, 4], kneeR: [135, 0, 0], hipL: [8, 0, 4], kneeL: [85, 0, 0], neck: [12, 0, 0], hands: [-0.06, 0.95, 0.15] },
+  { pos: [0, 0.57, 0.12], rot: [0, 0, 0], hip: [-90, 0, 4], knee: [90, 0, 0], hands: [0.2, 0.62, 0.3] },
+  // Kädet halaavat oikeaa polvea säären yläosasta; vasen jalka roikkuu penkin päästä irti lattiasta.
+  { pos: [0, 0.55, 0.12], rot: [-90, 0, 0], hipR: [-125, 0, 4], kneeR: [135, 0, 0], hipL: [4, 0, 4], kneeL: [80, 0, 0], neck: [12, 0, 0], handL: [-0.08, 0.86, 0.0], handR: [0.17, 0.86, 0.0] },
   { props: ["bench"], bench: [0, 0.44, -0.4], highlight: ["thighs", "torsoLower"], camera: cam([2.6, 1.3, 1.1], [0, 0.55, -0.1]) },
 );
 
-const testiSeina = hold(
-  { pos: [0, 0.99, -0.03], rot: [0, 0, 0], shoulder: [0, 0, 6], elbow: [-8, 0, 0] },
-  { pos: [0, 0.99, -0.03], rot: [5, 0, 0], spine: [-6, 0, 0], handL: [0.02, 1.0, -0.17], shoulderR: [0, 0, 6] },
-  { feet: { x: 0.11, z: 0.02 }, props: ["wall"], wall: { pos: [0, 0, -0.2] }, highlight: ["torsoLower", "back"], camera: cam([2.8, 1.4, 1.4], [0, 0.95, -0.1]) },
-);
+const SEINA_START: Pose = { pos: [0, 0.99, -0.03], rot: [0, 0, 0], shoulder: [0, 0, 6], elbow: [-8, 0, 0], handL: [0.254, 0.956, 0.015] };
+// Käsi kiertää kyljen kautta selän taakse, jotta se ei kulje lantion läpi.
+const SEINA_SIDE: Pose = { ...SEINA_START, handL: [0.27, 0.98, -0.12] };
+const SEINA_TEST: Pose = { ...SEINA_START, rot: [5, 0, 0], spine: [-6, 0, 0], handL: [0.02, 1.0, -0.17], shoulderR: [0, 0, 6] };
+const testiSeina: ExerciseAnimation = {
+  duration: 5,
+  hold: [0.45, 0.55],
+  feet: { x: 0.11, z: 0.02 },
+  keys: [
+    { t: 0, pose: SEINA_START },
+    { t: 0.25, pose: SEINA_SIDE },
+    { t: 0.45, pose: SEINA_TEST },
+    { t: 0.55, pose: SEINA_TEST },
+    { t: 0.75, pose: SEINA_SIDE },
+    { t: 1, pose: SEINA_START },
+  ],
+  props: ["wall"],
+  wall: { pos: [0, 0, -0.2] },
+  highlight: ["torsoLower", "back"],
+  camera: cam([2.8, 1.4, 1.4], [0, 0.95, -0.1]),
+};
 
 const testiJalanNosto = hold(
   { ...SUPINE },

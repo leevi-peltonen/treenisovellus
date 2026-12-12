@@ -61,13 +61,14 @@ const sumokyykky: ExerciseAnimation = {
 };
 
 const deadliftBottom: Pose = {
-  pos: [0, 0.6, -0.36],
-  rot: [55, 0, 0],
+  pos: [0, 0.58, -0.36],
+  rot: [62, 0, 0],
   spine: [5, 0, 0],
   neck: [-40, 0, 0],
-  hands: [0.24, 0.22, 0.06],
+  // Tanko lattialla: levyjen säde on 0,2 m.
+  hands: [0.24, 0.21, 0.06],
 };
-const deadliftTop: Pose = { ...STAND, spine: [0, 0, 0], neck: [0, 0, 0], hands: [0.24, 0.76, 0.08] };
+const deadliftTop: Pose = { ...STAND, spine: [0, 0, 0], neck: [0, 0, 0], hands: [0.23, 0.95, 0.07] };
 const maastaveto: ExerciseAnimation = {
   duration: 3.5,
   feet: FEET,
@@ -148,19 +149,20 @@ const kasipainopenkki: ExerciseAnimation = {
   props: ["bench", "dumbbells"],
 };
 
+// Varpaat lattialla, kantapäät ylhäällä: vartalon kulma ja nilkka valittu niin, ettei jalkaterä mene lattian läpi.
 const PLANK_HIGH: Pose = {
   pos: [0, 0.42, -0.545],
-  rot: [70, 0, 0],
+  rot: [76, 0, 0],
   neck: [-10, 0, 0],
   hip: [0, 0, 3],
-  ankle: [-35, 0, 0],
+  ankle: [-20, 0, 0],
   hands: [0.24, 0.04, 0.02],
 };
 
 const punnerrus: ExerciseAnimation = {
   duration: 2.2,
   pinFeet: true,
-  keys: rep(PLANK_HIGH, { ...PLANK_HIGH, rot: [82, 0, 0] }),
+  keys: rep(PLANK_HIGH, { ...PLANK_HIGH, rot: [86, 0, 0] }),
   props: ["mat"],
   highlight: ["chestFront", "upperArms", "shoulders"],
   camera: { pos: [2.5, 1.0, 0.2], target: [0, 0.3, -0.5] },
@@ -199,7 +201,7 @@ const kulmasoutu: ExerciseAnimation = {
   duration: 2.6,
   feet: { x: 0.13, z: 0 },
   base: HINGE,
-  keys: rep({ hands: [0.24, 0.5, 0.15] }, { hands: [0.24, 0.85, 0.13] }, 0.08),
+  keys: rep({ hands: [0.235, 0.57, 0.16] }, { hands: [0.24, 0.85, 0.13] }, 0.08),
   props: ["barbell"],
   highlight: ["back", "upperArms", "shoulders"],
 };
@@ -215,7 +217,8 @@ const takaolkapaa: ExerciseAnimation = {
 
 const superman: ExerciseAnimation = {
   duration: 3,
-  base: { pos: [0, 0.1, 0], rot: [90, 0, 0], shoulder: [-170, 0, 15], ankle: [30, 0, 0] },
+  // Jalkapöydät lattiaa vasten (nilkka ojennettuna), jotta varpaat eivät mene lattian läpi.
+  base: { pos: [0, 0.12, 0], rot: [90, 0, 0], neck: [-8, 0, 0], shoulder: [-170, 0, 15], ankle: [55, 0, 0] },
   keys: rep(
     { hip: [0, 0, 5] },
     { spine: [-15, 0, 0], chest: [-10, 0, 0], neck: [-10, 0, 0], shoulder: [-175, 0, 15], hip: [15, 0, 5] },
@@ -288,13 +291,13 @@ const ojentajaPaanYli: ExerciseAnimation = {
 // --- Keskivartalo -------------------------------------------------------------
 
 const PLANK_FOREARM: Pose = {
-  pos: [0, 0.24, -0.57],
-  rot: [80, 0, 0],
+  pos: [0, 0.28, -0.57],
+  rot: [84, 0, 0],
   shoulder: [-90, 0, 5],
   elbow: [-90, 0, 0],
   neck: [-10, 0, 0],
   hip: [0, 0, 3],
-  ankle: [-55, 0, 0],
+  ankle: [-45, 0, 0],
 };
 
 const lankku: ExerciseAnimation = {
@@ -353,14 +356,19 @@ const venalainenKierto: ExerciseAnimation = {
   camera: FLOOR_CAM,
 };
 
-const climberL: Pose = { hipL: [-75, 0, 3], kneeL: [95, 0, 0], hipR: [0, 0, 3], kneeR: [0, 0, 0] };
-const climberR: Pose = { hipR: [-75, 0, 3], kneeR: [95, 0, 0], hipL: [0, 0, 3], kneeL: [0, 0, 0] };
+// Polvi tuodaan rintaa kohti niin, että jalkaterä ja polvi pysyvät lattian yläpuolella.
+const climberL: Pose = { hipL: [-75, 0, 3], kneeL: [120, 0, 0], hipR: [0, 0, 3], kneeR: [0, 0, 0] };
+const climberR: Pose = { hipR: [-75, 0, 3], kneeR: [120, 0, 0], hipL: [0, 0, 3], kneeL: [0, 0, 0] };
+// Jalkojen vaihdossa molemmat polvet koukussa, jotta liikkuva jalka ei raahaa lattian läpi.
+const climberSwitch: Pose = { hipL: [-35, 0, 3], kneeL: [100, 0, 0], hipR: [-35, 0, 3], kneeR: [100, 0, 0] };
 const vuorikiipeilija: ExerciseAnimation = {
   duration: 1.1,
-  base: { ...PLANK_HIGH, pos: [0, 0.44, -0.545] },
+  base: { ...PLANK_HIGH, pos: [0, 0.48, -0.545], rot: [73, 0, 0] },
   keys: [
     { t: 0, pose: climberL },
+    { t: 0.25, pose: climberSwitch },
     { t: 0.5, pose: climberR },
+    { t: 0.75, pose: climberSwitch },
     { t: 1, pose: climberL },
   ],
   props: ["mat"],
@@ -383,36 +391,54 @@ const haarahyppy: ExerciseAnimation = {
   camera: { pos: [0.8, 1.4, 3.6], target: [0, 0.95, 0] },
 };
 
+// Burpee (#95): kädet ja jalat naulattu joka avainkehyksessä, jotta raajat eivät mene lattian
+// läpi siirtymissä eikä naulauksen alku tai loppu nykäise.
+const BURPEE_FEET: Vec3 = [0.14, 0.08, 0];
+const BURPEE_HANDS_FLOOR: Vec3 = [0.24, 0.04, 0.35];
+const burpeeStand: Pose = { ...STAND, feetAt: BURPEE_FEET, hands: [0.19, 0.955, 0.0] };
 const burpeeSquat: Pose = {
-  pos: [0, 0.42, 0.0],
-  rot: [60, 0, 0],
-  hip: [-135, 0, 8],
-  knee: [140, 0, 0],
-  ankle: [-65, 0, 0],
-  shoulder: [-60, 0, 8],
+  pos: [0, 0.42, -0.12],
+  rot: [72, 0, 0],
   neck: [-30, 0, 0],
+  feetAt: BURPEE_FEET,
+  hands: BURPEE_HANDS_FLOOR,
 };
 const burpeePlank: Pose = {
-  pos: [0, 0.42, -0.4],
-  rot: [70, 0, 0],
-  hip: [0, 0, 3],
-  knee: [0, 0, 0],
-  ankle: [-35, 0, 0],
-  shoulder: [-70, 0, 8],
+  pos: [0, 0.42, -0.215],
+  rot: [76, 0, 0],
   neck: [-10, 0, 0],
+  hip: [0, 0, 3],
+  // Varpaat lattialla, kantapäät ylhäällä
+  feetAt: [0.14, 0.18, -1.11],
+  ankle: [40, 0, 0],
+  hands: BURPEE_HANDS_FLOOR,
+};
+// Jalat hypätään taakse ja takaisin: jalkaterät ja polvet irti lattiasta siirtymän ajan.
+const burpeeHop: Pose = {
+  pos: [0, 0.5, -0.17],
+  rot: [74, 0, 0],
+  neck: [-20, 0, 0],
+  feetAt: [0.14, 0.25, -0.55],
+  ankle: [20, 0, 0],
+  hands: BURPEE_HANDS_FLOOR,
 };
 const burpee: ExerciseAnimation = {
   duration: 3.4,
   keys: [
-    { t: 0, pose: { ...STAND, ...ARMS_DOWN } },
-    { t: 0.17, pose: burpeeSquat },
-    { t: 0.3, pose: burpeePlank },
-    { t: 0.42, pose: burpeePlank },
-    { t: 0.55, pose: burpeeSquat },
-    { t: 0.72, pose: { ...STAND, shoulder: [-90, 0, 8] } },
-    { t: 0.83, pose: { ...STAND, lift: 0.25, shoulder: [-175, 0, 10], ankle: [35, 0, 0] } },
-    { t: 0.94, pose: { ...STAND, ...ARMS_DOWN } },
-    { t: 1, pose: { ...STAND, ...ARMS_DOWN } },
+    { t: 0, pose: burpeeStand },
+    { t: 0.14, pose: burpeeSquat },
+    { t: 0.21, pose: burpeeHop },
+    { t: 0.28, pose: burpeePlank },
+    { t: 0.4, pose: burpeePlank },
+    { t: 0.47, pose: burpeeHop },
+    { t: 0.54, pose: burpeeSquat },
+    { t: 0.66, pose: { ...burpeeStand, hands: [0.2, 1.5, 0.3] } },
+    // Hyppy: lantio ja jalat ylös, varpaat osoittavat alas
+    { t: 0.77, pose: { ...STAND, pos: [0, 1.245, 0], feetAt: [0.14, 0.33, 0], ankle: [30, 0, 0], hands: [0.18, 2.3, 0.05] } },
+    { t: 0.85, pose: { ...burpeeStand, hands: [0.2, 2.05, 0.05] } },
+    // Kädet lasketaan edestä, jotta kyynärpää ei käänny ympäri
+    { t: 0.92, pose: { ...burpeeStand, hands: [0.24, 1.45, 0.4] } },
+    { t: 1, pose: burpeeStand },
   ],
   props: ["mat"],
   highlight: ["thighs", "chestFront", "abs", "shoulders"],
@@ -423,7 +449,7 @@ const kahvakuula: ExerciseAnimation = {
   duration: 1.6,
   feet: { x: 0.17, z: 0, toeOut: 10 },
   keys: rep(
-    { pos: [0, 0.82, -0.25], rot: [60, 0, 0], neck: [-40, 0, 0], hands: [0.04, 0.55, -0.12] },
+    { pos: [0, 0.82, -0.25], rot: [60, 0, 0], neck: [-40, 0, 0], hands: [0.05, 0.61, -0.08] },
     { ...STAND, hands: [0.04, 1.45, 0.6] },
   ),
   props: ["kettlebell"],
@@ -439,7 +465,7 @@ const nauhasoutu: ExerciseAnimation = {
   duration: 2.6,
   feet: FEET,
   base: SOFT_KNEE,
-  keys: rep({ hands: [0.2, 1.1, 0.5] }, { hands: [0.24, 1.07, 0.06] }, 0.1),
+  keys: rep({ hands: [0.2, 1.12, 0.47] }, { hands: [0.24, 1.07, 0.06] }, 0.1),
   props: ["band"],
   band: { anchor: [0, 1.1, 1.3] },
   highlight: ["back", "upperArms"],
@@ -472,7 +498,7 @@ const pallof: ExerciseAnimation = {
   duration: 3,
   feet: { x: 0.17, z: 0 },
   base: { pos: [0, 0.95, -0.02] },
-  keys: rep({ hands: [0.04, 1.18, 0.16] }, { hands: [0.03, 1.18, 0.52] }, 0.3),
+  keys: rep({ hands: [0.04, 1.18, 0.16] }, { hands: [0.035, 1.2, 0.49] }, 0.3),
   props: ["band"],
   band: { anchor: [-1.1, 1.18, 0.25] },
   highlight: ["abs"],
@@ -489,7 +515,7 @@ const nauhaojentaja: ExerciseAnimation = {
   duration: 2.4,
   feet: FEET,
   base: { pos: [0, 0.97, -0.03], rot: [10, 0, 0] },
-  keys: rep({ hands: [0.14, 1.32, 0.24] }, { hands: [0.16, 0.86, 0.16] }),
+  keys: rep({ hands: [0.14, 1.32, 0.24] }, { hands: [0.16, 0.93, 0.15] }),
   props: ["band"],
   band: { anchor: [0, 2.15, 0.55] },
   highlight: ["upperArms"],
@@ -521,8 +547,8 @@ const bulgarialainen: ExerciseAnimation = {
 const yhdenKadenSoutu: ExerciseAnimation = {
   duration: 2.6,
   feet: { x: 0.2, z: 0.15, zR: -0.25 },
-  base: { pos: [0, 0.9, -0.1], rot: [60, 0, 0], neck: [-35, 0, 0], handR: [-0.26, 0.62, 0.45] },
-  keys: rep({ handL: [0.24, 0.45, 0.2] }, { handL: [0.26, 0.8, 0.05] }, 0.1),
+  base: { pos: [0, 0.9, -0.1], rot: [60, 0, 0], neck: [-35, 0, 0], handR: [-0.2, 0.7, 0.44] },
+  keys: rep({ handL: [0.23, 0.6, 0.23] }, { handL: [0.26, 0.8, 0.05] }, 0.1),
   props: ["dumbbells"],
   highlight: ["back", "upperArms"],
   camera: { pos: [2.4, 1.4, 2.0], target: [0, 0.7, 0.1] },
@@ -532,8 +558,8 @@ const kasipainomaastaveto: ExerciseAnimation = {
   duration: 3.2,
   feet: FEET,
   keys: rep(
-    { ...STAND, hands: [0.2, 0.78, 0.06] },
-    { pos: [0, 0.76, -0.24], rot: [58, 0, 0], spine: [5, 0, 0], neck: [-38, 0, 0], hands: [0.2, 0.3, 0.12] },
+    { ...STAND, hands: [0.2, 0.95, 0.06] },
+    { pos: [0, 0.72, -0.26], rot: [68, 0, 0], spine: [5, 0, 0], neck: [-38, 0, 0], hands: [0.2, 0.3, 0.12] },
     0.08,
   ),
   props: ["dumbbells"],
@@ -544,7 +570,7 @@ const lattiapunnerrus: ExerciseAnimation = {
   duration: 2.8,
   feet: { x: 0.14, z: 0.42 },
   base: { pos: [0, 0.11, 0], rot: [-90, 0, 0], neck: [5, 0, 0] },
-  keys: rep({ hands: [0.2, 0.78, -0.5] }, { hands: [0.34, 0.22, -0.46] }),
+  keys: rep({ hands: [0.2, 0.73, -0.5] }, { hands: [0.34, 0.3, -0.46] }),
   props: ["mat", "dumbbells"],
   highlight: ["chestFront", "upperArms", "shoulders"],
   camera: FLOOR_CAM,

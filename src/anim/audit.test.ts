@@ -8,41 +8,15 @@ import { STRETCHES } from "../data/stretches";
 type Metric = keyof AnimationAudit;
 
 /**
- * Tunnetut virheet, jotka automaattitarkistus löysi ensimmäisellä ajolla (#93). Korjaukset: #95.
- * Kun animaatio korjataan, poista se listalta: testi huomauttaa, jos merkintä on turha.
- * Uusi animaatio ei saa tulla listalle.
+ * Tarkoitukselliset poikkeamat rajoista. Ensimmäisen ajon (#93) virheet korjattiin issuessa #95,
+ * ja listalle jäivät vain liikkeet, joissa jalkaterän liike kuuluu suoritukseen.
+ * Testi huomauttaa, jos merkintä on turha. Uusi animaatio ei saa tulla listalle.
  */
 const KNOWN_ISSUES: Record<string, Metric[]> = {
-  "maastaveto": ["ikMiss"],
-  "romanialainen": ["ikMiss"],
+  // Tarkoituksellinen: kantapäät nousevat, joten nilkka liikkuu (#95).
   "pohjenousu": ["footSlide"],
-  "punnerrus": ["lowestY"],
-  "kulmasoutu": ["ikMiss"],
-  "superman": ["lowestY"],
-  "lankku": ["lowestY"],
-  "vuorikiipeilija": ["lowestY"],
-  "burpee": ["lowestY", "maxSpeed"],
-  "kahvakuula": ["ikMiss"],
-  "nauhasoutu": ["ikMiss"],
-  "pallof-punnerrus": ["ikMiss"],
-  "nauhaojentaja": ["ikMiss"],
+  // Tarkoituksellinen: takajalan nilkka kääntyy penkillä laskeutumisen aikana (#95).
   "bulgarialainen-askelkyykky": ["footSlide"],
-  "yhden-kaden-soutu": ["ikMiss"],
-  "kasipainomaastaveto": ["ikMiss"],
-  "lattiapunnerrus": ["lowestY", "ikMiss"],
-  "sohvavenytys": ["ikMiss"],
-  "etureiden-venytys-seisten": ["lowestY", "ikMiss", "maxSpeed"],
-  "pakaravenytys-selinmakuulla": ["ikMiss", "maxSpeed"],
-  "kyyhkyasento": ["lowestY", "ikMiss"],
-  "perhosvenytys": ["lowestY", "ikMiss", "maxSpeed"],
-  "lapsen-asento": ["lowestY"],
-  "kissa-lehma": ["ikMiss"],
-  "jalan-heilautus": ["lowestY"],
-  "avautuva-kirja": ["lowestY", "ikMiss"],
-  "ranteiden-venytys": ["maxSpeed"],
-  "pakaravenytys-tuolilla": ["lowestY", "maxSpeed"],
-  "testi-thomas": ["lowestY", "ikMiss"],
-  "testi-seina": ["maxSpeed"],
 };
 
 const ALL = { ...ANIMATIONS, ...STRETCH_ANIMATIONS };

@@ -3,6 +3,7 @@ import ExercisesView from "./views/ExercisesView";
 import ProgramView from "./views/ProgramView";
 import DietView from "./views/DietView";
 import { syncExercises } from "./exerciseStore";
+import UpdateBanner from "./components/UpdateBanner";
 import "./App.css";
 
 const TABS = [
@@ -39,6 +40,7 @@ export default function App() {
           ))}
         </nav>
       </header>
+      <UpdateBanner />
       <main className="content">
         <current.View />
       </main>

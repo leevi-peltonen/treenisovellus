@@ -456,3 +456,16 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
   .topbar, .subtabs, .day-nav, .week-plan > .panel:first-of-type, .dev-note, .week-plan header .btn { display: none !important; }
   .content { padding: 0; }
 }
+
+/* --- Päivitysilmoitus --------------------------------------------------------- */
+.update-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.5rem 1.5rem;
+  background: var(--soft);
+  border-bottom: 1px solid var(--line);
+}
+.update-banner .row { margin: 0; }

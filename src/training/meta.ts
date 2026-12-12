@@ -2,7 +2,7 @@
  * Generaattorin ja progression tarvitsemat lisätiedot liikkeistä:
  * liikemalli, kuormatyyppi, painonnostoaskel ja aloituspainon suhde kehonpainoon.
  */
-import { EXERCISES, type ExerciseInfo } from "../data/exercises";
+import { EXERCISES, equipmentOf, type ExerciseInfo } from "../data/exercises";
 
 export type Load = "levytanko" | "kasipaino" | "kahvakuula" | "kehonpaino";
 export type Unit = "toistot" | "sekunnit";
@@ -93,10 +93,7 @@ export const EQUIPMENT_PRESETS: { id: string; label: string; items: Equipment[] 
 ];
 
 export function canDo(e: ExerciseInfo, available: readonly string[]): boolean {
-  return e.equipment
-    .split(",")
-    .map((s) => s.trim())
-    .every((part) => part === "Kehonpaino" || available.includes(part));
+  return equipmentOf(e).every((part) => part === "Kehonpaino" || available.includes(part));
 }
 
 const BY_SLUG = new Map(EXERCISES.map((e) => [e.slug, e]));

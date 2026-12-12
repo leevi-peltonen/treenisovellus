@@ -13,11 +13,20 @@ export interface ExerciseInfo {
   muscleGroup: MuscleGroup;
   /** Pääasialliset lihakset vapaana tekstinä. */
   muscles: string;
+  /** Välineet pilkuilla erotettuina, esim. "Levytanko, penkki"; lue `equipmentOf`-funktiolla. */
   equipment: string;
   steps: string[];
   tips: string[];
   /** Avain tiedostoon src/anim/animations.ts */
   animation: string;
+}
+
+/** Liikkeen välineet listana (esim. ["Levytanko", "penkki"]). */
+export function equipmentOf(e: ExerciseInfo): string[] {
+  return e.equipment
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
 }
 
 export const EXERCISES: ExerciseInfo[] = [

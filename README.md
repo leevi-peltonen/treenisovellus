@@ -76,6 +76,7 @@ ladattavaksi työnkulun artefakteina, eikä julkaisua tehdä.
 | `src/anim/` | 3D-hahmo, animaatiomoottori, liikkeiden ja venytysten animaatiot (three.js) |
 | `src/components/ExerciseViewer.tsx` | 3D-katselin |
 | `dev/preview.html` | Animaatioiden kehitysnäkymä (`npm run dev` → `/dev/preview.html`) |
+| `dev/gallery.html`, `src/anim/audit.ts` | Animaatiogalleria ja animaatioiden automaattitarkistus |
 | `src-tauri/src/lib.rs` | Tauri-sovellus ja migraatioiden rekisteröinti |
 | `src-tauri/migrations/` | SQLite-skeema |
 | `src/components/UpdateBanner.tsx` | Päivitysilmoitus: uuden version tarkistus, varmuuskopio ja asennus |
@@ -102,6 +103,12 @@ käänteiskinematiikalla. Uuden liikkeen lisääminen:
 2. Lisää liike tiedostoon `src/data/exercises.ts` ja viittaa animaatioon `animation`-kentällä.
 3. Tarkista asento selaimessa: `npm run dev` ja avaa `http://localhost:1420/dev/preview.html`,
    konsolissa `show("kyykky", 0.5)`.
+4. `npm test` ajaa jokaisen animaation läpi (`src/anim/audit.ts`): raajat eivät saa mennä lattian
+   läpi, naulattu jalka ei saa liukua, kädet yltävät kohteisiinsa, toisto päättyy alkuasentoon eikä
+   mikään nivel nyki.
+
+Kaikki liikkeet ja venytykset näkyvät yhdellä sivulla `http://localhost:1420/dev/gallery.html`:
+neljä kuvaa toiston eri kohdista, tarkistuksen tulos ja klikkauksella iso katselin.
 
 Venytykset (`src/anim/stretchAnimations.ts`) ovat pidettäviä animaatioita: `hold`-kenttä kertoo,
 missä kohtaa hahmo pysyy asennossa hengittäen, ja pidon pituus tulee rutiinista. Toispuolinen

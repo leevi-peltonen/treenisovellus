@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8" />
+<title>Animaatiogalleria</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f3f4f6; color: #1f2328; }
+  header { position: sticky; top: 0; z-index: 2; background: #fff; border-bottom: 1px solid #d0d7de; padding: 0.6rem 1rem; display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+  h1 { font-size: 1.1rem; margin: 0; }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 0.6rem; padding: 0.8rem; }
+  .cell { background: #fff; border: 1px solid #d0d7de; border-radius: 8px; padding: 0.5rem; cursor: pointer; }
+  .cell:hover { border-color: #2f7d5b; }
+  .cell.bad { border-color: #cf222e; }
+  .frames { display: flex; gap: 2px; }
+  .frames canvas { width: 25%; aspect-ratio: 6 / 5; border-radius: 4px; }
+  .name { font-weight: 600; }
+  .slug { color: #59636e; font-size: 0.8rem; }
+  .problems { color: #cf222e; font-size: 0.8rem; margin-top: 0.2rem; }
+  .ok { color: #2f7d5b; font-size: 0.8rem; margin-top: 0.2rem; }
+  #big { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); display: none; z-index: 5; align-items: center; justify-content: center; }
+  #big.open { display: flex; }
+  #bigBox { background: #fff; border-radius: 10px; padding: 0.8rem; width: min(900px, 95vw); }
+  #view { width: 100%; height: 60vh; }
+  #bigBox .row { display: flex; gap: 0.8rem; align-items: center; margin-top: 0.5rem; }
+  #phase { flex: 1; }
+  #hidden { position: absolute; left: -9999px; top: 0; width: 240px; height: 200px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Animaatiogalleria</h1>
+  <label><input type="checkbox" id="onlyBad" /> Näytä vain ongelmat</label>
+  <span id="summary"></span>
+  <span class="slug">Kuvat toiston kohdista 0, ¼, ½ ja ¾. Klikkaa korttia: iso katselin.</span>
+</header>
+<main id="grid"></main>
+<div id="hidden"></div>
+<div id="big">
+  <div id="bigBox">
+    <div class="row"><strong id="bigTitle"></strong><span class="problems" id="bigProblems"></span></div>
+    <div id="view"></div>
+    <div class="row">
+      <button id="play">Tauko</button>
+      <input type="range" id="phase" min="0" max="1" step="0.005" value="0" />
+      <label><input type="checkbox" id="mirror" /> Oikea puoli</label>
+      <button id="close">Sulje (Esc)</button>
+    </div>
+  </div>
+</div>
+<script type="module">
+// Animaatioiden silmämääräinen tarkistus (#9, #93): kaikki liikkeet ja venytykset yhdellä sivulla.
+import { ExerciseScene } from "../src/anim/scene";
+import { ANIMATIONS } from "../src/anim/animations";
+import { STRETCH_ANIMATIONS } from "../src/anim/stretchAnimations";
+import { EXERCISES } from "../src/data/exercises";
+import { STRETCHES } from "../src/data/stretches";
+import { auditAnimation, auditProblems } from "../src/anim/audit";
+
+const names = new Map();
+for (const e of EXERCISES) names.set(e.animation, { name: e.name, slug: e.slug });
+for (const s of STRETCHES) names.set(s.animation, { name: s.name, slug: s.slug });
+const items = [
+  ...Object.entries(ANIMATIONS).map(([key, anim]) => ({ key, anim, stretch: false })),
+  ...Object.entries(STRETCH_ANIMATIONS).map(([key, anim]) => ({ key, anim, stretch: true })),
+];
+
+const thumbs = new ExerciseScene(document.getElementById("hidden"));
+thumbs.playing = false;
+const PHASES = [0, 0.25, 0.5, 0.75];
+const grid = document.getElementById("grid");
+let bad = 0;
+
+for (const item of items) {
+  const info = names.get(item.key) ?? { name: item.key, slug: "(ei liikepankissa)" };
+  const problems = auditProblems(auditAnimation(item.anim));
+  if (item.stretch) problems.push(...auditProblems(auditAnimation(item.anim, true)).map((p) => `oikea: ${p}`));
+  if (problems.length) bad++;
+  const cell = document.createElement("div");
+  cell.className = problems.length ? "cell bad" : "cell";
+  cell.dataset.bad = problems.length ? "1" : "";
+  const frames = document.createElement("div");
+  frames.className = "frames";
+  thumbs.setAnimation(item.anim);
+  for (const p of PHASES) {
+    thumbs.seek(p);
+    const src = thumbs.renderNow();
+    const c = document.createElement("canvas");
+    c.width = 240;
+    c.height = 200;
+    c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+    frames.appendChild(c);
+  }
+  cell.appendChild(frames);
+  cell.insertAdjacentHTML(
+    "beforeend",
+    `<div class="name">${info.name}</div><div class="slug">${info.slug} · animaatio ${item.key}${item.stretch ? " · venytys" : ""}</div>` +
+      (problems.length ? `<div class="problems">${problems.join(" · ")}</div>` : `<div class="ok">Automaattitarkistus kunnossa</div>`),
+  );
+  cell.onclick = () => openBig(item, info, problems);
+  grid.appendChild(cell);
+}
+thumbs.dispose();
+document.getElementById("summary").textContent = `${items.length} animaatiota, ${bad} ylittää tarkistusrajan`;
+document.getElementById("onlyBad").onchange = (e) => {
+  for (const c of grid.children) c.style.display = e.target.checked && !c.dataset.bad ? "none" : "";
+};
+
+// Iso katselin
+const big = document.getElementById("big");
+const phase = document.getElementById("phase");
+const play = document.getElementById("play");
+const mirror = document.getElementById("mirror");
+let scene = null;
+let current = null;
+function openBig(item, info, problems) {
+  current = item;
+  big.classList.add("open");
+  document.getElementById("bigTitle").textContent = `${info.name} (${item.key})`;
+  document.getElementById("bigProblems").textContent = problems.join(" · ");
+  scene ??= new ExerciseScene(document.getElementById("view"));
+  scene.onPhase = (p) => (phase.value = String(p));
+  scene.playing = true;
+  play.textContent = "Tauko";
+  mirror.checked = false;
+  scene.setAnimation(item.anim);
+}
+play.onclick = () => {
+  scene.playing = !scene.playing;
+  play.textContent = scene.playing ? "Tauko" : "Toista";
+};
+phase.oninput = () => {
+  scene.playing = false;
+  play.textContent = "Toista";
+  scene.seek(Number(phase.value));
+};
+mirror.onchange = () => scene.setAnimation(current.anim, { mirror: mirror.checked });
+const close = () => {
+  big.classList.remove("open");
+  if (scene) scene.playing = false;
+};
+document.getElementById("close").onclick = close;
+window.addEventListener("keydown", (e) => e.key === "Escape" && close());
+window.ready = true;
+</script>
+</body>
+</html>

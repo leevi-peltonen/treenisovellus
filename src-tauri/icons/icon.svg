@@ -4,22 +4,14 @@
       <stop offset="0" stop-color="#3fa877"/>
       <stop offset="1" stop-color="#1e5a40"/>
     </linearGradient>
-    <linearGradient id="leaf" x1="0" y1="1" x2="0" y2="0">
-      <stop offset="0" stop-color="#9bd85e"/>
-      <stop offset="1" stop-color="#d8f7a8"/>
-    </linearGradient>
+    <mask id="cut">
+      <rect width="1024" height="1024" fill="#fff"/>
+      <polyline points="250,640 405,640 450,560 515,730 585,580 625,640 774,640" fill="none" stroke="#000" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/>
+    </mask>
   </defs>
   <rect x="48" y="48" width="928" height="928" rx="208" fill="url(#bg)"/>
-  <!-- sprout growing from the bar -->
-  <path d="M512 660 L512 430" stroke="#d8f7a8" stroke-width="34" stroke-linecap="round"/>
-  <path d="M506 470 C 420 480 330 430 300 310 C 420 290 500 360 506 470 Z" fill="url(#leaf)"/>
-  <path d="M518 420 C 540 300 640 220 760 240 C 750 360 650 430 518 420 Z" fill="url(#leaf)"/>
-  <!-- dumbbell -->
-  <g fill="#ffffff">
-    <rect x="300" y="636" width="424" height="56" rx="28"/>
-    <rect x="252" y="540" width="96" height="248" rx="38"/>
-    <rect x="178" y="584" width="78" height="160" rx="32"/>
-    <rect x="676" y="540" width="96" height="248" rx="38"/>
-    <rect x="768" y="584" width="78" height="160" rx="32"/>
+  <g mask="url(#cut)">
+    <path d="M378 480 L366 340 C 360 250 420 210 512 210 C 604 210 664 250 658 340 L646 480" fill="none" stroke="#fff" stroke-width="84" stroke-linejoin="round"/>
+    <path d="M330 820 A 262 262 0 1 1 694 820 Z" fill="#fff"/>
   </g>
 </svg>

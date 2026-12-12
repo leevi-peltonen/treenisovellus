@@ -10,6 +10,7 @@ import { isTauri } from "./db";
 import { todayIso } from "./training/dates";
 import { getActiveProgram, getSetting, listWorkouts, setSetting } from "./training/repo";
 import { nextPlanned, scheduleInputFor } from "./training/schedule";
+import { getReminderSettings as getBreakSettings } from "./stretching/reminder";
 
 export interface ReminderSettings {
   enabled: boolean;
@@ -30,12 +31,17 @@ export async function getReminderSettings(): Promise<ReminderSettings> {
 export async function saveReminderSettings(s: ReminderSettings): Promise<void> {
   await setSetting(KEY_ENABLED, s.enabled ? "1" : "0");
   await setSetting(KEY_TIME, s.time);
-  await applyHideOnClose(s.enabled);
+  await syncHideOnClose();
 }
 
-/** Muistutusten ollessa päällä ikkunan sulkeminen piilottaa sovelluksen ilmaisinalueelle. */
-async function applyHideOnClose(enabled: boolean) {
-  if (isTauri()) await invoke("set_hide_on_close", { enabled });
+/**
+ * Kun treeni- tai taukomuistutus on päällä, ikkunan sulkeminen piilottaa sovelluksen
+ * ilmaisinalueelle, jotta muistutukset tulevat myös suljetun ikkunan jälkeen.
+ */
+export async function syncHideOnClose(): Promise<void> {
+  if (!isTauri()) return;
+  const [training, breaks] = await Promise.all([getReminderSettings(), getBreakSettings()]);
+  await invoke("set_hide_on_close", { enabled: training.enabled || breaks.enabled });
 }
 
 /** Onko muistutuksen aika: treenipäivä, kellonaika ohitettu ja tänään ei vielä muistutettu. */
@@ -76,8 +82,7 @@ async function check() {
 /** Käynnistää minuutin välein tehtävän tarkistuksen. Palauttaa pysäytysfunktion. */
 export function startReminders(): () => void {
   if (!isTauri()) return () => {};
-  getReminderSettings()
-    .then((s) => applyHideOnClose(s.enabled))
+  syncHideOnClose()
     .catch((e) => console.error("Muistutusasetusten lataus epäonnistui", e));
   const run = () => check().catch((e) => console.error("Muistutuksen tarkistus epäonnistui", e));
   const first = window.setTimeout(run, 5000);

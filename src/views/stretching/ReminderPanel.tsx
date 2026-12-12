@@ -60,7 +60,7 @@ export default function ReminderPanel() {
         ))}
       </div>
       <p className="muted small">
-        Noin {plannedBreaks(s)} taukoa päivässä. Muistutus näkyy sovelluksen kulmassa, kun sovellus on auki, eikä tule treenin tai venyttelyn aikana.
+        Noin {plannedBreaks(s)} taukoa päivässä. Muistutus tulee Windows-ilmoituksena ja sovelluksen kulmaan, ei treenin tai venyttelyn aikana. Kun muistutus on päällä, ikkunan sulkeminen pienentää sovelluksen ilmaisinalueelle, josta taukojumpan voi aloittaa myös itse.
         "Myöhemmin" siirtää muistutusta 15 minuuttia.
       </p>
     </section>

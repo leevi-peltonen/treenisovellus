@@ -3,7 +3,7 @@ import { addDays, formatShort, todayIso, weekStart } from "../../training/dates"
 import { allSets } from "../../training/repo";
 import { exerciseSeries, personalRecords, weeklyVolume } from "../../training/stats";
 import { fmtKg, fmtNum, fmtVolume } from "../../training/format";
-import { metaFor, unitLabel } from "../../training/meta";
+import { isTimed, isWeighted, unitLabel } from "../../training/meta";
 import { exerciseName, useAsync } from "./shared";
 
 const W = 640;
@@ -161,7 +161,7 @@ export default function ProgressView({ version }: { version: number }) {
   if (!rows) return <p className="muted">Ladataan…</p>;
   if (rows.length === 0) return <p className="muted">Edistyminen näkyy täällä, kun olet kirjannut ensimmäiset treenit.</p>;
 
-  const weighted = current ? metaFor(current).load !== "kehonpaino" : false;
+  const weighted = current ? isWeighted(current) : false;
 
   return (
     <div className="progress">
@@ -186,7 +186,7 @@ export default function ProgressView({ version }: { version: number }) {
                     { key: "w", label: "Paras paino", cls: "s1", values: series.map((p) => p.bestWeight) },
                     { key: "e", label: "Arvioitu 1RM", cls: "s2", dashed: true, values: series.map((p) => Math.round(p.best1RM * 10) / 10) },
                   ]
-                : [{ key: "r", label: unitLabel(current) === "s" ? "Pisin aika" : "Eniten toistoja", cls: "s1", values: series.map((p) => p.maxReps) }]
+                : [{ key: "r", label: isTimed(current) ? "Pisin aika" : "Eniten toistoja", cls: "s1", values: series.map((p) => p.maxReps) }]
             }
           />
         )}
@@ -221,7 +221,7 @@ export default function ProgressView({ version }: { version: number }) {
                 <td>{r.bestWeight ? fmtKg(r.bestWeight) : "–"}</td>
                 <td>{r.best1RM ? fmtKg(r.best1RM) : "–"}</td>
                 <td>
-                  {r.maxReps} {unitLabel(r.slug) === "s" ? "s" : ""}
+                  {r.maxReps} {isTimed(r.slug) ? "s" : ""}
                 </td>
                 <td>{formatShort(r.date)}</td>
               </tr>

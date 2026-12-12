@@ -36,7 +36,7 @@ test("kuntopiiri: ohjattu piiri loppuun ja kirjaus historiaan", async ({ page })
 
   // Historiassa omana tyyppinään
   await page.getByRole("tab", { name: "Treeni" }).click();
-  await page.getByRole("tab", { name: "Historia" }).click();
+  await page.getByRole("tab", { name: "Seuranta" }).click();
   await expect(page.locator(".history-list .item").first()).toContainText("Kuntopiiri");
   await expect(page.locator(".history-detail")).toContainText("2/2 kierrosta");
 });

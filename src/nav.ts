@@ -2,7 +2,7 @@
 export type TabId = "home" | "program" | "diet" | "exercises" | "settings";
 
 /** Asetussivun ryhmät. */
-export type SettingsSection = "minä" | "välineet" | "treeni" | "ruokavalio" | "venyttely" | "ääni" | "tiedot";
+export type SettingsSection = "minä" | "välineet" | "treeni" | "ruokavalio" | "venyttely" | "ääni" | "näkymä" | "tiedot";
 
 const NAVIGATE = "app:navigate";
 

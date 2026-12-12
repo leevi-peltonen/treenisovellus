@@ -17,6 +17,7 @@ import TrainingCard from "./home/TrainingCard";
 import DietCard from "./home/DietCard";
 import WeighInCard from "./home/WeighInCard";
 import WeekCard from "./home/WeekCard";
+import { useMediaQuery, WIDE } from "../useMediaQuery";
 
 /** Välilehdet, joihin etusivulta voi siirtyä. */
 export type HomeTarget = "program" | "diet" | "exercises" | "settings";
@@ -52,6 +53,7 @@ export default function HomeView({ go }: { go: (tab: HomeTarget) => void }) {
   const [data, setData] = useState<HomeData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [draft] = useState(() => loadDraft());
+  const wide = useMediaQuery(WIDE);
   const reload = useCallback(() => {
     load()
       .then((d) => {
@@ -106,6 +108,49 @@ export default function HomeView({ go }: { go: (tab: HomeTarget) => void }) {
     else go("program");
   }
 
+  const trainingCard = program ? (
+    <TrainingCard
+      program={program}
+      workouts={workouts}
+      day={day}
+      nextDate={next?.date ?? null}
+      plan={plan}
+      draft={draft}
+      warmupGroups={muscleGroups}
+      onStart={start}
+    />
+  ) : (
+    <section className="panel home-card">
+      <h3>Treeni</h3>
+      <p className="muted small">Ei vielä treeniohjelmaa. Sovellus tekee sen muutamasta vastauksesta.</p>
+      <div className="row">
+        <button className="btn primary" onClick={() => go("program")}>
+          Tee treeniohjelma
+        </button>
+      </div>
+    </section>
+  );
+  const stretchCard = (
+    <StretchTodayCard
+      isTrainingDay={isTrainingToday || doneToday.length > 0}
+      trainedToday={doneToday.length > 0}
+      muscleGroups={muscleGroups}
+      hide={program && isTrainingToday && doneToday.length === 0 ? ["lammittely"] : []}
+    />
+  );
+  const circuitCard = showCircuit && <CircuitCard level={program?.level ?? null} suggestion={circuitSuggestion} />;
+  const dietCard = (
+    <DietCard training={training} trainingDays={program?.weekdays.length ?? 0} onSetup={() => go("diet")} onOpenDay={() => go("diet")} />
+  );
+  // Leveällä näytöllä (#119) venyttely, punnitus ja viikko saavat oman kolmannen sarakkeen.
+  const sideCards = (
+    <>
+      <WeighInCard />
+      {program && <WeekCard program={program} workouts={workouts} circuits={circuits} stretches={stretches} deload={plan?.deload ?? null} />}
+      {program && <WeeklyReviewCard program={program} workouts={workouts} />}
+    </>
+  );
+
   return (
     <div className="home">
       <h2 className="home-date">
@@ -116,49 +161,22 @@ export default function HomeView({ go }: { go: (tab: HomeTarget) => void }) {
       {program && (
         <TrainingNotices program={program} workouts={workouts} plan={plan} draft={draft} onResume={() => go("program")} onNewBlock={newBlock} onChanged={reload} />
       )}
-      <div className="home-cols">
+      <div className={wide ? "home-cols three" : "home-cols"}>
         <div className="home-col">
-          {program ? (
-            <TrainingCard
-              program={program}
-              workouts={workouts}
-              day={day}
-              nextDate={next?.date ?? null}
-              plan={plan}
-              draft={draft}
-              warmupGroups={muscleGroups}
-              onStart={start}
-            />
-          ) : (
-            <section className="panel home-card">
-              <h3>Treeni</h3>
-              <p className="muted small">Ei vielä treeniohjelmaa. Sovellus tekee sen muutamasta vastauksesta.</p>
-              <div className="row">
-                <button className="btn primary" onClick={() => go("program")}>
-                  Tee treeniohjelma
-                </button>
-              </div>
-            </section>
-          )}
-          <StretchTodayCard
-            isTrainingDay={isTrainingToday || doneToday.length > 0}
-            trainedToday={doneToday.length > 0}
-            muscleGroups={muscleGroups}
-            hide={program && isTrainingToday && doneToday.length === 0 ? ["lammittely"] : []}
-          />
-          {showCircuit && <CircuitCard level={program?.level ?? null} suggestion={circuitSuggestion} />}
+          {trainingCard}
+          {!wide && stretchCard}
+          {circuitCard}
         </div>
         <div className="home-col">
-          <DietCard
-            training={training}
-            trainingDays={program?.weekdays.length ?? 0}
-            onSetup={() => go("diet")}
-            onOpenDay={() => go("diet")}
-          />
-          <WeighInCard />
-          {program && <WeekCard program={program} workouts={workouts} circuits={circuits} stretches={stretches} deload={plan?.deload ?? null} />}
-          {program && <WeeklyReviewCard program={program} workouts={workouts} />}
+          {dietCard}
+          {!wide && sideCards}
         </div>
+        {wide && (
+          <div className="home-col">
+            {stretchCard}
+            {sideCards}
+          </div>
+        )}
       </div>
     </div>
   );

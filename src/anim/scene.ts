@@ -3,9 +3,10 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { createMannequin } from "./mannequin";
 import { AnimationPlayer } from "./player";
 import { Props } from "./props";
-import type { ExerciseAnimation, Vec3 } from "./types";
+import { viewCamera, type CameraPose, type CameraView } from "./cameraViews";
+import type { ExerciseAnimation } from "./types";
 
-const DEFAULT_CAMERA: { pos: Vec3; target: Vec3 } = { pos: [2.4, 1.5, 2.6], target: [0, 0.85, 0] };
+const DEFAULT_CAMERA: CameraPose = { pos: [2.4, 1.5, 2.6], target: [0, 0.85, 0] };
 
 /** three.js-näkymä, joka toistaa yhtä liikeanimaatiota. */
 export class ExerciseScene {
@@ -84,7 +85,19 @@ export class ExerciseScene {
   }
 
   resetCamera() {
-    const cam = this.player?.anim.camera ?? DEFAULT_CAMERA;
+    this.placeCamera(this.baseCamera());
+  }
+
+  /** Siirtää kameran valmiiseen kuvakulmaan (edestä, sivulta tai takaa). */
+  setView(view: CameraView) {
+    this.placeCamera(viewCamera(view, this.baseCamera()));
+  }
+
+  private baseCamera(): CameraPose {
+    return this.player?.anim.camera ?? DEFAULT_CAMERA;
+  }
+
+  private placeCamera(cam: CameraPose) {
     this.camera.position.set(...cam.pos);
     this.controls.target.set(...cam.target);
     this.controls.update();

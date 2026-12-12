@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { CAMERA_VIEWS } from "../anim/cameraViews";
 import { ExerciseScene } from "../anim/scene";
 import type { ExerciseAnimation } from "../anim/types";
 
@@ -50,6 +51,13 @@ export default function ExerciseViewer({ animation }: { animation: ExerciseAnima
           {SPEEDS.map((s) => (
             <button key={s} className={s === speed ? "active" : ""} onClick={() => setSpeed(s)}>
               {s}×
+            </button>
+          ))}
+        </div>
+        <div className="segmented" role="group" aria-label="Kuvakulma">
+          {CAMERA_VIEWS.map(({ view, label }) => (
+            <button key={view} onClick={() => sceneRef.current?.setView(view)}>
+              {label}
             </button>
           ))}
         </div>

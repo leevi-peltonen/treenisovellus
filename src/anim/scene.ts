@@ -8,6 +8,12 @@ import type { ExerciseAnimation } from "./types";
 
 const DEFAULT_CAMERA: CameraPose = { pos: [2.4, 1.5, 2.6], target: [0, 0.85, 0] };
 
+/** Taustan, lattian ja ruudukon värit vaaleassa ja tummassa tilassa (vastaavat App.css:n paneeleita). */
+const THEMES = {
+  light: { background: 0xe9ecef, floor: 0xd5d9de, gridCenter: 0xb7bcc3, grid: 0xc8ccd2 },
+  dark: { background: 0x1f2226, floor: 0x2a2e33, gridCenter: 0x454b52, grid: 0x363b41 },
+};
+
 /** three.js-näkymä, joka toistaa yhtä liikeanimaatiota. */
 export class ExerciseScene {
   private renderer: THREE.WebGLRenderer;
@@ -22,6 +28,12 @@ export class ExerciseScene {
   private frame = 0;
   private resizeObserver: ResizeObserver;
   private disposables: { dispose(): void }[] = [];
+  private background = new THREE.Color();
+  private floorMat = new THREE.MeshStandardMaterial({ roughness: 1 });
+  private grid: THREE.GridHelper | null = null;
+  // Näkymä seuraa Windowsin vaaleaa/tummaa tilaa kuten muu käyttöliittymä.
+  private darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+  private onSchemeChange = () => this.applyTheme();
 
   playing = true;
   speed = 1;
@@ -34,8 +46,8 @@ export class ExerciseScene {
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     container.appendChild(this.renderer.domElement);
 
-    this.scene.background = new THREE.Color(0xe9ecef);
-    this.scene.fog = new THREE.Fog(0xe9ecef, 6, 14);
+    this.scene.background = this.background;
+    this.scene.fog = new THREE.Fog(0xffffff, 6, 14);
 
     const hemi = new THREE.HemisphereLight(0xffffff, 0x8d9299, 1.6);
     this.scene.add(hemi);
@@ -48,16 +60,13 @@ export class ExerciseScene {
     this.scene.add(sun);
 
     const floorGeo = new THREE.CircleGeometry(6, 48);
-    const floorMat = new THREE.MeshStandardMaterial({ color: 0xd5d9de, roughness: 1 });
-    this.disposables.push(floorGeo, floorMat);
-    const floor = new THREE.Mesh(floorGeo, floorMat);
+    this.disposables.push(floorGeo, this.floorMat);
+    const floor = new THREE.Mesh(floorGeo, this.floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     this.scene.add(floor);
-    const grid = new THREE.GridHelper(6, 12, 0xb7bcc3, 0xc8ccd2);
-    grid.position.y = 0.001;
-    this.scene.add(grid);
-    this.disposables.push(grid);
+    this.applyTheme();
+    this.darkQuery.addEventListener("change", this.onSchemeChange);
 
     this.scene.add(this.mannequin.root);
 
@@ -112,13 +121,30 @@ export class ExerciseScene {
 
   dispose() {
     cancelAnimationFrame(this.frame);
+    this.darkQuery.removeEventListener("change", this.onSchemeChange);
     this.resizeObserver.disconnect();
     this.controls.dispose();
     this.props?.dispose();
     this.mannequin.dispose();
     this.disposables.forEach((d) => d.dispose());
+    this.grid?.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
+  }
+
+  private applyTheme() {
+    const t = this.darkQuery.matches ? THEMES.dark : THEMES.light;
+    this.background.setHex(t.background);
+    this.scene.fog?.color.setHex(t.background);
+    this.floorMat.color.setHex(t.floor);
+    // GridHelperin värit ovat verteksiväreinä, joten ruudukko luodaan uudelleen.
+    if (this.grid) {
+      this.scene.remove(this.grid);
+      this.grid.dispose();
+    }
+    this.grid = new THREE.GridHelper(6, 12, t.gridCenter, t.grid);
+    this.grid.position.y = 0.001;
+    this.scene.add(this.grid);
   }
 
   private resize() {

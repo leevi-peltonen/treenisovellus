@@ -102,6 +102,15 @@ body { margin: 0; }
 .item-name { font-weight: 600; }
 .item-meta { font-size: 0.8rem; opacity: 0.65; }
 .empty { padding: 0.5rem 0.6rem; }
+.group-heading {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  padding: 0.8rem 0.6rem 0.2rem;
+}
+.group-heading:first-child { padding-top: 0.2rem; }
 
 .exercise-detail { overflow-y: auto; padding: 1.25rem 1.5rem 2rem; }
 .exercise-detail header h2 { margin: 0; }

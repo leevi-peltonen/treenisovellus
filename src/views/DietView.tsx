@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { MIN_KCAL, bmiOf, calcTargets, cycleTargets, isComplete, suggestActivity, suggestGoal, type DietProfile, type Targets } from "../diet/calc";
 import type { Food } from "../diet/foods";
 import { allFoods, getDietProfile, trainingInfo } from "../diet/repo";
+import { FILTER_KEY, NO_FILTER, parseFilter, type FoodFilter } from "../diet/filter";
 import { CYCLE_KEY, closeAdapt, pendingAdapt, rejectAdapt, runAdaptive, type AdaptRecord } from "../diet/adapt";
 import { isoWeekday, todayIso } from "../training/dates";
 import { getActiveProgram, getSetting, listWorkouts } from "../training/repo";
@@ -41,6 +42,7 @@ export default function DietView() {
   const [days, setDays] = useState<TrainingDays | null>(null);
   const [cycleOn, setCycleOn] = useState(true);
   const [hasProgram, setHasProgram] = useState(false);
+  const [filter, setFilter] = useState<FoodFilter>(NO_FILTER);
 
   const reload = useCallback(async () => {
     try {
@@ -50,8 +52,9 @@ export default function DietView() {
       if (isComplete(p) && (await runAdaptive(p, todayIso()))) p = await getDietProfile();
       setAdapt(await pendingAdapt());
       // Treeni- ja lepopäivän tavoitteet (#53), oletuksena päällä
-      const [program, workouts, cycle] = await Promise.all([getActiveProgram(), listWorkouts(), getSetting(CYCLE_KEY)]);
+      const [program, workouts, cycle, rawFilter] = await Promise.all([getActiveProgram(), listWorkouts(), getSetting(CYCLE_KEY), getSetting(FILTER_KEY)]);
       setCycleOn(cycle !== "0");
+      setFilter(parseFilter(rawFilter));
       setHasProgram(!!program);
       setDays(
         program && cycle !== "0" ? { weekdays: program.weekdays, startDate: program.startDate, done: new Set(workouts.map((w) => w.date)) } : null,
@@ -104,7 +107,7 @@ export default function DietView() {
       activity: profile.activity ?? suggestActivity(training?.daysPerWeek ?? 3),
       goal: profile.goal ?? suggestGoal(training?.goal ?? null, bmi),
     };
-    return <DietWizard initial={initial} activityHint={activityHint} onDone={reload} />;
+    return <DietWizard initial={initial} activityHint={activityHint} filter={filter} onDone={reload} />;
   }
 
   return (
@@ -148,11 +151,11 @@ export default function DietView() {
         </div>
       )}
 
-      {tab === "today" && <TodayDiet profile={profile} targetsFor={targetsFor} dayKind={dayKind} foods={foods} />}
-      {tab === "week" && <WeekPlan profile={profile} targetsFor={targetsFor} dayKind={dayKind} />}
+      {tab === "today" && <TodayDiet profile={profile} targetsFor={targetsFor} dayKind={dayKind} foods={foods} filter={filter} />}
+      {tab === "week" && <WeekPlan profile={profile} targetsFor={targetsFor} dayKind={dayKind} filter={filter} />}
       {tab === "weight" && <WeightView profile={profile} targets={targets} onProfileChanged={reload} />}
       {tab === "foods" && <FoodsView foods={foods} onChanged={reload} />}
-      {tab === "targets" && <TargetsView profile={profile} activityHint={activityHint} cycling={cycleOn} hasProgram={hasProgram} onSaved={reload} />}
+      {tab === "targets" && <TargetsView profile={profile} activityHint={activityHint} cycling={cycleOn} hasProgram={hasProgram} filter={filter} onSaved={reload} />}
     </div>
   );
 }

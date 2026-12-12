@@ -3,6 +3,7 @@ import { RHYTHMS, SLOTS, SLOT_LABELS, mealsPerDayOf, type CompleteProfile, type 
 import { sumMacros, type Food } from "../../diet/foods";
 import { mealByKey } from "../../diet/meals";
 import { amountLabel, candidatesFor, planDay, type PlannedMeal } from "../../diet/planner";
+import { swapLabels, type FoodFilter } from "../../diet/filter";
 import { addEntries, deleteEntries, listDiary, planChoices, setPlanChoice, updateEntry, type DiaryEntry, type NewEntry } from "../../diet/repo";
 import { addDays, formatLong, todayIso } from "../../training/dates";
 import { fmtNum } from "../../training/format";
@@ -74,11 +75,13 @@ export default function TodayDiet({
   targetsFor,
   dayKind,
   foods,
+  filter,
 }: {
   profile: CompleteProfile;
   targetsFor: (date: string) => Targets;
   dayKind: (date: string) => "treeni" | "lepo" | null;
   foods: Food[];
+  filter: FoodFilter;
 }) {
   const [date, setDate] = useState(todayIso());
   const targets = useMemo(() => targetsFor(date), [targetsFor, date]);
@@ -103,7 +106,7 @@ export default function TodayDiet({
     load();
   }, [load]);
 
-  const plan = useMemo(() => planDay(date, targets, mealsPerDayOf(profile), profile.style, choices), [date, targets, profile, choices]);
+  const plan = useMemo(() => planDay(date, targets, mealsPerDayOf(profile), profile.style, choices, filter), [date, targets, profile, choices, filter]);
   const eaten = sumMacros(entries);
   const loggedPlanMeals = new Set(entries.filter((e) => e.planMeal).map((e) => `${e.slot}:${e.planMeal}`));
   const isLogged = (m: PlannedMeal) => loggedPlanMeals.has(`${m.slot}:${m.meal.key}`);
@@ -198,6 +201,11 @@ export default function TodayDiet({
                       <span className="eyebrow">{slotEntries.length ? "Suunnitelmassa oli" : "Ehdotus"}</span>
                       <strong>{planned.meal.name}</strong>
                       <MacroLine m={planned.totals} />
+                      {planned.meal.swaps && (
+                        <span className="sub swap-note" title="Ruokarajoitusten takia korvatut ruoat (Tavoitteet-välilehti)">
+                          Korvattu: {swapLabels(planned.meal).join(", ")}
+                        </span>
+                      )}
                     </div>
                     <ul className="plan-items">
                       {planned.items.map((it) => (
@@ -217,7 +225,7 @@ export default function TodayDiet({
                         onChange={(e) => e.target.value && run(() => setPlanChoice(date, slot, e.target.value))}
                       >
                         <option value="">Vaihda ateria…</option>
-                        {candidatesFor(slot, profile.style)
+                        {candidatesFor(slot, profile.style, filter)
                           .filter((m) => m.key !== planned.meal.key)
                           .map((m) => (
                             <option key={m.key} value={m.key}>

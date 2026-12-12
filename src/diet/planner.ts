@@ -5,7 +5,8 @@
  */
 import { RHYTHMS, type DietStyle, type MealsPerDay, type Slot, type Targets } from "./calc";
 import { CATEGORY_ORDER, builtinFood, macrosFor, sumMacros, type Food, type Macros } from "./foods";
-import { MEALS, mealByKey, type MealDef } from "./meals";
+import { MEALS, type MealDef } from "./meals";
+import { NO_FILTER, adaptMeal, serializeFilter, type FoodFilter } from "./filter";
 import { addDays, daysBetween } from "../training/dates";
 
 const EPOCH_MONDAY = "2024-01-01";
@@ -43,9 +44,35 @@ export const mealIsVeg = (m: MealDef) => m.items.every(([k]) => foodOf(k).veg);
 /** Aterian ravintoarvot perusannoksella. */
 export const baseMacros = (m: MealDef): Macros => sumMacros(m.items.map(([k, g]) => macrosFor(foodOf(k), g)));
 
-/** Ateriat, jotka sopivat aterialle ja ruokavalioon, aakkosjärjestyksessä. */
-export function candidatesFor(slot: Slot, style: DietStyle): MealDef[] {
-  return MEALS.filter((m) => m.slots.includes(slot) && (style !== "kasvis" || mealIsVeg(m))).sort((a, b) => a.name.localeCompare(b.name, "fi"));
+/** Ateriapankki ruokarajoitusten mukaan muokattuna. Välimuisti, koska suunnitelma kysyy pankkia jokaiselle aterialle. */
+let bankCache: { key: string; meals: MealDef[]; byKey: Map<string, MealDef> } | null = null;
+function mealBank(filter: FoodFilter) {
+  const key = serializeFilter(filter);
+  if (bankCache?.key !== key) {
+    const meals = MEALS.map((m) => adaptMeal(m, filter)).filter((m): m is MealDef => !!m);
+    bankCache = { key, meals, byKey: new Map(meals.map((m) => [m.key, m])) };
+  }
+  return bankCache;
+}
+
+/** Ateria ruokarajoitusten mukaan muokattuna, tai undefined jos sitä ei voi syödä rajoitusten takia. */
+export const plannedMealByKey = (key: string, filter: FoodFilter = NO_FILTER) => mealBank(filter).byKey.get(key);
+
+/** Rajoitusten vaikutus ateriapankkiin: montako ateriaa muokattiin ja mitkä jäivät pois. */
+export function filterEffect(filter: FoodFilter, style: DietStyle): { swapped: number; dropped: MealDef[] } {
+  const bank = mealBank(filter);
+  const own = MEALS.filter((m) => style !== "kasvis" || mealIsVeg(m));
+  return {
+    swapped: bank.meals.filter((m) => m.swaps && (style !== "kasvis" || mealIsVeg(m))).length,
+    dropped: own.filter((m) => !bank.byKey.has(m.key)),
+  };
+}
+
+/** Ateriat, jotka sopivat aterialle, ruokavalioon ja ruokarajoituksiin, aakkosjärjestyksessä. */
+export function candidatesFor(slot: Slot, style: DietStyle, filter: FoodFilter = NO_FILTER): MealDef[] {
+  return mealBank(filter)
+    .meals.filter((m) => m.slots.includes(slot) && (style !== "kasvis" || mealIsVeg(m)))
+    .sort((a, b) => a.name.localeCompare(b.name, "fi"));
 }
 
 /** FNV-1a ja loppusekoitus (murmur3 fmix): pelkän FNV:n alimmat bitit vaihtelevat liian vähän. */
@@ -64,8 +91,8 @@ function hash(s: string): number {
 }
 
 /** Proteiiniosuudeltaan tavoitetta lähimmät viisi ateriaa niistä, jotka skaalautuvat aterian kaloritavoitteeseen. */
-function shortlist(slot: Slot, style: DietStyle, proteinShare: number, targetKcal: number): MealDef[] {
-  const all = candidatesFor(slot, style);
+function shortlist(slot: Slot, style: DietStyle, filter: FoodFilter, proteinShare: number, targetKcal: number): MealDef[] {
+  const all = candidatesFor(slot, style, filter);
   const fits = all.filter((m) => {
     const k = baseMacros(m).kcal;
     return k * MAX_SCALE >= targetKcal * 0.95 && k * MIN_SCALE <= targetKcal * 1.05;
@@ -88,19 +115,21 @@ function chooseMeals(
   date: string,
   mealsPerDay: MealsPerDay,
   style: DietStyle,
+  filter: FoodFilter,
   targets: Pick<Targets, "kcal" | "protein">,
   choices: Partial<Record<Slot, string>>,
 ): { meal: MealDef; chosen: boolean }[] {
   const proteinShare = targets.kcal > 0 ? (targets.protein * 4) / targets.kcal : 0.25;
   const weekday = ((daysBetween(EPOCH_MONDAY, date) % 7) + 7) % 7;
-  const yesterday = weekday > 0 ? new Set(chooseMeals(addDays(date, -1), mealsPerDay, style, targets, {}).map((x) => x.meal.key)) : new Set<string>();
+  const yesterday = weekday > 0 ? new Set(chooseMeals(addDays(date, -1), mealsPerDay, style, filter, targets, {}).map((x) => x.meal.key)) : new Set<string>();
   const used = new Set<string>();
   return RHYTHMS[mealsPerDay].map(({ slot, share }) => {
-    const own = choices[slot] ? mealByKey(choices[slot]!) : undefined;
+    // Rajoitusten takia pois jäänyt oma valinta ei kelpaa, jolloin sovellus valitsee aterian itse.
+    const own = choices[slot] ? plannedMealByKey(choices[slot]!, filter) : undefined;
     const valid = own && own.slots.includes(slot) && (style !== "kasvis" || mealIsVeg(own)) ? own : undefined;
     let meal = valid;
     if (!meal) {
-      const top = shortlist(slot, style, proteinShare, targets.kcal * share);
+      const top = shortlist(slot, style, filter, proteinShare, targets.kcal * share);
       const notUsed = top.filter((m) => !used.has(m.key));
       const fresh = notUsed.filter((m) => !yesterday.has(m.key));
       const options = fresh.length ? fresh : notUsed.length ? notUsed : top;
@@ -139,15 +168,19 @@ function flexibleShare(m: PlannedMeal): number {
   return m.totals.kcal > 0 ? flex / m.totals.kcal : 0;
 }
 
-/** Päivän ateriasuunnitelma. `choices` sisältää käyttäjän vaihtamat ateriat (ateria → aterian avain). */
+/**
+ * Päivän ateriasuunnitelma. `choices` sisältää käyttäjän vaihtamat ateriat (ateria → aterian avain)
+ * ja `filter` ruokarajoitukset, joiden mukaan kielletyt ruoat korvataan.
+ */
 export function planDay(
   date: string,
   targets: Pick<Targets, "kcal" | "protein">,
   mealsPerDay: MealsPerDay,
   style: DietStyle,
   choices: Partial<Record<Slot, string>> = {},
+  filter: FoodFilter = NO_FILTER,
 ): DayPlan {
-  const chosen = chooseMeals(date, mealsPerDay, style, targets, choices);
+  const chosen = chooseMeals(date, mealsPerDay, style, filter, targets, choices);
   const picked = RHYTHMS[mealsPerDay].map(({ slot, share }, i) => {
     const { meal } = chosen[i];
     const target = targets.kcal * share;

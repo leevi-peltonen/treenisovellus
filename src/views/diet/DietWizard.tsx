@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { SLOT_LABELS, TEMPLATES, activityLabel, calcTargets, isComplete, mealsPerDayOf, type DietProfile } from "../../diet/calc";
 import { planDay } from "../../diet/planner";
+import type { FoodFilter } from "../../diet/filter";
 import { saveDietProfile, saveWeight } from "../../diet/repo";
 import { todayIso } from "../../training/dates";
 import { MacroLine, ProfileFields, TargetsBreakdown, fmtKcal } from "./shared";
@@ -9,10 +10,12 @@ import { MacroLine, ProfileFields, TargetsBreakdown, fmtKcal } from "./shared";
 export default function DietWizard({
   initial,
   activityHint,
+  filter,
   onDone,
 }: {
   initial: DietProfile;
   activityHint: string | null;
+  filter: FoodFilter;
   onDone: () => void;
 }) {
   const [p, setP] = useState<DietProfile>(initial);
@@ -20,7 +23,7 @@ export default function DietWizard({
   const [error, setError] = useState<string | null>(null);
 
   const targets = useMemo(() => (isComplete(p) ? calcTargets(p) : null), [p]);
-  const sample = useMemo(() => (targets ? planDay(todayIso(), targets, mealsPerDayOf(p), p.style) : null), [targets, p]);
+  const sample = useMemo(() => (targets ? planDay(todayIso(), targets, mealsPerDayOf(p), p.style, {}, filter) : null), [targets, p, filter]);
   const missing = [
     !p.sex && "sukupuoli",
     !p.birthYear && "syntymävuosi",

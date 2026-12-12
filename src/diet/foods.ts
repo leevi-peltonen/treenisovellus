@@ -38,7 +38,88 @@ export interface Food {
   custom?: boolean;
   /** Finelin aineistosta tuotu (ks. `diet/fineli.ts`). */
   source?: "fineli";
+  /** Allergeeniryhmät (vain sovelluksen omat elintarvikkeet, ks. `ALLERGEN_FOODS`). */
+  allergens?: Allergen[];
+  /** Kallis ruoka, jonka "Jätä kalliit ruoat pois" -asetus korvaa (ks. `PRICEY_FOODS`). */
+  pricey?: boolean;
+  /** Korvausryhmä: ruoka korvataan vain saman ryhmän ruoalla (ks. `SUBSTITUTE_GROUPS`). */
+  group?: string;
 }
+
+export type Allergen = "maito" | "kananmuna" | "gluteeni" | "pahkinat" | "maapahkina" | "kala" | "ayriaiset" | "soija" | "seesami";
+
+export const ALLERGEN_LABELS: Record<Allergen, string> = {
+  maito: "Maito",
+  kananmuna: "Kananmuna",
+  gluteeni: "Gluteeni (vehnä, ruis, ohra, tavallinen kaura)",
+  pahkinat: "Pähkinät ja mantelit",
+  maapahkina: "Maapähkinä",
+  kala: "Kala",
+  ayriaiset: "Äyriäiset",
+  soija: "Soija",
+  seesami: "Seesami",
+};
+
+export const ALLERGENS = Object.keys(ALLERGEN_LABELS) as Allergen[];
+
+/**
+ * Mitkä sovelluksen elintarvikkeet sisältävät allergeenia. Valmistuotteissa (lihapullat,
+ * piirakat, patukat) merkintä on tyypillisen tuotteen mukaan, koska resepti vaihtelee.
+ */
+const ALLERGEN_FOODS: Record<Allergen, string[]> = {
+  maito: [
+    "maito-rasvaton", "maito-kevyt", "jogurtti", "turkkilainen-jogurtti", "rahka", "proteiinirahka", "skyr", "raejuusto",
+    "juusto-17", "juusto-28", "feta", "mozzarella", "ruokakerma", "voi", "proteiinijauhe", "proteiinipatukka",
+    "karjalanpiirakka", "maksalaatikko", "pakastepizza", "lihapullat",
+  ],
+  kananmuna: ["kananmuna", "munanvalkuainen", "lihapullat", "maksalaatikko"],
+  gluteeni: [
+    "kaurahiutale", "ruisleipa", "nakkileipa", "paahtoleipa", "grahamsampyla", "tortilla", "mysli", "granola", "pasta",
+    "tajyvapasta", "couscous", "bulgur", "kaurajuoma", "kaurajogurtti", "kaurakerma", "karjalanpiirakka", "pakastepizza",
+    "lihapullat", "makkara", "proteiinipatukka",
+  ],
+  pahkinat: ["mantelit", "pahkinasekoitus"],
+  maapahkina: ["maapahkinavoi", "pahkinasekoitus"],
+  kala: ["lohi", "seiti", "tonnikala"],
+  ayriaiset: ["katkarapu"],
+  soija: ["soijajuoma", "soijajogurtti", "tofu", "soijarouhe"],
+  seesami: ["hummus"],
+};
+
+/** Kilohinnaltaan selvästi muita kalliimmat ruoat (Suomen kauppojen tavallinen hintataso). */
+const PRICEY_FOODS = new Set([
+  "nautapihvi", "lohi", "katkarapu", "kvinoa", "mantelit", "pahkinasekoitus", "avokado", "viinirypale", "proteiinipatukka", "tumma-suklaa",
+]);
+
+/**
+ * Korvausryhmät: ruoka korvataan vain saman ryhmän ruoalla (esim. kalan tilalle kalaa eikä
+ * makkaraa). Ryhmä voi ylittää ruokaryhmän rajan, kuten tomaattikastikkeet. Kasvikset korvautuvat
+ * toisillaan; muille ilman ryhmää ei ole korvaajaa (esim. karjalanpiirakka, proteiinipatukka).
+ */
+const SUBSTITUTE_GROUPS: Record<string, string[]> = {
+  leipa: ["ruisleipa", "nakkileipa", "paahtoleipa", "grahamsampyla", "tortilla", "riisikakku", "gluteeniton-leipa"],
+  aamiaisvilja: ["kaurahiutale", "gluteeniton-kaura", "mysli", "granola"],
+  lisuke: ["riisi", "tajyvariisi", "pasta", "tajyvapasta", "peruna", "bataatti", "kvinoa", "couscous", "bulgur"],
+  maitojuoma: ["maito-rasvaton", "maito-kevyt", "kaurajuoma", "soijajuoma"],
+  lusikoitava: ["jogurtti", "turkkilainen-jogurtti", "rahka", "proteiinirahka", "skyr", "raejuusto", "kaurajogurtti", "soijajogurtti"],
+  juusto: ["juusto-17", "juusto-28", "feta", "mozzarella"],
+  kerma: ["ruokakerma", "kaurakerma"],
+  muna: ["kananmuna", "munanvalkuainen"],
+  liha: ["broileri", "broilerisuikale", "jauheliha", "nautapihvi", "possu", "lihapullat", "makkara"],
+  leikkele: ["kalkkunaleike", "kinkkuleike"],
+  kala: ["lohi", "seiti", "tonnikala"],
+  kasviproteiini: ["tofu", "soijarouhe", "kikherne", "linssit", "kidneypapu"],
+  hedelma: ["banaani", "omena", "appelsiini", "paaryna", "viinirypale"],
+  marja: ["mustikka", "mansikka", "marjasekoitus"],
+  tomaattikastike: ["tomaattimurska", "pastakastike"],
+  oljy: ["rypsioljy", "oliivioljy", "levite", "voi"],
+  pahkina: ["mantelit", "pahkinasekoitus", "auringonkukansiemen", "maapahkinavoi"],
+  proteiinijauheet: ["proteiinijauhe", "kasviproteiinijauhe"],
+};
+
+const allergensOf = (key: string) => ALLERGENS.filter((a) => ALLERGEN_FOODS[a].includes(key));
+const groupOf = (key: string, category: FoodCategory) =>
+  Object.keys(SUBSTITUTE_GROUPS).find((g) => SUBSTITUTE_GROUPS[g].includes(key)) ?? (category === "kasvikset" ? category : key);
 
 type Portion = [g: number, name: string];
 
@@ -64,6 +145,9 @@ function f(
     portion: portion ? { g: portion[0], name: portion[1] } : undefined,
     countable,
     veg: category !== "liha",
+    allergens: allergensOf(key),
+    pricey: PRICEY_FOODS.has(key),
+    group: groupOf(key, category),
   };
 }
 
@@ -73,8 +157,10 @@ export const FOODS: Food[] = [
   f("ruisleipa", "Ruisleipä", "viljat", 225, 8, 38, 2.5, [35, "viipale"], true),
   f("nakkileipa", "Näkkileipä, ruis", "viljat", 335, 10, 62, 2, [12, "pala"], true),
   f("paahtoleipa", "Paahtoleipä, kauraa", "viljat", 255, 9, 44, 4, [30, "viipale"], true),
+  f("gluteeniton-leipa", "Gluteeniton leipä", "viljat", 240, 4, 40, 6, [35, "viipale"], true),
   f("grahamsampyla", "Grahamsämpylä", "viljat", 250, 9, 43, 4.5, [60, "kpl"], true),
   f("tortilla", "Tortilla, vehnä", "viljat", 300, 8, 50, 7, [40, "kpl"], true),
+  f("gluteeniton-kaura", "Kaurahiutale, gluteeniton", "viljat", 370, 13, 58, 7, [40, "dl"]),
   f("mysli", "Mysli", "viljat", 375, 9, 63, 8, [30, "dl"]),
   f("granola", "Granola", "viljat", 450, 10, 60, 18, [30, "dl"]),
   f("riisikakku", "Riisikakku", "viljat", 385, 8, 80, 3, [8, "kpl"], true),
@@ -93,6 +179,8 @@ export const FOODS: Food[] = [
   f("maito-kevyt", "Kevytmaito 1,5 %", "maito", 46, 3.4, 4.8, 1.5, [200, "lasi"]),
   f("kaurajuoma", "Kaurajuoma", "maito", 45, 1, 6.5, 1.5, [200, "lasi"]),
   f("soijajuoma", "Soijajuoma", "maito", 40, 3.3, 2.5, 1.8, [200, "lasi"]),
+  f("kaurajogurtti", "Kaurajogurtti, maustamaton", "maito", 60, 1.5, 6.5, 3, [150, "annos"]),
+  f("soijajogurtti", "Soijajogurtti, maustamaton", "maito", 50, 4, 2, 2.3, [150, "annos"]),
   f("jogurtti", "Maustamaton jogurtti 2 %", "maito", 60, 4, 5, 2, [150, "annos"]),
   f("turkkilainen-jogurtti", "Turkkilainen jogurtti 10 %", "maito", 120, 5, 4, 10, [150, "annos"]),
   f("rahka", "Maitorahka, rasvaton", "maito", 65, 12, 3.5, 0.3, [250, "purkki"]),
@@ -104,6 +192,7 @@ export const FOODS: Food[] = [
   f("feta", "Fetajuusto", "maito", 265, 14, 1, 22, [30, "annos"]),
   f("mozzarella", "Mozzarella", "maito", 250, 18, 1, 19, [30, "annos"]),
   f("ruokakerma", "Ruokakerma 15 %", "maito", 160, 3, 4, 15, [100, "dl"]),
+  f("kaurakerma", "Kaurakerma", "maito", 150, 1, 6, 13, [100, "dl"]),
   f("kananmuna", "Kananmuna", "maito", 140, 12.5, 0.3, 10, [60, "kpl"], true),
   f("munanvalkuainen", "Kananmunanvalkuainen", "maito", 47, 10.5, 0.7, 0.1, [30, "kpl"]),
 
@@ -177,6 +266,7 @@ export const FOODS: Food[] = [
 
   // Muut
   f("proteiinijauhe", "Heraproteiinijauhe", "muut", 380, 75, 8, 6, [30, "annos"]),
+  f("kasviproteiinijauhe", "Herneproteiinijauhe", "muut", 380, 80, 3, 6, [30, "annos"]),
   f("proteiinipatukka", "Proteiinipatukka", "muut", 360, 33, 30, 12, [55, "kpl"], true),
   f("tumma-suklaa", "Tumma suklaa 70 %", "muut", 570, 8, 35, 41, [20, "pala"]),
   f("hunaja", "Hunaja", "muut", 320, 0.4, 80, 0, [10, "tl"]),

@@ -11,7 +11,8 @@ import {
   type WorkoutSummary,
 } from "../../training/repo";
 import { fmtDuration, fmtVolume } from "../../training/format";
-import { ConfirmButton, ExerciseLink, NumInput } from "./shared";
+import { ConfirmButton, ExerciseLink, NumInput, useAsync } from "./shared";
+import { FEEL_LABEL, READINESS_LABEL, workoutFeels } from "../../training/prefs";
 
 export default function HistoryView({ workouts, onChanged }: { workouts: WorkoutSummary[]; onChanged: () => void }) {
   const [selected, setSelected] = useState<number | null>(workouts[0]?.id ?? null);
@@ -64,6 +65,7 @@ function WorkoutDetail({ workout, onChanged, onDeleted }: { workout: WorkoutSumm
   const [sets, setSets] = useState<WorkoutSet[]>([]);
   const [notes, setNotes] = useState(workout.notes ?? "");
   const [error, setError] = useState<string | null>(null);
+  const feels = useAsync(useCallback(() => workoutFeels(workout.id), [workout.id]));
   const load = useCallback(() => getWorkoutSets(workout.id).then(setSets).catch((e) => setError(String(e))), [workout.id]);
   useEffect(() => {
     load();
@@ -93,6 +95,18 @@ function WorkoutDetail({ workout, onChanged, onDeleted }: { workout: WorkoutSumm
             {formatLong(workout.date)} klo {workout.performedAt.slice(11, 16)} · {workout.setCount} sarjaa · {fmtVolume(workout.volume)}
             {workout.durationSec ? ` · ${fmtDuration(workout.durationSec)}` : ""}
           </p>
+          {(workout.sleep || workout.energy || workout.deload || workout.shortened) && (
+            <p className="muted">
+              {[
+                workout.sleep && `Uni: ${READINESS_LABEL[workout.sleep].toLowerCase()}`,
+                workout.energy && `energia: ${READINESS_LABEL[workout.energy].toLowerCase()}`,
+                workout.deload && "kevennysviikko",
+                workout.shortened && "lyhennetty treeni",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          )}
         </div>
         <ConfirmButton question="Poistetaanko treeni pysyvästi?" onConfirm={() => deleteWorkout(workout.id).then(onDeleted)}>
           Poista treeni
@@ -106,6 +120,7 @@ function WorkoutDetail({ workout, onChanged, onDeleted }: { workout: WorkoutSumm
           <div key={slug} className="session-ex">
             <h3>
               <ExerciseLink slug={slug} />
+              {feels.data?.get(slug) && <span className="feel-tag">{FEEL_LABEL[feels.data.get(slug)!]}</span>}
             </h3>
             <table className="sets">
               <thead>

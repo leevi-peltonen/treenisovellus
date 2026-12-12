@@ -5,9 +5,10 @@ import { nowLocalTimestamp, todayIso } from "./dates";
 import { GOALS, LEVELS, type GeneratedProgram, type Goal, type Level, type ProgramSettings } from "./generator";
 import { SEXES, type Sex } from "../diet/calc";
 import { oneOf } from "../parse";
-import type { LoggedSet } from "./progression";
+import type { LoggedSet, SessionMeta } from "./progression";
 import type { SetRow } from "./stats";
 import { HOME_INVENTORY, parseInventory, type Inventory } from "./inventory";
+import type { Feel } from "./prefs";
 
 async function db(): Promise<Db> {
   const d = await getDb();
@@ -20,8 +21,15 @@ async function idForSlug(slug: string): Promise<number> {
   slugIds ??= db()
     .then((d) => d.select<{ id: number; slug: string }[]>("SELECT id, slug FROM exercises WHERE slug IS NOT NULL"))
     .then((rows) => new Map(rows.map((r) => [r.slug, r.id])));
-  const id = (await slugIds).get(slug);
-  if (id === undefined) throw new Error(`Tuntematon liike: ${slug}`);
+  const ids = await slugIds;
+  let id = ids.get(slug);
+  if (id === undefined) {
+    // Oma liike (#11) voi olla lisätty välimuistin täytön jälkeen.
+    const [row] = await (await db()).select<{ id: number }[]>("SELECT id FROM exercises WHERE slug = $1", [slug]);
+    if (!row) throw new Error(`Tuntematon liike: ${slug}`);
+    id = row.id;
+    ids.set(slug, id);
+  }
   return id;
 }
 
@@ -74,6 +82,13 @@ export interface WorkoutSummary {
   durationSec: number | null;
   setCount: number;
   volume: number;
+  /** Kevennysviikon treeni (#39). */
+  deload: boolean;
+  /** Aikabudjetilla lyhennetty treeni (#42). */
+  shortened: boolean;
+  /** Päivän vire 1–3 (#47), null jos ei kysytty. */
+  sleep: number | null;
+  energy: number | null;
 }
 
 export interface WorkoutSet {
@@ -280,10 +295,14 @@ type WorkoutDbRow = {
   duration_sec: number | null;
   set_count: number;
   volume: number | null;
+  deload: number;
+  shortened: number;
+  sleep: number | null;
+  energy: number | null;
 };
 
 const WORKOUT_SELECT = `
-  SELECT w.id, w.performed_at, w.program_id, w.day_id, w.day_name, w.notes, w.duration_sec,
+  SELECT w.id, w.performed_at, w.program_id, w.day_id, w.day_name, w.notes, w.duration_sec, w.deload, w.shortened, w.sleep, w.energy,
          COUNT(ws.id) AS set_count, COALESCE(SUM(ws.reps * COALESCE(ws.weight_kg, 0)), 0) AS volume
     FROM workouts w LEFT JOIN workout_sets ws ON ws.workout_id = w.id`;
 
@@ -298,6 +317,10 @@ const toWorkout = (r: WorkoutDbRow): WorkoutSummary => ({
   durationSec: r.duration_sec,
   setCount: r.set_count,
   volume: r.volume ?? 0,
+  deload: !!r.deload,
+  shortened: !!r.shortened,
+  sleep: r.sleep,
+  energy: r.energy,
 });
 
 export async function listWorkouts(): Promise<WorkoutSummary[]> {
@@ -323,13 +346,29 @@ export interface NewWorkout {
   notes: string;
   durationSec: number;
   sets: { slug: string; reps: number; weightKg: number | null }[];
+  deload?: boolean;
+  shortened?: boolean;
+  sleep?: number | null;
+  energy?: number | null;
 }
 
 export async function saveWorkout(w: NewWorkout): Promise<number> {
   const d = await db();
   const res = await d.execute(
-    "INSERT INTO workouts (program_id, day_id, day_name, performed_at, notes, duration_sec) VALUES ($1, $2, $3, $4, $5, $6)",
-    [w.programId, w.dayId, w.dayName, w.performedAt ?? nowLocalTimestamp(), w.notes || null, w.durationSec],
+    `INSERT INTO workouts (program_id, day_id, day_name, performed_at, notes, duration_sec, deload, shortened, sleep, energy)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+    [
+      w.programId,
+      w.dayId,
+      w.dayName,
+      w.performedAt ?? nowLocalTimestamp(),
+      w.notes || null,
+      w.durationSec,
+      w.deload ? 1 : 0,
+      w.shortened ? 1 : 0,
+      w.sleep ?? null,
+      w.energy ?? null,
+    ],
   );
   const id = Number(res.lastInsertId);
   const counters = new Map<string, number>();
@@ -363,17 +402,30 @@ export async function deleteWorkout(id: number) {
   await (await db()).execute("DELETE FROM workouts WHERE id = $1", [id]);
 }
 
-/** Liikkeiden aiemmat kerrat uusimmasta vanhimpaan (enintään `limit` kertaa per liike). */
-export async function exerciseHistory(slugs: string[], limit = 3, excludeWorkoutId?: number): Promise<Map<string, LoggedSet[][]>> {
-  const out = new Map<string, LoggedSet[][]>();
+export interface ExerciseHistory {
+  /** Kerrat uusimmasta vanhimpaan, kunkin kerran sarjat järjestyksessä. */
+  sets: LoggedSet[][];
+  /** Kertojen päivämäärät ja tyyppi samassa järjestyksessä. */
+  sessions: SessionMeta[];
+}
+
+/**
+ * Liikkeiden aiemmat kerrat uusimmasta vanhimpaan (enintään `limit` kertaa per liike).
+ * Kevennysviikon treenit ohitetaan, jotta progressio jatkuu niitä edeltäneistä painoista (#39).
+ */
+export async function exerciseHistoryWithMeta(slugs: string[], limit = 4, excludeWorkoutId?: number): Promise<Map<string, ExerciseHistory>> {
+  const out = new Map<string, ExerciseHistory>();
   if (slugs.length === 0) return out;
   const placeholders = slugs.map((_, i) => `$${i + 1}`).join(", ");
-  const rows = await (await db()).select<{ slug: string; workout_id: number; reps: number; weight_kg: number | null }[]>(
-    `SELECT e.slug, ws.workout_id, ws.reps, ws.weight_kg
+  const rows = await (await db()).select<
+    { slug: string; workout_id: number; performed_at: string; shortened: number; feel: string | null; reps: number; weight_kg: number | null }[]
+  >(
+    `SELECT e.slug, ws.workout_id, w.performed_at, w.shortened, f.feel, ws.reps, ws.weight_kg
        FROM workout_sets ws
        JOIN workouts w ON w.id = ws.workout_id
        JOIN exercises e ON e.id = ws.exercise_id
-      WHERE e.slug IN (${placeholders})
+       LEFT JOIN exercise_feel f ON f.workout_id = w.id AND f.exercise_id = e.id
+      WHERE e.slug IN (${placeholders}) AND w.deload = 0
       ORDER BY w.performed_at DESC, w.id DESC, ws.set_number, ws.id`,
     slugs,
   );
@@ -385,12 +437,27 @@ export async function exerciseHistory(slugs: string[], limit = 3, excludeWorkout
       if (ids.length >= limit) continue;
       ids.push(r.workout_id);
       seen.set(r.slug, ids);
-      out.set(r.slug, [...(out.get(r.slug) ?? []), []]);
+      const h = out.get(r.slug) ?? { sets: [], sessions: [] };
+      h.sets.push([]);
+      h.sessions.push({ date: r.performed_at.slice(0, 10), shortened: !!r.shortened, feel: (r.feel as Feel | null) ?? undefined });
+      out.set(r.slug, h);
     }
-    const sessions = out.get(r.slug)!;
-    if (ids.at(-1) === r.workout_id) sessions[sessions.length - 1].push({ reps: r.reps, weightKg: r.weight_kg });
+    const h = out.get(r.slug)!;
+    if (ids.at(-1) === r.workout_id) h.sets[h.sets.length - 1].push({ reps: r.reps, weightKg: r.weight_kg });
   }
   return out;
+}
+
+/** Liikkeiden aiemmat kerrat uusimmasta vanhimpaan (enintään `limit` kertaa per liike). */
+export async function exerciseHistory(slugs: string[], limit = 3, excludeWorkoutId?: number): Promise<Map<string, LoggedSet[][]>> {
+  const full = await exerciseHistoryWithMeta(slugs, limit, excludeWorkoutId);
+  return new Map([...full].map(([slug, h]) => [slug, h.sets]));
+}
+
+/** Kaikkien treenien päivämäärät (tauon tunnistukseen, #38). */
+export async function workoutDates(): Promise<string[]> {
+  const rows = await (await db()).select<{ d: string }[]>("SELECT DISTINCT substr(performed_at, 1, 10) AS d FROM workouts ORDER BY d DESC");
+  return rows.map((r) => r.d);
 }
 
 /** Kaikki kirjatut sarjat tilastoja varten. */

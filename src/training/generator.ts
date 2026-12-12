@@ -6,6 +6,7 @@ import { EXERCISES } from "../data/exercises";
 import { canDo, metaFor, roundWeight } from "./meta";
 import type { Inventory } from "./inventory";
 import type { Sex } from "../diet/calc";
+import { balanceSets } from "./muscles";
 
 export const LEVELS = ["aloittelija", "keskitaso", "kokenut"] as const;
 export type Level = (typeof LEVELS)[number];
@@ -36,6 +37,8 @@ export interface ProgramSettings {
   variation?: number;
   /** Omat painot: aloituspainot pyöristetään niihin (#37). */
   inventory?: Inventory | null;
+  /** Vältettävät liikkeet (#46): tilalle valitaan saman liikemallin seuraava ehdokas. */
+  avoid?: string[];
 }
 
 export interface GeneratedExercise {
@@ -71,26 +74,26 @@ export const DEFAULT_WEEKDAYS: Record<number, number[]> = {
 // --- Liikemallit: ehdokkaat mieluisuusjärjestyksessä --------------------------------
 
 const P = {
-  squat: ["takakyykky", "sumokyykky", "kyykky"],
-  squatAlt: ["askelkyykky", "sumokyykky", "kyykky"],
-  hinge: ["maastaveto", "romanialainen-maastaveto", "kahvakuulaheilautus", "pakaranosto"],
-  hingeLight: ["romanialainen-maastaveto", "kahvakuulaheilautus", "pakaranosto"],
-  lunge: ["askelkyykky", "kyykky"],
+  squat: ["takakyykky", "goblet-kyykky", "sumokyykky", "kyykky"],
+  squatAlt: ["askelkyykky", "bulgarialainen-askelkyykky", "goblet-kyykky", "sumokyykky", "kyykky"],
+  hinge: ["maastaveto", "kasipainomaastaveto", "romanialainen-maastaveto", "kahvakuulaheilautus", "pakaranosto"],
+  hingeLight: ["romanialainen-maastaveto", "kasipainomaastaveto", "kahvakuulaheilautus", "pakaranosto"],
+  lunge: ["askelkyykky", "bulgarialainen-askelkyykky", "kyykky"],
   glute: ["pakaranosto"],
   calf: ["pohjenousu"],
-  hpush: ["penkkipunnerrus", "kasipainopenkki", "punnerrus"],
-  hpushAlt: ["kasipainopenkki", "dipit", "punnerrus"],
-  vpush: ["pystypunnerrus", "vipunosto-eteen", "punnerrus"],
-  vpull: ["leuanveto", "kulmasoutu", "superman"],
-  hpull: ["kulmasoutu", "takaolkapaa-vipunosto", "superman"],
-  rear: ["takaolkapaa-vipunosto", "superman"],
+  hpush: ["penkkipunnerrus", "kasipainopenkki", "lattiapunnerrus", "punnerrus"],
+  hpushAlt: ["kasipainopenkki", "dipit", "punnerrus", "rintapunnerrus-nauhalla", "lattiapunnerrus"],
+  vpush: ["pystypunnerrus", "kasipainopystypunnerrus", "vipunosto-eteen", "punnerrus"],
+  vpull: ["leuanveto", "kulmasoutu", "yhden-kaden-soutu", "nauhasoutu", "superman"],
+  hpull: ["kulmasoutu", "yhden-kaden-soutu", "nauhasoutu", "takaolkapaa-vipunosto", "superman"],
+  rear: ["takaolkapaa-vipunosto", "face-pull", "superman"],
   back: ["superman"],
   lateral: ["vipunosto-sivulle", "vipunosto-eteen"],
-  biceps: ["hauiskaanto", "vasarakaanto"],
-  bicepsAlt: ["vasarakaanto", "hauiskaanto"],
-  triceps: ["ojentajapunnerrus-paan-yli", "dipit", "punnerrus"],
-  core: ["lankku", "jalkojen-nosto", "vatsarutistus", "venalainen-kierto"],
-  coreAlt: ["jalkojen-nosto", "venalainen-kierto", "vatsarutistus", "lankku"],
+  biceps: ["hauiskaanto", "vasarakaanto", "nauhahauiskaanto"],
+  bicepsAlt: ["vasarakaanto", "hauiskaanto", "nauhahauiskaanto"],
+  triceps: ["ojentajapunnerrus-paan-yli", "dipit", "nauhaojentaja", "punnerrus"],
+  core: ["lankku", "jalkojen-nosto", "vatsarutistus", "venalainen-kierto", "pallof-punnerrus"],
+  coreAlt: ["jalkojen-nosto", "pallof-punnerrus", "venalainen-kierto", "vatsarutistus", "lankku"],
   conditioning: ["burpee", "vuorikiipeilija", "kahvakuulaheilautus", "haarahyppy"],
 } satisfies Record<string, string[]>;
 
@@ -186,10 +189,10 @@ export function estimateStartWeight(
   return roundWeight(slug, kg, s.inventory);
 }
 
-function pick(slot: Slot, available: string[], used: Set<string>, variation: number): string | null {
+function pick(slot: Slot, available: string[], used: Set<string>, variation: number, avoid: string[] = []): string | null {
   const options = slot.c.filter((slug) => {
     const e = EXERCISES.find((x) => x.slug === slug);
-    return e && canDo(e, available) && !used.has(slug);
+    return e && canDo(e, available) && !used.has(slug) && !avoid.includes(slug);
   });
   if (options.length === 0) return null;
   // Uusi jakso vaihtaa apuliikkeitä, perusliikkeet pysyvät.
@@ -208,7 +211,7 @@ export function generateProgram(s: ProgramSettings): GeneratedProgram {
     const exercises: GeneratedExercise[] = [];
     for (const slot of DAYS[dayName]) {
       if (exercises.length >= count) break;
-      const slug = pick(slot, s.equipment, used, variation);
+      const slug = pick(slot, s.equipment, used, variation, s.avoid);
       if (!slug) continue;
       used.add(slug);
       const isMain = !!slot.main;
@@ -225,13 +228,13 @@ export function generateProgram(s: ProgramSettings): GeneratedProgram {
     // Vähäisillä välineillä päivä voi jäädä vajaaksi: täydennetään keskivartalo- ja kehonpainoliikkeillä.
     for (const slug of FILL) {
       if (exercises.length >= Math.min(count, 5)) break;
-      if (used.has(slug)) continue;
+      if (used.has(slug) || s.avoid?.includes(slug)) continue;
       used.add(slug);
       const [repsMin, repsMax] = repRange(slug, s.level, s.goal, false);
       exercises.push({ slug, sets: SETS[s.level].acc, repsMin, repsMax, restSec: REST[s.goal].acc, weightKg: null });
     }
     if (s.goal === "yleiskunto") {
-      const slug = pick({ c: P.conditioning }, s.equipment, used, variation);
+      const slug = pick({ c: P.conditioning }, s.equipment, used, variation, s.avoid);
       if (slug) {
         if (exercises.length >= count) exercises.pop();
         exercises.push({ slug, sets: 3, repsMin: 10, repsMax: 15, restSec: 45, weightKg: estimateStartWeight(slug, s) });
@@ -239,6 +242,10 @@ export function generateProgram(s: ProgramSettings): GeneratedProgram {
     }
     return { name: DAY_LABEL[dayName] ?? dayName, exercises };
   });
+
+  // Sarjamäärät suositusten mukaisiksi lihasryhmittäin (#48)
+  const mains = generated.map((_, di) => new Set(DAYS[days[di]].filter((sl) => sl.main).flatMap((sl) => sl.c)));
+  balanceSets({ weekdays, days: generated }, s.level, (di, slug) => mains[di].has(slug));
 
   const levelLabel = LEVEL_INFO[s.level].label;
   return {
@@ -249,12 +256,12 @@ export function generateProgram(s: ProgramSettings): GeneratedProgram {
 }
 
 /** Vaihtoehdot liikkeelle: saman liikemallin liikkeet, jotka välineillä onnistuvat. */
-export function alternativesFor(slug: string, equipment: string[]): string[] {
+export function alternativesFor(slug: string, equipment: string[], avoid: string[] = []): string[] {
   const out = new Set<string>();
   for (const group of PATTERNS) if (group.includes(slug)) group.forEach((g) => out.add(g));
   out.delete(slug);
   return [...out].filter((g) => {
     const e = EXERCISES.find((x) => x.slug === g);
-    return e && canDo(e, equipment);
+    return e && canDo(e, equipment) && !avoid.includes(g);
   });
 }

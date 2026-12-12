@@ -162,6 +162,7 @@ export function ProfileFields({
 
       <fieldset>
         <legend>Tavoite</legend>
+        <p className="hint-text">Sama tavoite ohjaa myös treeniä: pudotuksessa apuliikkeitä on vähemmän ja painot pidetään, massakaudella apuliikkeitä on enemmän.</p>
         <div className="cards">
           {DIET_GOALS.map((g) => (
             <button key={g} className={p.goal === g ? "card-option active" : "card-option"} onClick={() => set("goal", g)}>

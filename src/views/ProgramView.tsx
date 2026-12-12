@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { getActiveProgram, getInventory, getProfile, getProgram, listPrograms, listWorkouts, createProgram } from "../training/repo";
+import { getActiveProgram, getInventory, getProfile, getProgram, listPrograms, listWorkouts, createProgram, setSetting } from "../training/repo";
 import type { Program, ProgramDay, ProgramSummary, WorkoutSummary } from "../training/repo";
-import { buildDraft, loadDraft, type WorkoutDraft } from "../training/session";
+import { NEW_BLOCK_KEY, buildDraft, getBodyGoal, loadDraft, type WorkoutDraft } from "../training/session";
+import { BODY_GOAL_LABEL } from "../training/adjust";
 import { generateProgram } from "../training/generator";
+import { listAvoided, type Readiness } from "../training/prefs";
 import { isTauri } from "../db";
 import Wizard from "./training/Wizard";
 import TodayView from "./training/TodayView";
@@ -37,10 +39,12 @@ export default function ProgramView() {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
+  const [bodyGoal, setBodyGoal] = useState<"pudotus" | "yllapito" | "massa" | null>(null);
 
   const reload = useCallback(async () => {
     try {
-      const [active, list, ws] = await Promise.all([getActiveProgram(), listPrograms(), listWorkouts()]);
+      const [active, list, ws, goal] = await Promise.all([getActiveProgram(), listPrograms(), listWorkouts(), getBodyGoal()]);
+      setBodyGoal(goal);
       setProgram(active);
       setPrograms(list);
       setWorkouts(ws);
@@ -65,8 +69,8 @@ export default function ProgramView() {
     getProgram(id).then((p) => (p ? setViewed(p) : setViewedId(null)));
   }, [viewedId, program, version]);
 
-  async function start(day: ProgramDay) {
-    const d = await buildDraft(program?.id ?? null, day);
+  async function start(day: ProgramDay, budgetMin: number | null = null, readiness: Readiness | null = null) {
+    const d = await buildDraft(program, day, budgetMin, readiness);
     setDraft(d);
     localStorage.setItem("treeni.activeWorkout", JSON.stringify(d));
     setInSession(true);
@@ -74,19 +78,22 @@ export default function ProgramView() {
 
   async function newBlock(levelUp: boolean) {
     if (!program?.level || !program.goal) return setWizard(true);
-    const [profile, inventory] = await Promise.all([getProfile(), getInventory()]);
+    const [profile, inventory, avoided, bodyGoal] = await Promise.all([getProfile(), getInventory(), listAvoided(), getBodyGoal()]);
     // Uusi jakso ottaa käyttöön nykyiset välineet ja painot (#37).
     const settings = {
       level: levelUp ? ("keskitaso" as const) : program.level,
-      goal: program.goal,
+      // Massakausi (#54) ohjaa ohjelman lihasmassatavoitteeseen; muut kehon tavoitteet pitävät ohjelman tavoitteen.
+      goal: bodyGoal === "massa" ? ("lihasmassa" as const) : program.goal,
       weekdays: program.weekdays,
       equipment: inventory.items,
       inventory,
+      avoid: avoided.map((a) => a.slug),
       bodyweightKg: profile.weightKg,
       sex: profile.sex,
       variation: program.variation + 1,
     };
     await createProgram(settings, generateProgram(settings));
+    await setSetting(NEW_BLOCK_KEY, "");
     await reload();
   }
 
@@ -137,7 +144,10 @@ export default function ProgramView() {
             {t.label}
           </button>
         ))}
-        <span className="subtabs-info muted">{program.name}</span>
+        <span className="subtabs-info muted">
+          {program.name}
+          {bodyGoal && ` · Tavoite: ${BODY_GOAL_LABEL[bodyGoal]}`}
+        </span>
       </nav>
       {!isTauri() && <p className="dev-note">Selaintila: data tallentuu vain tämän selaimen muistiin.</p>}
 
@@ -156,7 +166,7 @@ export default function ProgramView() {
         />
       )}
       {tab === "history" && <HistoryView workouts={workouts} onChanged={reload} />}
-      {tab === "progress" && <ProgressView version={version} />}
+      {tab === "progress" && <ProgressView version={version} level={program.level} />}
       {tab === "stretching" && <StretchingView program={program} workouts={workouts} />}
     </div>
   );

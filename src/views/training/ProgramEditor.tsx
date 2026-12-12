@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { EXERCISES, MUSCLE_GROUPS } from "../../data/exercises";
+import { customExercises } from "../../data/customExercises";
 import { alternativesFor, GOAL_INFO, LEVEL_INFO } from "../../training/generator";
+import { AVOID_KINDS, AVOID_LABEL, setAvoided } from "../../training/prefs";
 import { canDo, EQUIPMENT_LABELS, isWeighted, metaFor, type Equipment } from "../../training/meta";
 import { WEEKDAY_SHORT, formatShort } from "../../training/dates";
 import {
@@ -23,6 +25,8 @@ import {
 } from "../../training/repo";
 import { repRange } from "../../training/generator";
 import { ConfirmButton, ExerciseLink, NumInput, exerciseName } from "./shared";
+import { BALANCE_LABEL, REGIONS, balanceOf, balanceWarnings, plannedWeeklySets, targetRange } from "../../training/muscles";
+import { fmtNum } from "../../training/format";
 
 /** Ohjelman tarkastelu ja säätö. Kaikki on valmiiksi täytetty, säätäminen on vapaaehtoista. */
 export default function ProgramEditor({
@@ -110,6 +114,8 @@ export default function ProgramEditor({
         </div>
       </section>
 
+      <MuscleBalance program={program} />
+
       {program.days.map((day, di) => (
         <DayCard
           key={day.id}
@@ -134,6 +140,37 @@ export default function ProgramEditor({
         </button>
       </form>
     </div>
+  );
+}
+
+/** Ohjelman suunnitellut viikkosarjat lihasryhmittäin ja varoitus epätasapainosta (#48). */
+function MuscleBalance({ program }: { program: Program }) {
+  const planned = plannedWeeklySets(program);
+  const range = targetRange(program.level);
+  const warnings = balanceWarnings(program, program.level);
+  return (
+    <section className="muscle-balance">
+      <div className="row">
+        <strong>Sarjat viikossa:</strong>
+        {REGIONS.map((r) => {
+          const n = planned.get(r) ?? 0;
+          const b = balanceOf(Math.round(n), range);
+          return (
+            <span key={r} className={`balance-chip balance-${b}`} title={BALANCE_LABEL[b]}>
+              {r} {fmtNum(Math.round(n))}
+            </span>
+          );
+        })}
+      </div>
+      {warnings.map((w) => (
+        <p key={w.region} className="warn-text">
+          ⚠ {w.region}: noin {fmtNum(Math.round(w.sets))} sarjaa viikossa,{" "}
+          {w.kind === "vahan"
+            ? `suositus vähintään ${range[0]}. Lisää sarjoja tai liike, joka kohdistuu tähän lihasryhmään.`
+            : `suositus enintään ${range[1]}. Harkitse apuliikkeen sarjojen vähentämistä.`}
+        </p>
+      ))}
+    </section>
   );
 }
 
@@ -202,7 +239,7 @@ function DayCard({
         <option value="">+ Lisää liike…</option>
         {MUSCLE_GROUPS.map((g) => (
           <optgroup key={g} label={g}>
-            {EXERCISES.filter((x) => x.muscleGroup === g).map((x) => (
+            {[...EXERCISES, ...customExercises()].filter((x) => x.muscleGroup === g).map((x) => (
               <option key={x.slug} value={x.slug}>
                 {x.name}
                 {!canDo(x, program.equipment) ? " (ei välineitä)" : ""}
@@ -231,6 +268,8 @@ function ExerciseRow({
   run: (p: Promise<unknown>) => Promise<unknown>;
 }) {
   const save = (patch: Partial<ProgramExercise>) => run(updateProgramExercise({ ...e, ...patch }));
+  // Pysyvän vaihdon jälkeen kysytään, jätetäänkö vanha liike pois uusista ohjelmista (#46).
+  const [replaced, setReplaced] = useState<string | null>(null);
   const alternatives = alternativesFor(e.slug, program.equipment);
   const weighted = isWeighted(e.slug);
   return (
@@ -238,7 +277,16 @@ function ExerciseRow({
       <td>
         <ExerciseLink slug={e.slug} />
         {alternatives.length > 0 && (
-          <select className="swap" value="" onChange={(ev) => ev.target.value && save({ slug: ev.target.value })} aria-label="Vaihda liike">
+          <select
+            className="swap"
+            value=""
+            onChange={(ev) => {
+              if (!ev.target.value) return;
+              setReplaced(e.slug);
+              save({ slug: ev.target.value });
+            }}
+            aria-label="Vaihda liike"
+          >
             <option value="">⇄ Vaihda…</option>
             {alternatives.map((a) => (
               <option key={a} value={a}>
@@ -246,6 +294,19 @@ function ExerciseRow({
               </option>
             ))}
           </select>
+        )}
+        {replaced && (
+          <div className="avoid-ask">
+            <span className="muted">Jätetäänkö {exerciseName(replaced)} pois uusista ohjelmista?</span>
+            {AVOID_KINDS.map((k) => (
+              <button key={k} className="chip" onClick={() => setAvoided(replaced, k).then(() => setReplaced(null))}>
+                {AVOID_LABEL[k]}
+              </button>
+            ))}
+            <button className="chip" onClick={() => setReplaced(null)}>
+              Ei
+            </button>
+          </div>
         )}
       </td>
       <td>

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import InventoryEditor from "../components/InventoryEditor";
 import BackupSettings from "./settings/BackupSettings";
+import PreferenceSettings from "./settings/PreferenceSettings";
+import ReminderSettings from "./settings/ReminderSettings";
 import { getInventory, saveInventory } from "../training/repo";
 import type { Inventory } from "../training/inventory";
 
@@ -37,12 +39,14 @@ function InventorySettings() {
   );
 }
 
-/** Asetukset-välilehti: välineet ja varmuuskopiot. */
+/** Asetukset-välilehti: välineet, mieltymykset, muistutukset ja varmuuskopiot. */
 export default function SettingsView() {
   return (
     <div className="settings">
       <h2>Asetukset</h2>
       <InventorySettings />
+      <PreferenceSettings />
+      <ReminderSettings />
       <BackupSettings />
     </div>
   );

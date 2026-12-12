@@ -7,6 +7,7 @@ import { syncExercises } from "./exerciseStore";
 import { dailyBackup } from "./backup";
 import BreakReminder from "./views/stretching/BreakReminder";
 import UpdateBanner from "./components/UpdateBanner";
+import { startReminders } from "./reminders";
 import "./App.css";
 
 const TABS = [
@@ -26,6 +27,8 @@ export default function App() {
     syncExercises().catch((e) => console.error("Liikkeiden synkronointi epäonnistui", e));
     // Päivittäinen varmuuskopio (#27): ei hidasta käynnistystä, virhe vain lokiin.
     dailyBackup().catch((e) => console.error("Automaattinen varmuuskopio epäonnistui", e));
+    // Treenimuistutukset (#51) toimivat myös, kun ikkuna on piilossa ilmaisinalueella.
+    return startReminders();
   }, []);
 
   return (

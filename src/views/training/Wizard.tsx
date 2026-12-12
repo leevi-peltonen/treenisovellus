@@ -13,6 +13,7 @@ import { WEEKDAY_SHORT } from "../../training/dates";
 import { createProgram, getInventory, getProfile, saveInventory, saveProfile, type ProgramSummary } from "../../training/repo";
 import { HOME_INVENTORY, type Inventory } from "../../training/inventory";
 import InventoryEditor from "../../components/InventoryEditor";
+import { listAvoided } from "../../training/prefs";
 import { fmtKg, fmtRange } from "../../training/format";
 import { exerciseName } from "./shared";
 import { SEXES, SEX_LABELS, type Sex } from "../../diet/calc";
@@ -34,6 +35,7 @@ export default function Wizard({
   const [goal, setGoal] = useState<Goal>(previous?.goal ?? "lihasmassa");
   const [weekdays, setWeekdays] = useState<number[]>(previous?.weekdays.length ? previous.weekdays : DEFAULT_WEEKDAYS[3]);
   const [inventory, setInventory] = useState<Inventory>(HOME_INVENTORY);
+  const [avoid, setAvoid] = useState<string[]>([]);
   const [bodyweight, setBodyweight] = useState("");
   const [sex, setSex] = useState<Sex | null>(null);
   const [busy, setBusy] = useState(false);
@@ -42,6 +44,9 @@ export default function Wizard({
   useEffect(() => {
     getInventory()
       .then(setInventory)
+      .catch(() => {});
+    listAvoided()
+      .then((list) => setAvoid(list.map((a) => a.slug)))
       .catch(() => {});
     getProfile()
       .then((p) => {
@@ -53,8 +58,8 @@ export default function Wizard({
 
   const bw = Number(bodyweight.replace(",", ".")) || null;
   const settings = useMemo(
-    () => ({ level, goal, weekdays, equipment: inventory.items, inventory, bodyweightKg: bw, sex }),
-    [level, goal, weekdays, inventory, bw, sex],
+    () => ({ level, goal, weekdays, equipment: inventory.items, inventory, avoid, bodyweightKg: bw, sex }),
+    [level, goal, weekdays, inventory, avoid, bw, sex],
   );
   const preview = useMemo(() => generateProgram(settings), [settings]);
 

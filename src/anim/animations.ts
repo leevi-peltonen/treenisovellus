@@ -429,6 +429,136 @@ const kahvakuula: ExerciseAnimation = {
   highlight: ["glutes", "back", "thighs"],
 };
 
+// --- Kotitreeni: kuminauha ja käsipainot (#44) -----------------------------------
+
+const BAND_CAM = { pos: [2.7, 1.6, 2.2] as [number, number, number], target: [0, 1.1, 0.3] as [number, number, number] };
+const SOFT_KNEE: Pose = { pos: [0, 0.97, -0.02], rot: [4, 0, 0] };
+
+const nauhasoutu: ExerciseAnimation = {
+  duration: 2.6,
+  feet: FEET,
+  base: SOFT_KNEE,
+  keys: rep({ hands: [0.2, 1.1, 0.5] }, { hands: [0.24, 1.07, 0.06] }, 0.1),
+  props: ["band"],
+  band: { anchor: [0, 1.1, 1.3] },
+  highlight: ["back", "upperArms"],
+  camera: BAND_CAM,
+};
+
+const facePull: ExerciseAnimation = {
+  duration: 2.6,
+  feet: FEET,
+  base: SOFT_KNEE,
+  keys: rep({ hands: [0.12, 1.55, 0.48] }, { hands: [0.3, 1.62, 0.06] }, 0.12),
+  props: ["band"],
+  band: { anchor: [0, 1.7, 1.3] },
+  highlight: ["shoulders", "back"],
+  camera: BAND_CAM,
+};
+
+const rintapunnerrusNauha: ExerciseAnimation = {
+  duration: 2.4,
+  feet: { x: 0.12, z: 0.18, zR: -0.18 },
+  base: { pos: [0, 0.96, 0], rot: [8, 0, 0] },
+  keys: rep({ hands: [0.26, 1.3, 0.08] }, { hands: [0.12, 1.3, 0.52] }),
+  props: ["band"],
+  band: { anchor: [0, 1.25, -1.0] },
+  highlight: ["chestFront", "upperArms", "shoulders"],
+  camera: { pos: [2.6, 1.6, 1.4], target: [0, 1.1, 0] },
+};
+
+const pallof: ExerciseAnimation = {
+  duration: 3,
+  feet: { x: 0.17, z: 0 },
+  base: { pos: [0, 0.95, -0.02] },
+  keys: rep({ hands: [0.04, 1.18, 0.16] }, { hands: [0.03, 1.18, 0.52] }, 0.3),
+  props: ["band"],
+  band: { anchor: [-1.1, 1.18, 0.25] },
+  highlight: ["abs"],
+  camera: { pos: [0.8, 1.6, 3.2], target: [0, 1.0, 0] },
+};
+
+const nauhahauis: ExerciseAnimation = {
+  ...hauiskaanto,
+  props: ["band"],
+  band: { anchor: "feet" },
+};
+
+const nauhaojentaja: ExerciseAnimation = {
+  duration: 2.4,
+  feet: FEET,
+  base: { pos: [0, 0.97, -0.03], rot: [10, 0, 0] },
+  keys: rep({ hands: [0.14, 1.32, 0.24] }, { hands: [0.16, 0.86, 0.16] }),
+  props: ["band"],
+  band: { anchor: [0, 2.15, 0.55] },
+  highlight: ["upperArms"],
+  camera: { pos: [2.6, 1.5, 1.6], target: [0, 1.1, 0] },
+};
+
+const gobletKyykky: ExerciseAnimation = {
+  duration: 3,
+  feet: { x: 0.18, z: 0, toeOut: 20 },
+  keys: rep(
+    { ...STAND, hands: [0.05, 1.28, 0.2] },
+    { ...squatBottom, rot: [30, 0, 0], hands: [0.05, 0.86, 0.32] },
+  ),
+  props: ["dumbbells"],
+  highlight: ["thighs", "glutes"],
+};
+
+const bulgarialainen: ExerciseAnimation = {
+  duration: 3.2,
+  feet: { x: 0.12, z: 0.45, zR: -0.5, yR: 0.36, pitchR: 70 },
+  base: ARMS_DOWN,
+  keys: rep({ pos: [0, 0.98, 0.02], rot: [6, 0, 0] }, { pos: [0, 0.6, -0.02], rot: [12, 0, 0] }),
+  props: ["dumbbells", "bench"],
+  bench: [-0.12, 0.44, -0.75],
+  highlight: ["thighs", "glutes"],
+  camera: { pos: [3.4, 1.5, 0.9], target: [0, 0.65, -0.2] },
+};
+
+const yhdenKadenSoutu: ExerciseAnimation = {
+  duration: 2.6,
+  feet: { x: 0.2, z: 0.15, zR: -0.25 },
+  base: { pos: [0, 0.9, -0.1], rot: [60, 0, 0], neck: [-35, 0, 0], handR: [-0.26, 0.62, 0.45] },
+  keys: rep({ handL: [0.24, 0.45, 0.2] }, { handL: [0.26, 0.8, 0.05] }, 0.1),
+  props: ["dumbbells"],
+  highlight: ["back", "upperArms"],
+  camera: { pos: [2.4, 1.4, 2.0], target: [0, 0.7, 0.1] },
+};
+
+const kasipainomaastaveto: ExerciseAnimation = {
+  duration: 3.2,
+  feet: FEET,
+  keys: rep(
+    { ...STAND, hands: [0.2, 0.78, 0.06] },
+    { pos: [0, 0.76, -0.24], rot: [58, 0, 0], spine: [5, 0, 0], neck: [-38, 0, 0], hands: [0.2, 0.3, 0.12] },
+    0.08,
+  ),
+  props: ["dumbbells"],
+  highlight: ["glutes", "thighs", "back"],
+};
+
+const lattiapunnerrus: ExerciseAnimation = {
+  duration: 2.8,
+  feet: { x: 0.14, z: 0.42 },
+  base: { pos: [0, 0.11, 0], rot: [-90, 0, 0], neck: [5, 0, 0] },
+  keys: rep({ hands: [0.2, 0.78, -0.5] }, { hands: [0.34, 0.22, -0.46] }),
+  props: ["mat", "dumbbells"],
+  highlight: ["chestFront", "upperArms", "shoulders"],
+  camera: FLOOR_CAM,
+};
+
+const kasipainopysty: ExerciseAnimation = {
+  duration: 2.6,
+  feet: FEET,
+  base: STAND,
+  keys: rep({ hands: [0.3, 1.5, 0.06] }, { hands: [0.22, 2.15, 0.0] }),
+  props: ["dumbbells"],
+  highlight: ["shoulders", "upperArms"],
+  camera: { pos: [2.6, 1.9, 2.9], target: [0, 1.2, 0] },
+};
+
 export const ANIMATIONS: Record<string, ExerciseAnimation> = {
   kyykky,
   takakyykky,
@@ -460,4 +590,16 @@ export const ANIMATIONS: Record<string, ExerciseAnimation> = {
   haarahyppy,
   burpee,
   kahvakuula,
+  nauhasoutu,
+  "face-pull": facePull,
+  "rintapunnerrus-nauhalla": rintapunnerrusNauha,
+  "pallof-punnerrus": pallof,
+  nauhahauiskaanto: nauhahauis,
+  nauhaojentaja,
+  "goblet-kyykky": gobletKyykky,
+  "bulgarialainen-askelkyykky": bulgarialainen,
+  "yhden-kaden-soutu": yhdenKadenSoutu,
+  kasipainomaastaveto,
+  lattiapunnerrus,
+  kasipainopystypunnerrus: kasipainopysty,
 };

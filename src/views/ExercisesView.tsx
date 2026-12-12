@@ -1,12 +1,15 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import ExerciseViewer from "../components/ExerciseViewer";
 import { ANIMATIONS } from "../anim/animations";
 import { EXERCISES, MUSCLE_GROUPS } from "../data/exercises";
 import { groupByMuscle } from "../data/exerciseGroups";
 import { EMPTY_FILTER, equipmentOptions, filterExercises, isFilterActive, type ExerciseFilter } from "../data/exerciseFilter";
 import StretchBrowser from "./stretching/StretchBrowser";
-
-const EQUIPMENT_OPTIONS = equipmentOptions(EXERCISES);
+import { customExercises, type CustomExercise } from "../data/customExercises";
+import { deleteCustomExercise, syncExercises } from "../exerciseStore";
+import CustomExerciseForm from "./exercises/CustomExerciseForm";
+import { ConfirmButton, useAsync } from "./training/shared";
+import { AVOID_KINDS, AVOID_LABEL, listAvoided, setAvoided } from "../training/prefs";
 
 // Liikepankissa osa välineistä on pienellä ("penkki"), koska ne ovat listan jatkoja.
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -32,17 +35,58 @@ export default function ExercisesView() {
 function ExerciseBrowser({ switcher }: { switcher: ReactNode }) {
   const [filter, setFilter] = useState<ExerciseFilter>(EMPTY_FILTER);
   const [selected, setSelected] = useState(EXERCISES[0].slug);
+  const [custom, setCustom] = useState<CustomExercise[]>(() => [...customExercises()]);
+  const [mode, setMode] = useState<"view" | "new" | "edit">("view");
+  const [error, setError] = useState<string | null>(null);
+  const [prefVersion, setPrefVersion] = useState(0);
+  const avoided = useAsync(useCallback(() => listAvoided(), []), prefVersion);
 
-  const filtered = useMemo(() => filterExercises(EXERCISES, filter), [filter]);
+  // Omat liikkeet (#11) ladataan tietokannasta liikepankin synkronoinnin yhteydessä.
+  useEffect(() => {
+    syncExercises()
+      .then(() => setCustom([...customExercises()]))
+      .catch((e) => console.error("Omien liikkeiden lataus epäonnistui", e));
+  }, []);
+
+  const all = useMemo(() => [...EXERCISES, ...custom], [custom]);
+  const equipmentChoices = useMemo(() => equipmentOptions(all), [all]);
+  const filtered = useMemo(() => filterExercises(all, filter), [all, filter]);
   const groups = useMemo(() => groupByMuscle(filtered), [filtered]);
   const update = (change: Partial<ExerciseFilter>) => setFilter((f) => ({ ...f, ...change }));
 
-  const exercise = EXERCISES.find((e) => e.slug === selected) ?? EXERCISES[0];
+  const exercise = all.find((e) => e.slug === selected) ?? EXERCISES[0];
+  const own = custom.find((e) => e.slug === exercise.slug);
+
+  const refreshCustom = (slug?: string) => {
+    setCustom([...customExercises()]);
+    if (slug) setSelected(slug);
+    setMode("view");
+  };
+
+  async function remove(ex: CustomExercise) {
+    setError(null);
+    try {
+      await deleteCustomExercise(ex.id);
+      setSelected(EXERCISES[0].slug);
+      refreshCustom();
+    } catch (e) {
+      setError(String((e as Error)?.message ?? e));
+    }
+  }
 
   return (
     <div className="exercises">
       <aside className="exercise-list">
         {switcher}
+        <button
+          className="btn primary add-own"
+          onClick={() => {
+            setError(null);
+            setMode("new");
+          }}
+        >
+          + Oma liike
+        </button>
         <input
           type="search"
           placeholder="Hae liikettä, lihasta tai välinettä…"
@@ -63,7 +107,7 @@ function ExerciseBrowser({ switcher }: { switcher: ReactNode }) {
           <button className={filter.equipment === null ? "chip active" : "chip"} onClick={() => update({ equipment: null })}>
             Kaikki välineet
           </button>
-          {EQUIPMENT_OPTIONS.map((eq) => (
+          {equipmentChoices.map((eq) => (
             <button key={eq} className={filter.equipment === eq ? "chip active" : "chip"} onClick={() => update({ equipment: eq })}>
               {capitalize(eq)}
             </button>
@@ -81,8 +125,18 @@ function ExerciseBrowser({ switcher }: { switcher: ReactNode }) {
             </li>,
             ...g.exercises.map((e) => (
               <li key={e.slug}>
-                <button className={e.slug === exercise.slug ? "item active" : "item"} onClick={() => setSelected(e.slug)}>
-                  <span className="item-name">{e.name}</span>
+                <button
+                  className={e.slug === exercise.slug && mode !== "new" ? "item active" : "item"}
+                  onClick={() => {
+                    setSelected(e.slug);
+                    setMode("view");
+                    setError(null);
+                  }}
+                >
+                  <span className="item-name">
+                    {e.name}
+                    {e.slug.startsWith("oma-") && <span className="tag own">oma</span>}
+                  </span>
                   <span className="item-meta">{e.equipment}</span>
                 </button>
               </li>
@@ -92,14 +146,54 @@ function ExerciseBrowser({ switcher }: { switcher: ReactNode }) {
         </ul>
       </aside>
 
+      {mode === "new" && <CustomExerciseForm onSaved={refreshCustom} onCancel={() => setMode("view")} />}
+      {mode === "edit" && own && <CustomExerciseForm key={own.id} existing={own} onSaved={refreshCustom} onCancel={() => setMode("view")} />}
+      {mode === "view" && (
       <section className="exercise-detail">
         <header>
           <h2>{exercise.name}</h2>
           <p className="muted">
-            {exercise.muscles} · {exercise.equipment}
+            {exercise.muscles || exercise.muscleGroup} · {exercise.equipment}
           </p>
+          <div className="row avoid-row">
+            <span className="muted">Uusissa ohjelmissa:</span>
+            {AVOID_KINDS.map((k) => {
+              const on = avoided.data?.find((a) => a.slug === exercise.slug)?.kind === k;
+              return (
+                <button
+                  key={k}
+                  className={on ? "chip active" : "chip"}
+                  onClick={() =>
+                    setAvoided(exercise.slug, on ? null : k)
+                      .then(() => setPrefVersion((v) => v + 1))
+                      .catch((e) => setError(String(e?.message ?? e)))
+                  }
+                >
+                  {AVOID_LABEL[k]}
+                </button>
+              );
+            })}
+          </div>
+          {own && (
+            <div className="row">
+              <button className="btn" onClick={() => setMode("edit")}>
+                Muokkaa
+              </button>
+              <ConfirmButton question="Poistetaanko oma liike?" onConfirm={() => remove(own)}>
+                Poista
+              </ConfirmButton>
+            </div>
+          )}
+          {error && <p className="error">{error}</p>}
         </header>
-        <ExerciseViewer animation={ANIMATIONS[exercise.animation]} />
+        {own ? (
+          <div className="viewer-placeholder">
+            <p>Omalle liikkeelle ei ole 3D-animaatiota.</p>
+            <p className="muted">Suoritusohje on alla.</p>
+          </div>
+        ) : (
+          <ExerciseViewer animation={ANIMATIONS[exercise.animation]} />
+        )}
         <div className="instructions">
           <div>
             <h3>Suoritus</h3>
@@ -116,12 +210,15 @@ function ExerciseBrowser({ switcher }: { switcher: ReactNode }) {
                 <li key={s}>{s}</li>
               ))}
             </ul>
-            <p className="legend">
-              <span className="swatch" /> Korostettu = pääasiassa työskentelevät lihakset
-            </p>
+            {!own && (
+              <p className="legend">
+                <span className="swatch" /> Korostettu = pääasiassa työskentelevät lihakset
+              </p>
+            )}
           </div>
         </div>
       </section>
+      )}
     </div>
   );
 }

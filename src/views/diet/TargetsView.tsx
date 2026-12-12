@@ -1,6 +1,9 @@
 import { useMemo, useState } from "react";
 import { RHYTHMS, SLOT_LABELS, TEMPLATES, calcTargets, isComplete, mealsPerDayOf, type CompleteProfile, type DietProfile } from "../../diet/calc";
 import { saveDietProfile } from "../../diet/repo";
+import { CYCLE_KEY } from "../../diet/adapt";
+import { setSetting } from "../../training/repo";
+import { NEW_BLOCK_KEY } from "../../training/session";
 import { fmtNum } from "../../training/format";
 import { NumInput } from "../training/shared";
 import { ProfileFields, TargetsBreakdown, fmtKcal } from "./shared";
@@ -9,10 +12,15 @@ import { ProfileFields, TargetsBreakdown, fmtKcal } from "./shared";
 export default function TargetsView({
   profile,
   activityHint,
+  cycling,
+  hasProgram,
   onSaved,
 }: {
   profile: CompleteProfile;
   activityHint: string | null;
+  /** Treeni- ja lepopäivän tavoitteet päällä (#53). */
+  cycling: boolean;
+  hasProgram: boolean;
   onSaved: () => void;
 }) {
   const [p, setP] = useState<DietProfile>(profile);
@@ -24,6 +32,8 @@ export default function TargetsView({
 
   async function save() {
     await saveDietProfile(p);
+    // Sama tavoite ohjaa treeniä (#54): vaihto ehdottaa Treeni-välilehdellä uutta jaksoa.
+    if (p.goal && p.goal !== profile.goal) await setSetting(NEW_BLOCK_KEY, p.goal);
     setSaved(true);
     onSaved();
   }
@@ -56,6 +66,18 @@ export default function TargetsView({
             )}
           </div>
           <p className="hint-text">Hiilihydraatit täyttävät loput energiasta. Pohjan oletus: proteiini {fmtNum(template.proteinPerKg)} g/kg, rasva {template.fatPct} %.</p>
+        </fieldset>
+        <fieldset>
+          <legend>Treeni- ja lepopäivät</legend>
+          <label className="check-row">
+            <input type="checkbox" checked={cycling} onChange={(e) => setSetting(CYCLE_KEY, e.target.checked ? "1" : "0").then(onSaved)} />
+            Treenipäivinä enemmän ja lepopäivinä vähemmän hiilihydraatteja
+          </label>
+          <p className="hint-text">
+            {hasProgram
+              ? "Treenipäivät tulevat treenikalenterista. Treenipäivänä noin 10 % enemmän energiaa, lepopäivinä vastaavasti vähemmän, joten viikon kokonaismäärä pysyy samana. Proteiini ja rasva eivät muutu."
+              : "Tarvitsee aktiivisen treeniohjelman, josta treenipäivät luetaan."}
+          </p>
         </fieldset>
         <div className="row">
           <button className="btn primary" onClick={save} disabled={!dirty || !targets}>

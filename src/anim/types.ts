@@ -77,10 +77,21 @@ export interface ExerciseAnimation {
    * Jalkaterät naulattuina lattiaan näihin kohtiin [x, z] (vasen jalka, oikea peilataan).
    * Jalat ratkaistaan käänteiskinematiikalla lantion paikan perusteella.
    */
-  feet?: { x: number; z: number; toeOut?: number; zR?: number };
+  feet?: {
+    x: number;
+    z: number;
+    toeOut?: number;
+    zR?: number;
+    /** Oikean (takimmaisen) jalan korkeus, esim. jalka penkillä (m). */
+    yR?: number;
+    /** Oikean jalkaterän kallistus asteina (varpaat alas penkillä). */
+    pitchR?: number;
+  };
   /** Siirrä koko kehoa niin, että nilkat pysyvät ensimmäisen kehyksen kohdalla. */
   pinFeet?: boolean;
   props?: PropKind[];
+  /** Kuminauha (#44): kiinnityspisteestä [x, y, z] (esim. ovenkarmi) tai jalkojen alta molempiin käsiin. */
+  band?: { anchor: Vec3 | "feet" };
   /** Penkin keskikohta [x, y, z], y = penkin yläpinta. */
   bench?: Vec3;
   highlight: Segment[];

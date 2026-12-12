@@ -502,3 +502,96 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
 .banner.warn { border-color: var(--danger); margin-top: 0.8rem; flex-wrap: wrap; }
 .backups { width: 100%; border-collapse: collapse; margin-top: 0.8rem; font-size: 0.9rem; }
 .backups th, .backups td { text-align: left; padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--line); }
+
+/* --- Älykkäämpi treeni: kevennys, lämmittely, vaihto, aikabudjetti, treenitila (#38–#43) --- */
+.tag.deload { border: 1px dashed var(--series-2); color: var(--series-2); }
+.week-day.deload { border-style: dashed; border-color: var(--series-2); }
+.cal-day.deload { border-style: dashed; }
+.banner.deload { border-color: var(--series-2); }
+.budget-row { margin-bottom: 0.6rem; align-items: center; flex-wrap: wrap; }
+.sub.setup { color: var(--accent); }
+.sets tr.warmup td { opacity: 0.7; font-style: italic; }
+.small-btn { padding: 0.15rem 0.55rem; font-size: 0.8rem; margin-left: auto; }
+.swapped { font-size: 0.85rem; font-weight: 400; }
+.swap-picker { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; margin: 0.5rem 0; padding: 0.5rem; border: 1px dashed var(--line); border-radius: 8px; }
+
+.focus { position: fixed; inset: 0; z-index: 100; background: var(--bg); color: inherit; display: flex; flex-direction: column; padding: 0.8rem 1.2rem 6.5rem; overflow: auto; }
+.focus-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem; }
+.focus-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.2rem; min-height: 0; }
+.focus-viewer .viewer-canvas { height: min(48vh, 520px); }
+.focus-panel { display: flex; flex-direction: column; gap: 0.6rem; align-items: flex-start; }
+.focus-name { font-size: clamp(1.6rem, 3.4vw, 2.6rem); margin: 0; line-height: 1.1; }
+.focus-set { font-size: clamp(1.2rem, 2.4vw, 1.8rem); font-weight: 600; margin: 0.2rem 0; }
+.focus-values { display: flex; flex-wrap: wrap; gap: 1.4rem; }
+.focus-value { display: flex; align-items: center; gap: 0.5rem; }
+.focus-value .btn { font-size: 1.6rem; width: 3rem; height: 3rem; padding: 0; }
+.focus-value .unit { opacity: 0.65; }
+.big-num { font-size: clamp(3rem, 8vw, 5.5rem); font-weight: 700; font-variant-numeric: tabular-nums; min-width: 2.2ch; text-align: center; line-height: 1; }
+.focus-setup { font-size: 1.1rem; color: var(--accent); margin: 0; }
+.focus-done { font-size: 1.3rem; padding: 0.8rem 1.6rem; }
+.rest-timer.big { z-index: 101; min-width: min(40rem, 90vw); padding: 1rem 1.4rem; }
+.rest-timer.big .rest-clock { font-size: 3.2rem; }
+.rest-timer.big .rest-label { font-size: 1.3rem; }
+
+/* --- Omat liikkeet (#11) ------------------------------------------------------ */
+.add-own { width: 100%; margin-bottom: 0.6rem; }
+.viewer-placeholder { border: 1px dashed var(--line); border-radius: 12px; height: 220px; display: grid; place-content: center; text-align: center; background: var(--soft); }
+.viewer-placeholder p { margin: 0.2rem 0; }
+.custom-form .field { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.7rem; font-size: 0.9rem; }
+.custom-form .field.grow { flex: 1; }
+.custom-form input, .custom-form select, .custom-form textarea { font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: inherit; }
+.custom-form fieldset { border: none; padding: 0; margin: 0 0 0.7rem; }
+
+/* --- Tuntuma, vire ja vältettävät liikkeet (#45–#47) ------------------------- */
+.feel { margin: 0.4rem 0; align-items: center; gap: 0.35rem; }
+.feel-tag { font-size: 0.75rem; font-weight: 400; margin-left: 0.5rem; padding: 0.05rem 0.45rem; border-radius: 999px; border: 1px solid var(--line); }
+.readiness { border: 1px solid var(--accent); border-radius: 10px; padding: 0.7rem 1rem; margin: 0.6rem 0; background: var(--soft); }
+.readiness h3 { margin: 0 0 0.5rem; }
+.readiness .row { align-items: center; margin-bottom: 0.4rem; }
+.readiness-label { min-width: 5rem; }
+.avoid-row { align-items: center; gap: 0.35rem; margin-top: 0.4rem; }
+.avoid-ask { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; margin-top: 0.3rem; font-size: 0.85rem; }
+.avoid-list { list-style: none; padding: 0; margin: 0.4rem 0; }
+.avoid-list li { display: flex; justify-content: space-between; align-items: center; padding: 0.3rem 0; border-bottom: 1px solid var(--line); }
+.check-row { display: flex; gap: 0.4rem; align-items: center; margin-bottom: 0.6rem; }
+
+/* --- Lihaskartta (#48) */
+.muscle-map { display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: 1.2rem; align-items: start; }
+.muscle-figure { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+.muscle-canvas { position: relative; width: 100%; height: 360px; }
+.muscle-canvas canvas { width: 100% !important; height: 100% !important; display: block; cursor: grab; }
+.muscle-list .num { text-align: right; font-variant-numeric: tabular-nums; }
+.balance { display: inline-flex; align-items: center; gap: 0.4rem; }
+.balance .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.muscle-balance { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0.6rem 0.9rem; margin-bottom: 1rem; }
+.muscle-balance .row { flex-wrap: wrap; gap: 0.35rem; }
+.balance-chip { font-size: 0.8rem; border-radius: 999px; padding: 0.1rem 0.55rem; border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.balance-chip.balance-sopivasti { background: var(--soft); border-color: var(--accent); }
+.balance-chip.balance-vahan, .balance-chip.balance-ei { border-style: dashed; opacity: 0.8; }
+.balance-chip.balance-paljon { border-color: var(--danger); }
+.warn-text { color: var(--danger); font-size: 0.88rem; margin: 0.4rem 0 0; }
+
+/* --- Tavoitteet (#49) */
+.goal-list { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.8rem; }
+.goal-head { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; }
+.goal-head .btn { margin-left: auto; }
+.goal-bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin: 0.4rem 0 0.2rem; }
+.goal-bar span { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.goal p { margin: 0; }
+.status-chip { font-size: 0.78rem; border-radius: 999px; padding: 0.05rem 0.55rem; border: 1px solid var(--line); }
+.status-chip.status-saavutettu, .status-chip.status-aikataulussa { border-color: var(--accent); background: var(--soft); }
+.status-chip.status-jaljessa { border-color: var(--danger); color: var(--danger); }
+.goal-form { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: flex-end; margin: 0.5rem 0 1rem; }
+.goal-form label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; }
+.goal-form input { width: 8rem; }
+
+/* --- Viikkokatsaus (#50) */
+.review header { justify-content: space-between; }
+.review-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.8rem; margin-top: 0.4rem; }
+.review-stats > div { display: flex; flex-direction: column; }
+.review-stats strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.review-records { margin: 0.8rem 0 0; }
+
+/* --- Treeni- ja lepopäivä (#53) */
+.day-kind.lepo { background: transparent; color: inherit; border: 1px solid var(--line); font-weight: 500; }
+.week-table .day-col .sub { display: block; }

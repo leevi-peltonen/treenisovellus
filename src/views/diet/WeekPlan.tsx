@@ -8,7 +8,15 @@ import { fmtNum } from "../../training/format";
 import { fmtKcal } from "./shared";
 
 /** Viikon ateriasuunnitelma ja siitä koottu ostoslista. */
-export default function WeekPlan({ profile, targets }: { profile: CompleteProfile; targets: Targets }) {
+export default function WeekPlan({
+  profile,
+  targetsFor,
+  dayKind,
+}: {
+  profile: CompleteProfile;
+  targetsFor: (date: string) => Targets;
+  dayKind: (date: string) => "treeni" | "lepo" | null;
+}) {
   const today = todayIso();
   const [start, setStart] = useState(weekStart(today));
   const [choices, setChoices] = useState<Map<string, Partial<Record<Slot, string>>>>(new Map());
@@ -31,8 +39,8 @@ export default function WeekPlan({ profile, targets }: { profile: CompleteProfil
   const rhythm = RHYTHMS[mealsPerDayOf(profile)];
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(start, i)), [start]);
   const plans = useMemo(
-    () => days.map((d) => planDay(d, targets, mealsPerDayOf(profile), profile.style, choices.get(d) ?? {})),
-    [days, targets, profile, choices],
+    () => days.map((d) => planDay(d, targetsFor(d), mealsPerDayOf(profile), profile.style, choices.get(d) ?? {})),
+    [days, targetsFor, profile, choices],
   );
   const listPlans = onlyUpcoming ? plans.filter((p) => p.date >= today) : plans;
   const list = shoppingList(listPlans);
@@ -80,7 +88,10 @@ export default function WeekPlan({ profile, targets }: { profile: CompleteProfil
               const e = eaten.get(p.date);
               return (
                 <tr key={p.date} className={p.date === today ? "today" : p.date < today ? "past" : ""}>
-                  <td className="day-col">{formatShort(p.date)}</td>
+                  <td className="day-col">
+                    {formatShort(p.date)}
+                    {dayKind(p.date) && <span className="sub">{dayKind(p.date) === "treeni" ? "treenipäivä" : "lepopäivä"}</span>}
+                  </td>
                   {p.meals.map((m) => (
                     <td key={m.slot}>
                       <span>{m.meal.name}</span>

@@ -5,6 +5,9 @@ import { exerciseSeries, personalRecords, weeklyVolume } from "../../training/st
 import { fmtKg, fmtNum, fmtVolume } from "../../training/format";
 import { isTimed, isWeighted, unitLabel } from "../../training/meta";
 import { exerciseName, useAsync } from "./shared";
+import MuscleMap from "../../components/MuscleMap";
+import GoalsPanel from "./GoalsPanel";
+import { targetRange, weeklyRegionSets } from "../../training/muscles";
 
 const W = 640;
 const H = 240;
@@ -143,9 +146,12 @@ function BarChart({ weeks, values }: { weeks: string[]; values: number[] }) {
   );
 }
 
-export default function ProgressView({ version }: { version: number }) {
+export default function ProgressView({ version, level }: { version: number; level: string | null }) {
   const { data: rows, error } = useAsync(allSets, version);
   const [slug, setSlug] = useState<string | null>(null);
+  const [weekOffset, setWeekOffset] = useState(0);
+  const range = useMemo(() => targetRange(level), [level]);
+  const muscleSets = useMemo(() => weeklyRegionSets(rows ?? [], addDays(todayIso(), weekOffset * 7)), [rows, weekOffset]);
 
   const records = useMemo(() => [...personalRecords(rows ?? []).values()].sort((a, b) => b.best1RM - a.best1RM || b.maxReps - a.maxReps), [rows]);
   const current = slug ?? records[0]?.slug ?? null;
@@ -159,12 +165,42 @@ export default function ProgressView({ version }: { version: number }) {
 
   if (error) return <p className="error">{error}</p>;
   if (!rows) return <p className="muted">Ladataan…</p>;
-  if (rows.length === 0) return <p className="muted">Edistyminen näkyy täällä, kun olet kirjannut ensimmäiset treenit.</p>;
 
   const weighted = current ? isWeighted(current) : false;
+  const shownWeek = weekStart(addDays(todayIso(), weekOffset * 7));
+  const muscles = (
+    <section className="panel">
+      <header className="row">
+        <h3>Lihaskartta</h3>
+        <div className="segmented" role="group" aria-label="Viikko">
+          <button className={weekOffset === -1 ? "active" : ""} onClick={() => setWeekOffset(-1)}>
+            Viime viikko
+          </button>
+          <button className={weekOffset === 0 ? "active" : ""} onClick={() => setWeekOffset(0)}>
+            Tämä viikko
+          </button>
+        </div>
+        <span className="muted small">
+          {formatShort(shownWeek)}–{formatShort(addDays(shownWeek, 6))}
+        </span>
+      </header>
+      <MuscleMap sets={muscleSets} range={range} />
+    </section>
+  );
+
+  if (rows.length === 0)
+    return (
+      <div className="progress">
+        <p className="muted">Edistyminen näkyy täällä, kun olet kirjannut ensimmäiset treenit.</p>
+        {muscles}
+        <GoalsPanel rows={rows} />
+      </div>
+    );
 
   return (
     <div className="progress">
+      {muscles}
+      <GoalsPanel rows={rows} />
       <section className="panel">
         <header className="row">
           <h3>Kehitys liikkeittäin</h3>

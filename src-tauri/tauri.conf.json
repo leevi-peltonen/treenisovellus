@@ -37,7 +37,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "KORVAA: npx tauri signer generate -w ... tuottaman .pub-tiedoston sisältö",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEIxNDc4NzQxNDA0MjRFRDMKUldUVFRrSkFRWWRIc1U2MkxZaHg4S29KL2ozNmQrRmRGNTArMENqYVFGN0R6cnh4dk1TcVhleTQK",
       "endpoints": [
         "https://github.com/leevi-peltonen/treenisovellus/releases/latest/download/latest.json"
       ],

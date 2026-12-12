@@ -50,3 +50,22 @@ test("ruokarajoitukset: kalliit ja poissuljetut ruoat korvataan", async ({ page 
   for (const name of ["Banaani", "Naudan ulkofilee, kypsä", "Lohi, uunissa", "Maitorahka, rasvaton", "Maito, rasvaton"])
     await expect(list.getByText(name, { exact: true })).toHaveCount(0);
 });
+
+test("ostoslista puhelimeen: QR-koodi aukeaa", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ota ruokavalio käyttöön" }).click();
+  await page.getByRole("button", { name: "Mies", exact: true }).click();
+  await page.getByLabel("Syntymävuosi").fill("1995");
+  await page.getByLabel("Pituus").fill("180");
+  await page.getByLabel("Paino").fill("80");
+  await page.getByRole("button", { name: "Aloita ruokavalio" }).click();
+
+  await page.getByRole("tab", { name: "Viikko" }).click();
+  await page.getByLabel("Vain tulevat päivät").uncheck();
+  await page.getByRole("button", { name: "Vie puhelimeen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Vie puhelimeen" });
+  await expect(dialog.getByRole("img", { name: "Ostoslistan QR-koodi" })).toBeVisible();
+  await expect(dialog.getByText(/\d+ tuotetta/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Sulje" }).click();
+  await expect(dialog).toHaveCount(0);
+});

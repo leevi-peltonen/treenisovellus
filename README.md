@@ -92,7 +92,9 @@ ladattavaksi työnkulun artefakteina, eikä julkaisua tehdä.
 | `src-tauri/src/lib.rs` | Tauri-sovellus ja migraatioiden rekisteröinti |
 | `src-tauri/migrations/` | SQLite-skeema |
 | `src/components/UpdateBanner.tsx` | Päivitysilmoitus: uuden version tarkistus, varmuuskopio ja asennus |
-| `.github/workflows/` | CI-tarkistukset ja Windows-julkaisu |
+| `mobile/`, `vite.mobile.config.ts` | Puhelinsovellus: ostoslista iPhonelle (PWA, `npm run dev:mobile`, `npm run build:mobile`) |
+| `src/shopping/` | Ostoslistan siirtokoodi (QR-linkki), jota käyttävät työpöytä- ja puhelinsovellus |
+| `.github/workflows/` | CI-tarkistukset, Windows-julkaisu ja puhelinsovelluksen julkaisu GitHub Pagesiin |
 
 Tietokanta tallentuu kansioon `%APPDATA%\fi.leevi.treenisovellus\treeni.db`.
 
@@ -105,6 +107,7 @@ Tietokanta tallentuu kansioon `%APPDATA%\fi.leevi.treenisovellus\treeni.db`.
 7. ✅ Venyttely ja liikkuvuus: 29 venytystä 3D-ohjein, automaattiset rutiinit, ohjattu venyttely, liikkuvuustesti ja taukomuistutus
 8. ✅ Ryhti ja kotitreeni: ryhtiliikkeet ja ryhtiosio, ääniohjaus, tempometronomi ja kuntopiiri
 9. ✅ Arki ja laatu: Tänään-etusivu, tietojen vienti, animaatioiden automaattitarkistus ja päästä päähän -testit
+10. ✅ Puhelinsovellus: viikon ostoslista iPhonessa, siirto QR-koodilla
 
 ## 3D-animaatiot
 
@@ -262,3 +265,28 @@ ja painoindeksistä, joten ne ovat valmiiksi valittuina.
   myös Treeni-välilehdellä. Pudotuksessa apuliikkeiden sarjoja on noin 20 % vähemmän ja painot pidetään,
   vaikka toistot jäisivät vajaaksi; massakaudella apuliikkeiden sarjoja on noin 20 % enemmän. Tavoitteen
   vaihto ehdottaa uutta jaksoa.
+
+## Puhelinsovellus (iPhone)
+
+Viikon ostoslista kulkee kauppaan puhelimessa. Puhelinsovellus on verkkosovellus (PWA), joka lisätään
+iPhonen Koti-valikkoon, joten Macia, App Storea tai Apple-kehittäjätiliä ei tarvita. Osoite on
+https://leevi-peltonen.github.io/treenisovellus/ (GitHub Pages, julkaistaan automaattisesti
+`main`-haarasta työnkululla `.github/workflows/pages.yml`).
+
+**Asennus (kerran):**
+1. Avaa työpöytäsovelluksessa Ruokavalio → Viikko → **Vie puhelimeen**.
+2. Skannaa QR-koodi iPhonen kameralla ja avaa linkki Safarissa.
+3. Valitse Safarissa **Jaa → Lisää Koti-valikkoon**. Koti-valikon Ostoslista aukeaa omana sovelluksenaan
+   ja toimii ilman nettiä.
+
+**Joka viikko:** Vie puhelimeen → avaa Ostoslista-sovellus → **Skannaa**. Skannaus tehdään sovelluksen
+sisältä, koska iPhonen kamera avaa linkit Safariin, jolla on eri tallennustila kuin Koti-valikon
+sovelluksella.
+
+- Lista on pakattu QR-koodin linkin `#`-osaan (`src/shopping/shareCode.ts`), joka ei lähde palvelimelle.
+  Lista ja ruksit tallentuvat vain puhelimeen (`localStorage`), eikä mitään synkronoida takaisin koneelle.
+- Puhelimessa tuotteet ruksitaan napautuksella, kerätyt voi piilottaa ja omia tuotteita (esim. maito) voi
+  lisätä. Kun saman viikon lista tuodaan uudelleen, ruksit ja omat tuotteet säilyvät. Yli neljä viikkoa
+  vanhat listat poistuvat itsestään.
+- Kehitys: `npm run dev:mobile` → http://localhost:1430/treenisovellus/. Service worker (offline) on
+  käytössä vain buildissa: `npm run build:mobile` ja `npx vite preview -c vite.mobile.config.ts`.

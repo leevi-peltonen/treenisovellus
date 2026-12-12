@@ -136,6 +136,15 @@ const suggestionText = (p: PlanItem) => {
 };
 
 /** Päivän liikkeet ehdotuksineen (Tänään- ja kalenterinäkymä). */
+/** Merkki ryhtiosion liikkeelle (#87). */
+export function PostureTag() {
+  return (
+    <span className="tag planned" title="Ryhtiosio: sovellus lisää tämän treenin loppuun lantion asennon ja istumatyön tueksi. Asetukset → Mieltymykset.">
+      Ryhti
+    </span>
+  );
+}
+
 export function DayPlanList({ plan, compact = false }: { plan: PlanItem[]; compact?: boolean }) {
   if (plan.length === 0) return <p className="muted">Päivässä ei ole liikkeitä.</p>;
   if (compact)
@@ -144,7 +153,9 @@ export function DayPlanList({ plan, compact = false }: { plan: PlanItem[]; compa
         {plan.map((p, i) => (
           <li key={`${p.slug}-${i}`}>
             <div className="line">
-              <ExerciseLink slug={p.slug} />
+              <span>
+                <ExerciseLink slug={p.slug} /> {p.posture && <PostureTag />}
+              </span>
               <span>
                 <strong>{suggestionText(p)}</strong> <AdviceBadge advice={p.advice} note={p.note} />
               </span>
@@ -172,7 +183,7 @@ export function DayPlanList({ plan, compact = false }: { plan: PlanItem[]; compa
         {plan.map((p, i) => (
           <tr key={`${p.slug}-${i}`}>
             <td>
-              <ExerciseLink slug={p.slug} />
+              <ExerciseLink slug={p.slug} /> {p.posture && <PostureTag />}
               <div className="sub">Lepo {fmtRest(p.restSec)}</div>
             </td>
             <td>

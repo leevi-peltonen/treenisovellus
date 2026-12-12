@@ -151,6 +151,11 @@ toistoalueet, lepoajat ja arvioidut aloituspainot.
     noin 40 % vähemmän sarjoja ja 10 % kevyemmät painot. Kevennystreenit eivät vaikuta progressioon.
   - *Lämmittely*: päivän ensimmäiseen painoliikkeeseen 50 % ja 75 % sarjat, sekä käsipainojen säätöohje.
   - *Aikabudjetti*: koko treeni, 45, 30 tai 20 minuuttia; apuliikkeiden sarjoja ja apuliikkeitä karsitaan.
+- **Ryhtiosio** (`src/training/posture.ts`): jokaisen treenin loppuun kaksi lantion asentoa ja istumatyötä
+  tukevaa liikettä (kuollut kärpänen, lintukoira, kylkilankku tai Pallof-punnerrus sekä pakaranosto, simpukka
+  tai sivuaskeleet kuminauhalla), eri treeneissä eri liikkeet. Päällä aina, ei koskaan tai liikkuvuustestin
+  mukaan (Asetukset → Mieltymykset, myös ohjatussa aloituksessa). Ohjelma ei muutu, ja aikabudjetissa osio
+  karsitaan vasta muiden apuliikkeiden jälkeen.
 - **Treenin aikana**: liikkeen voi vaihtaa vain tähän treeniin, ja **Treenitila** näyttää liikkeen
   isona koko ikkunassa. Näppäimet: välilyönti = sarja tehty, ↑/↓ = toistot, ←/→ = paino,
   Enter = seuraava liike, Esc = poistu.

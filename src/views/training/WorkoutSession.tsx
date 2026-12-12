@@ -7,7 +7,7 @@ import { nowLocalTimestamp } from "../../training/dates";
 import { saveDraft, swapExercise, type WorkoutDraft } from "../../training/session";
 import { alternativesFor } from "../../training/generator";
 import { dumbbellSetup } from "../../training/adjust";
-import { AdviceBadge, ConfirmButton, ExerciseLink, NumInput, exerciseName, useAsync } from "./shared";
+import { AdviceBadge, ConfirmButton, ExerciseLink, NumInput, PostureTag, exerciseName, useAsync } from "./shared";
 import { RestTimer, useNow, useRestState } from "./rest";
 import FocusMode from "./FocusMode";
 import { AVOID_KINDS, AVOID_LABEL, FEELS, FEEL_LABEL, saveFeels, setAvoided, type AvoidKind, type Feel } from "../../training/prefs";
@@ -216,6 +216,7 @@ export default function WorkoutSession({
               <h3>
                 <ExerciseLink slug={ex.slug} />
                 {ex.originalSlug && <span className="muted swapped"> (tänään {exerciseName(ex.originalSlug)} tilalla)</span>}
+                {ex.posture && <> <PostureTag /></>}
               </h3>
               <span className="muted">
                 {ex.rows.length} × {fmtRange(ex.slug, ex.repsMin, ex.repsMax)} · lepo {fmtRest(ex.restSec)}

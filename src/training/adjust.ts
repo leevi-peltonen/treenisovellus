@@ -170,30 +170,39 @@ export const BUDGETS = [45, 30, 20] as const;
 
 /**
  * Lyhentää treenin aikaan: ensin apuliikkeiden sarjoja (vähintään 2 jää), sitten apuliikkeitä
- * lopusta alkaen. Päälikkeet pysyvät aina.
+ * lopusta alkaen. Päälikkeet pysyvät aina. Lopun `protectedTail` liikettä (ryhtiosio #87)
+ * karsitaan vasta, kun muut apuliikkeet on jo poistettu.
  */
-export function fitToBudget<T extends TimedItem>(items: T[], minutes: number | null): { items: T[]; shortened: boolean } {
+export function fitToBudget<T extends TimedItem>(items: T[], minutes: number | null, protectedTail = 0): { items: T[]; shortened: boolean } {
   if (!minutes) return { items, shortened: false };
   const limit = minutes * 60;
   const mains = mainCount(items);
+  let tail = Math.min(protectedTail, Math.max(0, items.length - mains));
   let out = items.map((it) => ({ ...it }));
   let shortened = false;
   const over = () => estimateSeconds(out) > limit;
+  const accEnd = () => out.length - tail;
 
   // 1. Apuliikkeiden sarjat, lopusta alkaen kierros kerrallaan.
   let reduced = true;
   while (over() && reduced) {
     reduced = false;
-    for (let i = out.length - 1; i >= mains && over(); i--) {
+    for (let i = accEnd() - 1; i >= mains && over(); i--) {
       if (out[i].sets > 2) {
         out[i].sets -= 1;
         reduced = shortened = true;
       }
     }
   }
-  // 2. Apuliikkeet kokonaan, viimeisestä alkaen.
-  while (over() && out.length > mains) {
+  // 2. Apuliikkeet kokonaan, viimeisestä alkaen, suojattu loppuosa säilyy.
+  while (over() && accEnd() > mains) {
+    out.splice(accEnd() - 1, 1);
+    shortened = true;
+  }
+  // 3. Lopuksi suojattu loppuosa.
+  while (over() && tail > 0) {
     out = out.slice(0, -1);
+    tail--;
     shortened = true;
   }
   return { items: out, shortened };

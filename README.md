@@ -59,7 +59,8 @@ ladattavaksi työnkulun artefakteina, eikä julkaisua tehdä.
 | Polku | Sisältö |
 | --- | --- |
 | `src/App.tsx` | Pääikkuna ja välilehdet |
-| `src/views/` | Treeni, Liikkeet, Ruokavalio, Asetukset |
+| `src/views/` | Tänään (etusivu), Treeni, Liikkeet, Ruokavalio, Asetukset |
+| `src/views/HomeView.tsx` | Tänään-etusivu: päivän treeni, ruoka, viikko ja venyttely yhdellä silmäyksellä |
 | `src/views/settings/`, `src/components/InventoryEditor.tsx` | Asetukset: välineet ja painot, varmuuskopiot |
 | `src/backup.ts`, `src-tauri/src/backup.rs` | Tietokannan varmuuskopiot ja palautus |
 | `src/views/training/` | Ohjattu aloitus, Tänään, kalenteri, ohjelman säätö, treenin kirjaus, historia, edistyminen |

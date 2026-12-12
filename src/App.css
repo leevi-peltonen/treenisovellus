@@ -595,3 +595,13 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
 /* --- Treeni- ja lepopäivä (#53) */
 .day-kind.lepo { background: transparent; color: inherit; border: 1px solid var(--line); font-weight: 500; }
 .week-table .day-col .sub { display: block; }
+
+/* Tänään-etusivu (#91) */
+.home-date { margin: 0 0 0.8rem; font-size: 1.2rem; }
+.home-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; }
+.home-card { margin-bottom: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.home-card p { margin: 0; }
+.home-card .btn { align-self: flex-start; margin-top: auto; }
+.home-macro { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+.home-macro strong { font-size: 1.15rem; }
+.home-macro strong.over { color: var(--danger); }

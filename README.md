@@ -87,7 +87,7 @@ Tietokanta tallentuu kansioon `%APPDATA%\fi.leevi.treenisovellus\treeni.db`.
 ## Tiekartta
 
 1. ✅ Pohja: Tauri + React + SQLite, kolme välilehteä
-2. ✅ Liikepankki ja 3D-animoidut liikeohjeet (42 liikettä, myös kuminauha- ja kotiliikkeet)
+2. ✅ Liikepankki ja 3D-animoidut liikeohjeet (50 liikettä, myös kuminauha-, koti- ja ryhtiliikkeet)
 3. ✅ Automaattinen treeniohjelma, kalenteri, treenien kirjaus ja edistyminen
 4. ✅ Ruokavalio: kalori- ja makrolaskuri, ruokavaliopohjat, automaattinen ateriasuunnitelma, ateriapäiväkirja ja painonseuranta
 7. ✅ Venyttely ja liikkuvuus: 29 venytystä 3D-ohjein, automaattiset rutiinit, ohjattu venyttely, liikkuvuustesti ja taukomuistutus

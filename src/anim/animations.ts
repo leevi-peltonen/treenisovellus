@@ -1,4 +1,5 @@
-import type { ExerciseAnimation, Pose } from "./types";
+import type { ExerciseAnimation, Pose, Vec3 } from "./types";
+import { BASE_POSES, STRETCH_ANIMATIONS } from "./stretchAnimations";
 
 /*
  * Liikkeiden animaatiot. Jokainen animaatio on yksi toisto, joka alkaa ja päättyy
@@ -559,6 +560,137 @@ const kasipainopysty: ExerciseAnimation = {
   camera: { pos: [2.6, 1.9, 2.9], target: [0, 1.2, 0] },
 };
 
+
+// --- Ryhti ja keskivartalo (#86) --------------------------------------------------
+// Lantion asentoa ja istumatyötä tukevat liikkeet. Kaikki raajat ovat suoraa kinematiikkaa
+// tai pysyvät samassa IK-kohteessa koko toiston, jotta siirtymissä ei tule nykäyksiä (#95).
+
+const { SIDE_LYING } = BASE_POSES;
+
+/** Nelinkontin ilman IK:ta: reidet ja käsivarret pystysuorassa. */
+const QUAD_FK: Pose = {
+  pos: [0, 0.53, 0],
+  rot: [80, 0, 0],
+  hip: [-80, 0, 2],
+  knee: [90, 0, 0],
+  ankle: [60, 0, 0],
+  shoulder: [-77, 0, 4],
+  elbow: [0, 0, 0],
+  neck: [-20, 0, 0],
+};
+
+const lintukoira: ExerciseAnimation = {
+  duration: 4,
+  base: QUAD_FK,
+  keys: [
+    { t: 0, pose: {} },
+    { t: 0.22, pose: { shoulderL: [-172, 0, 6], hipR: [2, 0, 2], kneeR: [0, 0, 0], ankleR: [40, 0, 0] } },
+    { t: 0.3, pose: { shoulderL: [-172, 0, 6], hipR: [2, 0, 2], kneeR: [0, 0, 0], ankleR: [40, 0, 0] } },
+    { t: 0.5, pose: {} },
+    { t: 0.72, pose: { shoulderR: [-172, 0, 6], hipL: [2, 0, 2], kneeL: [0, 0, 0], ankleL: [40, 0, 0] } },
+    { t: 0.8, pose: { shoulderR: [-172, 0, 6], hipL: [2, 0, 2], kneeL: [0, 0, 0], ankleL: [40, 0, 0] } },
+    { t: 1, pose: {} },
+  ],
+  props: ["mat"],
+  highlight: ["back", "glutes", "abs"],
+  camera: FLOOR_CAM,
+};
+
+/** Kylkilankku oikean kyynärvarren varassa, vasen kylki ylöspäin. */
+const SIDE_PLANK: Pose = {
+  pos: [0, 0.39, 0],
+  rot: [0, 0, 77],
+  hip: [0, 0, 2],
+  ankle: [0, 0, 0],
+  shoulderR: [0, 0, 78],
+  elbowR: [-90, 0, 0],
+  shoulderL: [0, 0, 8],
+  elbowL: [-15, 0, 0],
+  neck: [0, 0, -18],
+};
+
+const kylkilankku: ExerciseAnimation = {
+  duration: 4,
+  keys: rep(SIDE_PLANK, { ...SIDE_PLANK, pos: [0, 0.4, 0], rot: [0, 0, 77.5] }),
+  props: ["mat"],
+  highlight: ["abs", "glutes"],
+  camera: { pos: [0.6, 1.2, 2.6], target: [0, 0.3, 0] },
+};
+
+const yhdenJalanPakaranosto: ExerciseAnimation = {
+  duration: 2.8,
+  base: { shoulder: [0, 0, 12], neck: [10, 0, 0], footAtL: [0.13, 0.08, 0.42], ankleL: [0, 0, 0], kneeR: [0, 0, 0], ankleR: [20, 0, 0] },
+  keys: rep(
+    { pos: [0, 0.11, 0], rot: [-90, 0, 0], hipR: [-40, 0, 3] },
+    { pos: [0, 0.38, -0.08], rot: [-119, 0, 0], neck: [32, 0, 0], shoulder: [28, 0, 12], hipR: [-8, 0, 3] },
+    0.12,
+  ),
+  props: ["mat"],
+  highlight: ["glutes", "thighs"],
+  camera: SIDE_CAM,
+};
+
+/** Simpukka: polvet koukussa kylkimakuulla, jalkaterät yhdessä; ylempi polvi aukeaa. */
+// Jalkaterät lepoasennon kohdalle (oikean puolen kohde annetaan vasemman konventiolla).
+const CLAM_FEET: { L: Vec3; R: Vec3 } = { L: [0.665, 0.33, 0.007], R: [-0.665, 0.14, 0.007] };
+const simpukka: ExerciseAnimation = {
+  duration: 2.6,
+  base: { ...SIDE_LYING, pos: [0, 0.235, 0], hip: [-45, 0, 0], footAtL: CLAM_FEET.L, footAtR: CLAM_FEET.R, ankle: [0, 0, 90] },
+  keys: rep({ hipL: [-45, -18, 0] }, { hipL: [-45, -62, 0] }, 0.1),
+  props: ["mat"],
+  highlight: ["glutes"],
+  camera: { pos: [0.4, 1.4, 2.4], target: [0, 0.25, 0] },
+};
+
+/** Sivuaskeleet nauha jalkojen alla: puolikyykky, vasen jalka ulos ja takaisin, sitten oikea. */
+const LATERAL_FOOT: Vec3 = [0.16, 0.08, 0];
+const lateralBase: Pose = { pos: [0, 0.86, -0.06], rot: [18, 0, 0], neck: [-14, 0, 0], hands: [0.2, 0.78, 0.18], ankle: [0, 0, 0] };
+const sivuaskeleet: ExerciseAnimation = {
+  duration: 3.2,
+  base: lateralBase,
+  keys: [
+    { t: 0, pose: { footAtL: LATERAL_FOOT, footAtR: LATERAL_FOOT } },
+    { t: 0.12, pose: { footAtL: [0.25, 0.16, 0], footAtR: LATERAL_FOOT, pos: [0, 0.87, -0.06] } },
+    { t: 0.25, pose: { footAtL: [0.34, 0.08, 0], footAtR: LATERAL_FOOT, pos: [0.08, 0.84, -0.06] } },
+    { t: 0.5, pose: { footAtL: LATERAL_FOOT, footAtR: LATERAL_FOOT } },
+    { t: 0.62, pose: { footAtL: LATERAL_FOOT, footAtR: [0.25, 0.16, 0], pos: [0, 0.87, -0.06] } },
+    { t: 0.75, pose: { footAtL: LATERAL_FOOT, footAtR: [0.34, 0.08, 0], pos: [-0.08, 0.84, -0.06] } },
+    { t: 1, pose: { footAtL: LATERAL_FOOT, footAtR: LATERAL_FOOT } },
+  ],
+  props: ["band"],
+  band: { anchor: "feet" },
+  highlight: ["glutes", "thighs"],
+  camera: { pos: [0.6, 1.3, 3.0], target: [0, 0.6, 0] },
+};
+
+const erotteluveto: ExerciseAnimation = {
+  duration: 2.4,
+  feet: FEET,
+  base: STAND,
+  keys: rep({ hands: [0.2, 1.42, 0.55] }, { hands: [0.74, 1.44, 0.1] }, 0.12),
+  props: ["band"],
+  highlight: ["back", "shoulders"],
+  camera: { pos: [1.4, 1.8, 2.8], target: [0, 1.3, 0] },
+};
+
+/** Kahvakuulan halo: kuula kiertää pään ympäri, kyynärpäät ylhäällä. Kädet yhdessä. */
+const haloAt = (p: Vec3): Pose => ({ handL: [p[0] + 0.04, p[1], p[2]], handR: [-(p[0] - 0.04), p[1], p[2]] });
+const halo: ExerciseAnimation = {
+  duration: 3.2,
+  feet: FEET,
+  base: STAND,
+  keys: [
+    { t: 0, pose: haloAt([0, 1.6, 0.28]) },
+    { t: 0.25, pose: haloAt([0.24, 1.82, 0.02]) },
+    { t: 0.5, pose: haloAt([0, 1.84, -0.2]) },
+    { t: 0.75, pose: haloAt([-0.24, 1.82, 0.02]) },
+    { t: 1, pose: haloAt([0, 1.6, 0.28]) },
+  ],
+  props: ["kettlebell"],
+  highlight: ["shoulders", "abs"],
+  camera: { pos: [1.6, 1.9, 2.6], target: [0, 1.4, 0] },
+};
+
 export const ANIMATIONS: Record<string, ExerciseAnimation> = {
   kyykky,
   takakyykky,
@@ -602,4 +734,13 @@ export const ANIMATIONS: Record<string, ExerciseAnimation> = {
   kasipainomaastaveto,
   lattiapunnerrus,
   kasipainopystypunnerrus: kasipainopysty,
+  // Sama liike kuin venytysrutiinin kuollut ötökkä, joten animaatio on yhteinen.
+  "kuollut-karpanen": STRETCH_ANIMATIONS["kuollut-otokka"],
+  lintukoira,
+  kylkilankku,
+  "yhden-jalan-pakaranosto": yhdenJalanPakaranosto,
+  simpukka,
+  "sivuaskeleet-nauhalla": sivuaskeleet,
+  erotteluveto,
+  "kahvakuulan-halo": halo,
 };

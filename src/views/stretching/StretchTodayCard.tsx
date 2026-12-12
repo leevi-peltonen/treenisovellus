@@ -17,10 +17,13 @@ export default function StretchTodayCard({
   isTrainingDay,
   trainedToday,
   muscleGroups,
+  hide = [],
 }: {
   isTrainingDay: boolean;
   trainedToday: boolean;
   muscleGroups: MuscleGroup[];
+  /** Ehdotukset, jotka näytetään muualla (Tänään-sivulla lämmittely on treenikortissa). */
+  hide?: RoutineType[];
 }) {
   const today = todayIso();
   const { sessions } = useStretchSessions();
@@ -38,12 +41,13 @@ export default function StretchTodayCard({
   }, []);
 
   const suggestions = useMemo(
-    () => suggestStretching({ today, isTrainingDay, trainedToday, goal, sessions, pelvisFlag }),
-    [today, isTrainingDay, trainedToday, goal, sessions, pelvisFlag],
+    () => suggestStretching({ today, isTrainingDay, trainedToday, goal, sessions, pelvisFlag }).filter((s) => !hide.includes(s.type)),
+    [today, isTrainingDay, trainedToday, goal, sessions, pelvisFlag, hide],
   );
   const start = (type: RoutineType, minutes: number) => planRoutine(type, minutes, muscleGroups).then(setRunning);
   const days = streak(sessions, today);
   const breaks = breaksToday(sessions, today);
+  if (suggestions.length === 0 && !running) return null;
 
   return (
     <section className="stretch-card">

@@ -4,25 +4,11 @@ import { sumMacros, type Food } from "../../diet/foods";
 import { mealByKey } from "../../diet/meals";
 import { amountLabel, candidatesFor, planDay, type PlannedMeal } from "../../diet/planner";
 import { swapLabels, type FoodFilter } from "../../diet/filter";
-import { addEntries, deleteEntries, listDiary, planChoices, setPlanChoice, updateEntry, type DiaryEntry, type NewEntry } from "../../diet/repo";
+import { addEntries, deleteEntries, listDiary, planChoices, setPlanChoice, updateEntry, type DiaryEntry } from "../../diet/repo";
 import { addDays, formatLong, todayIso } from "../../training/dates";
 import { fmtNum } from "../../training/format";
 import { NumInput } from "../training/shared";
-import { FoodPicker, MacroBars, MacroLine, fmtKcal } from "./shared";
-
-const fromPlan = (date: string, m: PlannedMeal): NewEntry[] =>
-  m.items.map((it) => ({
-    date,
-    slot: m.slot,
-    name: it.food.name,
-    kcal: it.kcal,
-    protein: it.protein,
-    carbs: it.carbs,
-    fat: it.fat,
-    foodKey: it.food.key,
-    grams: it.grams,
-    planMeal: m.meal.key,
-  }));
+import { FoodPicker, MacroBars, MacroLine, fmtKcal, fromPlan } from "./shared";
 
 /** Päiväkirjan rivi: grammojen tai ravintoarvojen muokkaus ja poisto. */
 function EntryRow({ e, onSave, onDelete }: { e: DiaryEntry; onSave: (e: DiaryEntry) => void; onDelete: () => void }) {

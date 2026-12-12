@@ -18,6 +18,7 @@ import {
 import { oneOf } from "../../parse";
 import { macrosFor, searchFoods, type Food, type Macros } from "../../diet/foods";
 import type { NewEntry } from "../../diet/repo";
+import type { PlannedMeal } from "../../diet/planner";
 import { fmtNum } from "../../training/format";
 import { NumInput } from "../training/shared";
 
@@ -393,3 +394,18 @@ export function FoodPicker({
     </div>
   );
 }
+
+/** Suunnitellun aterian rivit päiväkirjaan ("Söin tämän"). */
+export const fromPlan = (date: string, m: PlannedMeal): NewEntry[] =>
+  m.items.map((it) => ({
+    date,
+    slot: m.slot,
+    name: it.food.name,
+    kcal: it.kcal,
+    protein: it.protein,
+    carbs: it.carbs,
+    fat: it.fat,
+    foodKey: it.food.key,
+    grams: it.grams,
+    planMeal: m.meal.key,
+  }));

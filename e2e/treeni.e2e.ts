@@ -18,11 +18,12 @@ for (const day of DAYS) {
     await expect(page.getByText("Esikatselu")).toBeVisible();
     await page.getByRole("button", { name: "Luo ohjelma" }).click();
 
-    // Treeni > Tänään näyttää seuraavan treenin. Lepopäivänä painike on "Treenaa silti nyt".
-    const start = page.getByRole("button", { name: /^(Aloita treeni|Treenaa silti nyt)$/ });
+    // Ohjelman luonnin jälkeen palataan Tänään-sivulle. Lepopäivänä painike on "Treenaa silti".
+    const start = page.getByRole("button", { name: /^(Aloita treeni|Treenaa silti)$/ });
     await expect(start).toBeVisible();
     await start.click();
-    // Päivän vire -kysymys
+    // Aloituskysely: aika ja päivän vire; Ohita aloittaa kysymättä virettä
+    await page.getByRole("group", { name: "Aikabudjetti" }).getByRole("button", { name: /^Koko treeni/ }).click();
     await page.getByRole("button", { name: "Ohita", exact: true }).click();
 
     // Ensimmäinen sarja: paino ja toistot, merkitään tehdyksi
@@ -36,7 +37,9 @@ for (const day of DAYS) {
     await expect(page.getByText("Treeni tallennettu")).toBeVisible();
     await page.getByRole("button", { name: "Valmis" }).click();
 
-    // Historia näyttää tallennetun treenin
+    // Valmis palaa Tänään-sivulle; Treeni > Historia näyttää tallennetun treenin
+    await expect(page.locator(".home")).toContainText("Treenattu tänään");
+    await page.getByRole("tab", { name: "Treeni" }).click();
     await page.getByRole("tab", { name: "Historia" }).click();
     const item = page.locator(".history-list .item").first();
     await expect(item).toContainText(/Koko keho|Ylävartalo|Alavartalo/);

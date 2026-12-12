@@ -72,6 +72,7 @@ describe("progressio omilla painoilla", () => {
     const tempo = suggest("hauiskaanto", t, [sets(3 + EXTRA_SETS, cap, 20)], { inventory: home });
     expect(tempo.sets).toHaveLength(3 + EXTRA_SETS);
     expect(tempo.note).toContain("laskuvaihe");
+    expect(tempo.tempo).toBe("3-1-1-0");
   });
 
   it("lisäsarjan jälkeen toistot nousevat taas ylärajasta", () => {

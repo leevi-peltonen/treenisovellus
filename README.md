@@ -159,7 +159,13 @@ toistoalueet, lepoajat ja arvioidut aloituspainot.
   karsitaan vasta muiden apuliikkeiden jälkeen.
 - **Treenin aikana**: liikkeen voi vaihtaa vain tähän treeniin, ja **Treenitila** näyttää liikkeen
   isona koko ikkunassa. Näppäimet: välilyönti = sarja tehty, ↑/↓ = toistot, ←/→ = paino,
-  Enter = seuraava liike, Esc = poistu.
+  Enter = seuraava liike, T = tempometronomi, Esc = poistu.
+- **Tempo** (`src/training/tempo.ts`): kun paino, toistot ja sarjat ovat täynnä, progressio ehdottaa
+  tempoa 3-1-1-0. Treenitilan metronomi soittaa lasku- ja nostovaiheen ja laskee toistot; sen voi
+  käynnistää käsin mille tahansa liikkeelle.
+- **Ääniohjaus** (`src/voice.ts`, Asetukset → Ääniohjaus): treenitilassa liike, sarja, toistot, paino ja
+  levon loppu puheena, ohjatussa venyttelyssä venytys, puolen vaihto ja loppu. Vaatii Windowsin
+  suomenkielisen puheäänen; ilman sitä käytetään äänimerkkejä.
 - **Tuntuma ja vire** (`src/training/prefs.ts`): liikkeen jälkeen valitaan kevyt, sopiva tai raskas;
   kevyen jälkeen paino nousee enemmän, raskaan jälkeen pysyy. Ennen treeniä kysytään uni ja energia
   (voi ohittaa tai kytkeä pois Asetuksissa); huonona päivänä apuliikkeistä lähtee sarja eivätkä painot nouse.

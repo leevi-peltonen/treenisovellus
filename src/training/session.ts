@@ -45,6 +45,8 @@ export interface DraftExercise {
   feel?: Feel;
   /** Ryhtiosion liike (#87), ei ohjelmassa. */
   posture?: boolean;
+  /** Ehdotettu tempo (#89). */
+  tempo?: string;
 }
 
 export interface WorkoutDraft {
@@ -101,6 +103,8 @@ export interface PlanItem extends PlannedExercise {
   setup: string | null;
   /** Ryhtiosion liike (#87): lisätään päivän loppuun, ei tallennu ohjelmaan. */
   posture?: boolean;
+  /** Ehdotettu tempo (#89). */
+  tempo?: string;
 }
 
 export interface DayPlan {
@@ -195,6 +199,7 @@ export async function planDayFull(day: ProgramDay, opts: PlanOptions = {}): Prom
       weightKg: e.weightKg,
       advice: s.advice,
       note: s.note,
+      ...(s.tempo ? { tempo: s.tempo } : {}),
       suggested: s.sets,
       previous: h[0] ?? null,
       warmups: [],
@@ -297,6 +302,7 @@ export async function buildDraft(
       rows: toRows(p.suggested),
       warmups: p.warmups.length ? toRows(p.warmups) : undefined,
       ...(p.posture ? { posture: true } : {}),
+      ...(p.tempo ? { tempo: p.tempo } : {}),
     })),
   };
 }

@@ -164,7 +164,9 @@ export function DayPlanList({ plan, compact = false }: { plan: PlanItem[]; compa
               {p.sets} × {fmtRange(p.slug, p.repsMin, p.repsMax)} · lepo {fmtRest(p.restSec)}
               {p.previous ? ` · viimeksi ${fmtSets(p.slug, p.previous)}` : ""}
             </div>
-            {(p.setup || p.warmups.length > 0) && <div className="sub setup">{[p.setup, warmupText(p.warmups)].filter(Boolean).join(" · ")}</div>}
+            {(p.setup || p.warmups.length > 0 || p.tempo) && (
+              <div className="sub setup">{[p.tempo && `Tempo ${p.tempo}`, p.setup, warmupText(p.warmups)].filter(Boolean).join(" · ")}</div>
+            )}
           </li>
         ))}
       </ul>
@@ -193,6 +195,7 @@ export function DayPlanList({ plan, compact = false }: { plan: PlanItem[]; compa
               <strong>{suggestionText(p)}</strong>{" "}
               <AdviceBadge advice={p.advice} note={p.note} />
               <div className="sub">{p.note}</div>
+              {p.tempo && <div className="sub setup">Tempo {p.tempo}</div>}
               {p.setup && <div className="sub setup">{p.setup}</div>}
               {p.warmups.length > 0 && <div className="sub setup">{warmupText(p.warmups)}</div>}
             </td>

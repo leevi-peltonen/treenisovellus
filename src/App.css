@@ -605,3 +605,10 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
 .home-macro { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
 .home-macro strong { font-size: 1.15rem; }
 .home-macro strong.over { color: var(--danger); }
+
+/* Tempometronomi (#89) */
+.metronome { display: flex; gap: 0.8rem; align-items: stretch; margin: 0.6rem 0; }
+.metronome-bar { width: 14px; min-height: 64px; border-radius: 7px; background: var(--soft); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.metronome-fill { position: absolute; left: 0; right: 0; top: 0; background: var(--accent); transition: height 40ms linear; }
+.metronome-info { display: flex; flex-direction: column; gap: 0.3rem; justify-content: center; }
+.metronome-state { font-size: 1.3rem; font-weight: 600; }

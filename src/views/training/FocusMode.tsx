@@ -10,6 +10,7 @@ import { exerciseName } from "./shared";
 import { RestTimer, type RestState } from "./rest";
 import { FEELS, FEEL_LABEL } from "../../training/prefs";
 import { exerciseCue, hush, say, setCue } from "../../voice";
+import Metronome from "./Metronome";
 
 /** Nykyinen sarja: ensin tekemättömät lämmittelysarjat, sitten työsarjat. */
 function currentSet(draft: WorkoutDraft, ei: number): { warmup: boolean; si: number } | null {
@@ -49,6 +50,7 @@ export default function FocusMode({
   onExit: () => void;
 }) {
   const [ei, setEi] = useState(() => Math.max(0, firstOpen(draft)));
+  const [metronome, setMetronome] = useState(false);
   const ex = draft.exercises[ei];
   const cur = currentSet(draft, ei);
   const row = cur ? (cur.warmup ? ex.warmups![cur.si] : ex.rows[cur.si]) : null;
@@ -86,7 +88,11 @@ export default function FocusMode({
   }, [ei, ex, cue, rest.endsAt]);
   useEffect(() => hush, []);
 
+  // Metronomi pysähtyy, kun sarja merkitään tehdyksi tai liike vaihtuu.
+  useEffect(() => setMetronome(false), [ei]);
+
   const markDone = () => {
+    setMetronome(false);
     if (!cur) return;
     if (cur.warmup) onUpdate((d) => void (d.exercises[ei].warmups![cur.si].done = true));
     else onDone(ei, cur.si);
@@ -133,6 +139,8 @@ export default function FocusMode({
         ArrowLeft: () => changeWeight(-1),
         Enter: nextExercise,
         Escape: onExit,
+        t: () => setMetronome((on) => !on),
+        T: () => setMetronome((on) => !on),
       };
       // Tuntuma (#45) numeroilla 1–3, kun liikkeen sarjat on tehty.
       FEELS.forEach((f, i) => (actions[String(i + 1)] = () => ex.rows.every((r) => r.done) && onUpdate((d) => void (d.exercises[ei].feel = f))));
@@ -202,6 +210,7 @@ export default function FocusMode({
                 )}
               </div>
               {setup && <p className="focus-setup">{setup}</p>}
+              <Metronome tempo={ex.tempo} running={metronome} onToggle={() => setMetronome((on) => !on)} />
               <button className="btn primary big focus-done" onClick={markDone}>
                 ✓ Sarja tehty (välilyönti)
               </button>

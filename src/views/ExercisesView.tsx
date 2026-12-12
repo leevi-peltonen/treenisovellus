@@ -103,16 +103,15 @@ function ExerciseBrowser({ switcher }: { switcher: ReactNode }) {
             </button>
           ))}
         </div>
-        <div className="chips">
-          <button className={filter.equipment === null ? "chip active" : "chip"} onClick={() => update({ equipment: null })}>
-            Kaikki välineet
-          </button>
+        {/* Välinesuodatin valikkona (#112): listaan mahtuu enemmän liikkeitä pienessä ikkunassa. */}
+        <select aria-label="Väline" value={filter.equipment ?? ""} onChange={(e) => update({ equipment: e.target.value || null })}>
+          <option value="">Kaikki välineet</option>
           {equipmentChoices.map((eq) => (
-            <button key={eq} className={filter.equipment === eq ? "chip active" : "chip"} onClick={() => update({ equipment: eq })}>
+            <option key={eq} value={eq}>
               {capitalize(eq)}
-            </button>
+            </option>
           ))}
-        </div>
+        </select>
         {isFilterActive(filter) && (
           <button className="link small" onClick={() => setFilter(EMPTY_FILTER)}>
             Tyhjennä haku ja suodattimet

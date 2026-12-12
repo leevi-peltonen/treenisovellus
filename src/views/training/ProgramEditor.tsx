@@ -27,8 +27,9 @@ import { repRange } from "../../training/generator";
 import { ConfirmButton, ExerciseLink, NumInput, exerciseName } from "./shared";
 import { BALANCE_LABEL, REGIONS, balanceOf, balanceWarnings, plannedWeeklySets, targetRange } from "../../training/muscles";
 import { fmtNum } from "../../training/format";
+import ProgramOverview from "./ProgramOverview";
 
-/** Ohjelman tarkastelu ja säätö. Kaikki on valmiiksi täytetty, säätäminen on vapaaehtoista. */
+/** Ohjelman tarkastelu ja säätö. Oletuksena luettava näkymä; muokkain aukeaa Muokkaa-napista (#112). */
 export default function ProgramEditor({
   program,
   programs,
@@ -50,17 +51,37 @@ export default function ProgramEditor({
     }).catch((e) => setError(String(e?.message ?? e)));
   const [name, setName] = useState(program.name);
   const [newDay, setNewDay] = useState("");
+  const [editing, setEditing] = useState(false);
 
   const toggleWeekday = (d: number) => {
     const w = program.weekdays.includes(d) ? program.weekdays.filter((x) => x !== d) : [...program.weekdays, d];
     if (w.length) run(setProgramWeekdays(program.id, w));
   };
 
+  if (!editing)
+    return (
+      <>
+        {error && <p className="error">{error}</p>}
+        <ProgramOverview
+          program={program}
+          programs={programs}
+          balance={<MuscleBalance program={program} />}
+          run={run}
+          onEdit={() => setEditing(true)}
+          onSelect={onSelect}
+          onNew={onNew}
+        />
+      </>
+    );
+
   return (
     <div className="program-editor">
       {error && <p className="error">{error}</p>}
       <section className="program-head">
         <div className="row">
+          <button className="btn primary" onClick={() => setEditing(false)}>
+            ✓ Valmis
+          </button>
           <select value={program.id} onChange={(e) => onSelect(Number(e.target.value))} aria-label="Valitse ohjelma">
             {programs.map((p) => (
               <option key={p.id} value={p.id}>

@@ -108,6 +108,7 @@ Tietokanta tallentuu kansioon `%APPDATA%\fi.leevi.treenisovellus\treeni.db`.
 8. ✅ Ryhti ja kotitreeni: ryhtiliikkeet ja ryhtiosio, ääniohjaus, tempometronomi ja kuntopiiri
 9. ✅ Arki ja laatu: Tänään-etusivu, tietojen vienti, animaatioiden automaattitarkistus ja päästä päähän -testit
 10. ✅ Puhelinsovellus: viikon ostoslista iPhonessa, siirto QR-koodilla
+11. ✅ Selkeämpi käyttöliittymä: Tänään-koti, asetukset ⚙-sivulla, neljä päävälilehteä, muokkaustyökalut napin takana
 
 ## 3D-animaatiot
 

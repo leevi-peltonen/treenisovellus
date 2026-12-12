@@ -1,0 +1,3 @@
+# Migraatiot aina LF-rivinvaihdoilla: sqlx tallentaa SQL-tekstin tarkisteen tietokantaan,
+# eikä Windowsin core.autocrlf saa muuttaa sitä (ks. src-tauri/src/migration_repair.rs).
+src-tauri/migrations/*.sql text eol=lf

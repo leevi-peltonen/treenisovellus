@@ -13,7 +13,7 @@ use tauri::plugin::{Builder, TauriPlugin};
 use tauri::{AppHandle, Manager, Runtime};
 
 /// Tietokantatiedoston nimi sovelluksen asetuskansiossa (sama kuin `DB_URL`).
-const DB_FILE: &str = "treeni.db";
+pub(crate) const DB_FILE: &str = "treeni.db";
 const CONFIG_FILE: &str = "varmuuskopio.json";
 const PENDING_RESTORE: &str = "palautus-odottaa.db";
 const MIGRATION_MARKER: &str = "migraatiot.txt";
@@ -114,6 +114,20 @@ fn list_files(dir: &Path) -> Vec<BackupFile> {
     files
 }
 
+/// Kopioi suljetun tietokannan (ja mahdollisen WAL-tiedoston) varmuuskopiokansioon
+/// nimellä `<etuliite>-<aikaleima>.db`.
+pub(crate) fn copy_db(data: &Path, prefix: &str) -> Result<(), String> {
+    let dir = backup_dir(data);
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let target = dir.join(format!("{prefix}-{}.db", utc_stamp()));
+    fs::copy(data.join(DB_FILE), &target).map_err(|e| e.to_string())?;
+    let wal = data.join(format!("{DB_FILE}-wal"));
+    if wal.exists() {
+        fs::copy(&wal, format!("{}-wal", target.to_string_lossy())).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 /// Kopioi tietokannan (ja mahdollisen WAL-tiedoston) ennen kuin uudet migraatiot ajetaan.
 /// Tietokanta ei ole tässä vaiheessa vielä auki, joten tiedostokopio on eheä.
 fn backup_before_migrations(data: &Path, migration_count: usize) -> Result<(), String> {
@@ -121,14 +135,7 @@ fn backup_before_migrations(data: &Path, migration_count: usize) -> Result<(), S
     let db = data.join(DB_FILE);
     let previous = fs::read_to_string(&marker).ok().and_then(|s| s.trim().parse::<usize>().ok());
     if db.exists() && previous != Some(migration_count) {
-        let dir = backup_dir(data);
-        fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        let target = dir.join(format!("ennen-paivitysta-{}.db", utc_stamp()));
-        fs::copy(&db, &target).map_err(|e| e.to_string())?;
-        let wal = data.join(format!("{DB_FILE}-wal"));
-        if wal.exists() {
-            fs::copy(&wal, format!("{}-wal", target.to_string_lossy())).map_err(|e| e.to_string())?;
-        }
+        copy_db(data, "ennen-paivitysta")?;
     }
     if data.exists() {
         fs::write(&marker, migration_count.to_string()).map_err(|e| e.to_string())?;

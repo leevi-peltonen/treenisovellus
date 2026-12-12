@@ -3,6 +3,7 @@ import { MIN_KCAL, bmiOf, calcTargets, cycleTargets, isComplete, suggestActivity
 import type { Food } from "../diet/foods";
 import { allFoods, getDietProfile, trainingInfo } from "../diet/repo";
 import { FILTER_KEY, NO_FILTER, parseFilter, type FoodFilter } from "../diet/filter";
+import { DEFAULT_HOUSEHOLD, HOUSEHOLD_KEY, parseHousehold, type Household } from "../diet/household";
 import { CYCLE_KEY, closeAdapt, pendingAdapt, rejectAdapt, runAdaptive, type AdaptRecord } from "../diet/adapt";
 import { isoWeekday, todayIso } from "../training/dates";
 import { getActiveProgram, getSetting, listWorkouts } from "../training/repo";
@@ -38,6 +39,7 @@ export default function DietView() {
   const [adapt, setAdapt] = useState<AdaptRecord | null>(null);
   const [days, setDays] = useState<TrainingDays | null>(null);
   const [filter, setFilter] = useState<FoodFilter>(NO_FILTER);
+  const [household, setHousehold] = useState<Household>(DEFAULT_HOUSEHOLD);
 
   const reload = useCallback(async () => {
     try {
@@ -47,8 +49,15 @@ export default function DietView() {
       if (isComplete(p) && (await runAdaptive(p, todayIso()))) p = await getDietProfile();
       setAdapt(await pendingAdapt());
       // Treeni- ja lepopäivän tavoitteet (#53), oletuksena päällä
-      const [program, workouts, cycle, rawFilter] = await Promise.all([getActiveProgram(), listWorkouts(), getSetting(CYCLE_KEY), getSetting(FILTER_KEY)]);
+      const [program, workouts, cycle, rawFilter, rawHousehold] = await Promise.all([
+        getActiveProgram(),
+        listWorkouts(),
+        getSetting(CYCLE_KEY),
+        getSetting(FILTER_KEY),
+        getSetting(HOUSEHOLD_KEY),
+      ]);
       setFilter(parseFilter(rawFilter));
+      setHousehold(parseHousehold(rawHousehold));
       setDays(
         program && cycle !== "0" ? { weekdays: program.weekdays, startDate: program.startDate, done: new Set(workouts.map((w) => w.date)) } : null,
       );
@@ -142,8 +151,10 @@ export default function DietView() {
         </div>
       )}
 
-      {tab === "today" && <TodayDiet profile={profile} targetsFor={targetsFor} dayKind={dayKind} foods={foods} filter={filter} />}
-      {tab === "week" && <WeekPlan profile={profile} targetsFor={targetsFor} dayKind={dayKind} filter={filter} />}
+      {tab === "today" && (
+        <TodayDiet profile={profile} targetsFor={targetsFor} dayKind={dayKind} foods={foods} filter={filter} household={household} base={targets} />
+      )}
+      {tab === "week" && <WeekPlan profile={profile} targetsFor={targetsFor} dayKind={dayKind} filter={filter} household={household} base={targets} />}
       {tab === "foods" && <FoodsView foods={foods} onChanged={reload} />}
     </div>
   );

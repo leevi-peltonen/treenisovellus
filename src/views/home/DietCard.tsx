@@ -3,12 +3,13 @@ import { calcTargets, cycleTargets, isComplete, mealsPerDayOf, MIN_KCAL, SLOT_LA
 import { sumMacros } from "../../diet/foods";
 import { candidatesFor, planDay, type PlannedMeal } from "../../diet/planner";
 import { FILTER_KEY, parseFilter, type FoodFilter } from "../../diet/filter";
+import { HOUSEHOLD_KEY, parseHousehold } from "../../diet/household";
 import { CYCLE_KEY, closeAdapt, pendingAdapt, rejectAdapt, runAdaptive, type AdaptRecord } from "../../diet/adapt";
 import { addEntries, getDietProfile, listDiary, planChoices, setPlanChoice, type DiaryEntry } from "../../diet/repo";
 import { getSetting } from "../../training/repo";
-import { todayIso } from "../../training/dates";
+import { todayIso, weekStart } from "../../training/dates";
 import { fmtNum } from "../../training/format";
-import { fmtKcal, fromPlan } from "../diet/shared";
+import { batchNote, fmtKcal, fromPlan } from "../diet/shared";
 
 interface DietData {
   profile: CompleteProfile;
@@ -46,18 +47,20 @@ export default function DietCard({
       if (!isComplete(p)) return setData("puuttuu");
       if (await runAdaptive(p, today)) p = await getDietProfile();
       if (!isComplete(p)) return setData("puuttuu");
-      const [entries, choices, rawFilter, cycle, adapt] = await Promise.all([
+      const [entries, choices, rawFilter, cycle, adapt, rawHousehold] = await Promise.all([
         listDiary(today),
-        planChoices(today, today),
+        // Satsiruoan tähde riippuu viikon aiemmista valinnoista.
+        planChoices(weekStart(today), today),
         getSetting(FILTER_KEY),
         getSetting(CYCLE_KEY),
         pendingAdapt(),
+        getSetting(HOUSEHOLD_KEY),
       ]);
       const base = calcTargets(p);
       // Treeni- ja lepopäivän tavoite (#53) samalla säännöllä kuin Ruokavalio-välilehdellä.
       const t = training === null || cycle === "0" ? base : cycleTargets(base, training, trainingDays, MIN_KCAL[p.sex]);
       const filter = parseFilter(rawFilter);
-      const plan = planDay(today, t, mealsPerDayOf(p), p.style, choices.get(today) ?? {}, filter);
+      const plan = planDay(today, t, mealsPerDayOf(p), p.style, choices.get(today) ?? {}, filter, { household: parseHousehold(rawHousehold), base, choices });
       setData({ profile: p, entries, meals: plan.meals, kcal: t.kcal, protein: t.protein, filter, adapt });
       setError(null);
     } catch (e) {
@@ -131,6 +134,7 @@ export default function DietCard({
         <div className="home-meal">
           <span className="eyebrow">Seuraavaksi · {SLOT_LABELS[next.slot]}</span>
           <strong>{next.meal.name}</strong>
+          {next.batch && <span className="muted small">{batchNote(next, today)}</span>}
           <span className="muted small">
             {fmtKcal(next.totals.kcal)} · P {fmtNum(next.totals.protein, 0)} g
           </span>

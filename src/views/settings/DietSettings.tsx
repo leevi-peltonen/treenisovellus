@@ -7,6 +7,8 @@ import { fmtNum } from "../../training/format";
 import { NumInput } from "../training/shared";
 import { ProfileFields, TargetsBreakdown, fmtKcal } from "../diet/shared";
 import FilterFields from "../diet/FilterFields";
+import HouseholdFields from "../diet/HouseholdFields";
+import { DEFAULT_HOUSEHOLD, HOUSEHOLD_KEY, parseHousehold, type Household } from "../../diet/household";
 import { useDietProfile } from "./useDietProfile";
 
 /** Ruokavalion asetukset: ateriarytmi, makrot, treeni- ja lepopäivät sekä hinta ja allergiat. */
@@ -15,12 +17,14 @@ export default function DietSettings() {
   const [cycling, setCycling] = useState(true);
   const [hasProgram, setHasProgram] = useState(false);
   const [filter, setFilter] = useState<FoodFilter>(NO_FILTER);
+  const [household, setHousehold] = useState<Household>(DEFAULT_HOUSEHOLD);
 
   const reload = useCallback(() => {
-    Promise.all([getSetting(CYCLE_KEY), getSetting(FILTER_KEY), getActiveProgram()])
-      .then(([cycle, raw, program]) => {
+    Promise.all([getSetting(CYCLE_KEY), getSetting(FILTER_KEY), getActiveProgram(), getSetting(HOUSEHOLD_KEY)])
+      .then(([cycle, raw, program, rawHousehold]) => {
         setCycling(cycle !== "0");
         setFilter(parseFilter(raw));
+        setHousehold(parseHousehold(rawHousehold));
         setHasProgram(!!program);
       })
       .catch(() => undefined);
@@ -52,6 +56,7 @@ export default function DietSettings() {
             </p>
           </fieldset>
           <FilterFields filter={filter} style={p.style} onSaved={reload} />
+          <HouseholdFields household={household} ownKcal={targets?.kcal ?? null} onSaved={reload} />
           {template && (
             <details className="settings-more">
               <summary>Lisäasetukset: makrot</summary>

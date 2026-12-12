@@ -69,3 +69,31 @@ test("ostoslista puhelimeen: QR-koodi aukeaa", async ({ page }) => {
   await dialog.getByRole("button", { name: "Sulje" }).click();
   await expect(dialog).toHaveCount(0);
 });
+
+test("satsiruoat: talouden syöjä ja tähteet viikkonäkymässä", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ota ruokavalio käyttöön" }).click();
+  await page.getByRole("button", { name: "Mies", exact: true }).click();
+  await page.getByLabel("Syntymävuosi").fill("1995");
+  await page.getByLabel("Pituus").fill("180");
+  await page.getByLabel("Paino").fill("80");
+  await page.getByRole("button", { name: "Aloita ruokavalio" }).click();
+
+  // Päivän näkymässä lämmin ateria on kokkaus tai tähde.
+  await expect(page.locator(".batch-note").first()).toBeVisible();
+
+  await page.getByRole("tab", { name: "Asetukset" }).click();
+  await page.getByRole("navigation", { name: "Asetusryhmät" }).getByRole("button", { name: "Ruokavalio" }).click();
+  await page.getByRole("button", { name: "+ Aikuinen nainen" }).click();
+  await expect(page.getByLabel("Syöjän nimi")).toHaveValue("Aikuinen nainen");
+  await page.screenshot({ path: "test-results/satsiruoat-asetukset.png", fullPage: true });
+
+  await page.getByRole("tab", { name: "Ruokavalio" }).click();
+  await page.getByRole("tab", { name: "Viikko" }).click();
+  await expect(page.getByText(/koko taloudelle \(2 syöjää\)/)).toBeVisible();
+  await expect(page.locator(".week-table .batch-note", { hasText: "Kokkaa" }).first()).toBeVisible();
+  await expect(page.locator(".week-table .batch-note", { hasText: "Tähde" }).first()).toBeVisible();
+  await page.getByLabel("Vain tulevat päivät").uncheck();
+  await expect(page.locator(".shopping").getByText(/× (rasia|pussi|tölkki|purkki|paketti|pakaste)/).first()).toBeVisible();
+  await page.screenshot({ path: "test-results/satsiruoat-viikko.png", fullPage: true });
+});

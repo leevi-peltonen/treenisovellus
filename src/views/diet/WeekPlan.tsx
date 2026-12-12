@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { RHYTHMS, SLOT_LABELS, mealsPerDayOf, type CompleteProfile, type Slot, type Targets } from "../../diet/calc";
 import { CATEGORY_LABELS, type FoodCategory, type Macros } from "../../diet/foods";
-import { amountLabel, planDay, shoppingList } from "../../diet/planner";
+import { planDay, shoppingAmountLabel, shoppingList } from "../../diet/planner";
 import { swapLabels, type FoodFilter } from "../../diet/filter";
+import type { Household } from "../../diet/household";
 import { dailyTotals, planChoices } from "../../diet/repo";
 import { addDays, formatShort, todayIso, weekStart } from "../../training/dates";
 import { fmtNum } from "../../training/format";
 import { toSharedList } from "../../shopping/fromDiet";
-import { fmtKcal } from "./shared";
+import { batchNote, fmtKcal } from "./shared";
 import { PhoneShareDialog } from "./PhoneShare";
 
 /** Viikon ateriasuunnitelma ja siitä koottu ostoslista. */
@@ -16,11 +17,16 @@ export default function WeekPlan({
   targetsFor,
   dayKind,
   filter,
+  household,
+  base,
 }: {
   profile: CompleteProfile;
   targetsFor: (date: string) => Targets;
   dayKind: (date: string) => "treeni" | "lepo" | null;
   filter: FoodFilter;
+  household: Household;
+  /** Perustavoite ilman treeni- ja lepopäivän vaihtelua, satsiruokien mitoitukseen. */
+  base: Targets;
 }) {
   const today = todayIso();
   const [start, setStart] = useState(weekStart(today));
@@ -45,8 +51,8 @@ export default function WeekPlan({
   const rhythm = RHYTHMS[mealsPerDayOf(profile)];
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(start, i)), [start]);
   const plans = useMemo(
-    () => days.map((d) => planDay(d, targetsFor(d), mealsPerDayOf(profile), profile.style, choices.get(d) ?? {}, filter)),
-    [days, targetsFor, profile, choices, filter],
+    () => days.map((d) => planDay(d, targetsFor(d), mealsPerDayOf(profile), profile.style, choices.get(d) ?? {}, filter, { household, base, choices })),
+    [days, targetsFor, profile, choices, filter, household, base],
   );
   const list = useMemo(() => shoppingList(onlyUpcoming ? plans.filter((p) => p.date >= today) : plans), [plans, onlyUpcoming, today]);
   const shared = useMemo(() => toSharedList(start, list), [start, list]);
@@ -99,8 +105,9 @@ export default function WeekPlan({
                     {dayKind(p.date) && <span className="sub">{dayKind(p.date) === "treeni" ? "treenipäivä" : "lepopäivä"}</span>}
                   </td>
                   {p.meals.map((m) => (
-                    <td key={m.slot}>
+                    <td key={m.slot} className={m.batch ? (m.batch.cook ? "batch-cook" : "batch-leftover") : undefined}>
                       <span>{m.meal.name}</span>
+                      {m.batch && <span className="sub batch-note">{batchNote(m, p.date)}</span>}
                       {m.meal.swaps && <span className="sub swap-note">{swapLabels(m.meal).join(", ")}</span>}
                       <span className="sub">{fmtKcal(m.totals.kcal)}</span>
                     </td>
@@ -115,7 +122,11 @@ export default function WeekPlan({
             })}
           </tbody>
         </table>
-        <p className="hint-text">Ateriaa voi vaihtaa Päivä-näkymässä tai Tänään-sivulla. Sovellus valitsee loput itse ja skaalaa annokset tavoitteeseesi.</p>
+        <p className="hint-text">
+          Ateriaa voi vaihtaa Päivä-näkymässä tai Tänään-sivulla. Sovellus valitsee loput itse ja skaalaa annokset tavoitteeseesi.
+          {household.batch !== "pois" &&
+            ` Lämpimät ruoat kokataan satseina${household.members.length ? ` koko taloudelle (${household.members.length + 1} syöjää)` : ""}, ja tähteet täyttävät seuraavat ateriat.`}
+        </p>
       </div>
 
       <div className="panel">
@@ -132,6 +143,9 @@ export default function WeekPlan({
           </button>
         </header>
         {sharing && <PhoneShareDialog list={shared} onClose={() => setSharing(false)} />}
+        {household.members.length > 0 && household.batch !== "pois" && (
+          <p className="hint-text">{household.batch === "molemmat" ? "Lounaat ja päivälliset" : "Päivälliset"} ovat listalla koko taloudelle, muut ateriat vain sinulle.</p>
+        )}
         {list.length === 0 ? (
           <p className="muted">Viikon päivät ovat jo menneet.</p>
         ) : (
@@ -145,7 +159,7 @@ export default function WeekPlan({
                       <label>
                         <input type="checkbox" checked={checked.includes(x.food.key)} onChange={() => toggle(x.food.key)} />
                         <span>{x.food.name}</span>
-                        <span className="sub">{amountLabel(x.food, x.grams)}</span>
+                        <span className="sub">{shoppingAmountLabel(x.food, x.grams)}</span>
                       </label>
                     </li>
                   ))}

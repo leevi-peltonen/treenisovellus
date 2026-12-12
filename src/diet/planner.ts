@@ -2,12 +2,16 @@
  * Ateriasuunnitelma: sovellus valitsee jokaiselle aterialle ruoan ateriapankista ja skaalaa
  * annokset niin, että päivä osuu kaloritavoitteeseen. Valinta riippuu päivämäärästä, joten
  * sama päivä näyttää aina samalta, mutta päivät vaihtelevat.
+ *
+ * Satsiruoat (#121): lämpimät ruoat kokataan kerralla koko taloudelle pakkauskokojen mukaan, ja
+ * tähteet täyttävät seuraavat lounaat ja päivälliset. Ketju alkaa joka viikon maanantaista.
  */
 import { RHYTHMS, type DietStyle, type MealsPerDay, type Slot, type Targets } from "./calc";
 import { CATEGORY_ORDER, builtinFood, macrosFor, sumMacros, type Food, type Macros } from "./foods";
 import { MEALS, type MealDef } from "./meals";
 import { NO_FILTER, adaptMeal, serializeFilter, type FoodFilter } from "./filter";
-import { addDays, daysBetween } from "../training/dates";
+import { BATCH_SLOTS, householdKcal, type Household } from "./household";
+import { addDays, daysBetween, weekStart } from "../training/dates";
 
 const EPOCH_MONDAY = "2024-01-01";
 
@@ -25,6 +29,43 @@ export interface PlannedMeal {
   totals: Macros;
   /** Käyttäjä vaihtoi aterian itse. */
   chosen: boolean;
+  /** Satsiruoan kokkauskerta tai tähde. */
+  batch?: BatchInfo;
+  /** Mitä aterialle ostetaan, jos eri kuin oma annos: koko satsi kokkauskerralla, tähteelle ei mitään. */
+  shop?: PlannedItem[];
+}
+
+export interface BatchInfo {
+  /** Kokkauskerta (true) vai tähde (false). */
+  cook: boolean;
+  cookDate: string;
+  cookSlot: Slot;
+  /** Montako ateriaa satsi riittää koko taloudelle tällä viikolla. */
+  meals: number;
+  /** Monesko satsin ateria tämä on (1 = kokkauskerta). */
+  index: number;
+  /** Ateriat, jotka satsista jää viikon loppuun mennessä yli (voi pakastaa). */
+  spare: number;
+  /** Reseptin kerroin, 2 = tuplasatsi. */
+  multiplier: number;
+  /** Mikä satsi on, esim. "vuoka". */
+  label: string;
+  /** Oma annos osuutena koko satsista. */
+  share: number;
+  /** Koko satsin ainekset. */
+  pot: PlannedItem[];
+}
+
+/** Satsiruokien laskentaan tarvittavat tiedot. Ilman tätä jokainen ateria suunnitellaan erikseen. */
+export interface BatchContext {
+  household: Household;
+  /**
+   * Perustavoite ilman treeni- ja lepopäivän vaihtelua. Satsit valitaan ja mitoitetaan sillä,
+   * jotta tähde on sama, katsoipa suunnitelmaa miltä viikon päivältä tahansa.
+   */
+  base: Pick<Targets, "kcal" | "protein">;
+  /** Käyttäjän vaihtamat ateriat päivittäin, vähintään viikon maanantaista suunniteltavaan päivään. */
+  choices: Map<string, Partial<Record<Slot, string>>>;
 }
 
 export interface DayPlan {
@@ -75,6 +116,12 @@ export function candidatesFor(slot: Slot, style: DietStyle, filter: FoodFilter =
     .sort((a, b) => a.name.localeCompare(b.name, "fi"));
 }
 
+/** Käyttäjän valitsema ateria, jos se sopii aterialle, ruokavalioon ja ruokarajoituksiin. */
+function ownChoice(key: string | undefined, slot: Slot, style: DietStyle, filter: FoodFilter): MealDef | undefined {
+  const own = key ? plannedMealByKey(key, filter) : undefined;
+  return own && own.slots.includes(slot) && (style !== "kasvis" || mealIsVeg(own)) ? own : undefined;
+}
+
 /** FNV-1a ja loppusekoitus (murmur3 fmix): pelkän FNV:n alimmat bitit vaihtelevat liian vähän. */
 function hash(s: string): number {
   let h = 0x811c9dc5;
@@ -118,15 +165,21 @@ function chooseMeals(
   filter: FoodFilter,
   targets: Pick<Targets, "kcal" | "protein">,
   choices: Partial<Record<Slot, string>>,
+  fixed: Partial<Record<Slot, MealDef>> = {},
 ): { meal: MealDef; chosen: boolean }[] {
   const proteinShare = targets.kcal > 0 ? (targets.protein * 4) / targets.kcal : 0.25;
   const weekday = ((daysBetween(EPOCH_MONDAY, date) % 7) + 7) % 7;
   const yesterday = weekday > 0 ? new Set(chooseMeals(addDays(date, -1), mealsPerDay, style, filter, targets, {}).map((x) => x.meal.key)) : new Set<string>();
   const used = new Set<string>();
   return RHYTHMS[mealsPerDay].map(({ slot, share }) => {
+    // Satsiruoka on valittu jo viikon ketjussa.
+    const set = fixed[slot];
+    if (set) {
+      used.add(set.key);
+      return { meal: set, chosen: false };
+    }
     // Rajoitusten takia pois jäänyt oma valinta ei kelpaa, jolloin sovellus valitsee aterian itse.
-    const own = choices[slot] ? plannedMealByKey(choices[slot]!, filter) : undefined;
-    const valid = own && own.slots.includes(slot) && (style !== "kasvis" || mealIsVeg(own)) ? own : undefined;
+    const valid = ownChoice(choices[slot], slot, style, filter);
     let meal = valid;
     if (!meal) {
       const top = shortlist(slot, style, filter, proteinShare, targets.kcal * share);
@@ -162,6 +215,118 @@ function scaleMeal(meal: MealDef, factor: number): PlannedItem[] {
   });
 }
 
+/** Satsin oma annos: grammat pyöristetään, mutta kappaletavaraa ei, koska vuoasta otetaan lusikalla. */
+function plateGrams(g: number): number {
+  if (g < 20) return Math.round(g);
+  if (g < 100) return Math.round(g / 5) * 5;
+  return Math.round(g / 10) * 10;
+}
+
+const itemOf = (food: Food, grams: number): PlannedItem => ({ food, grams, ...macrosFor(food, grams) });
+
+/** Satsin ravintoarvot reseptin mukaan. */
+export const potMacros = (m: MealDef): Macros => sumMacros((m.pot?.items ?? []).map(([k, g]) => macrosFor(foodOf(k), g)));
+
+/** Satsiruoat, joiden proteiiniosuus on lähimpänä tavoitetta. */
+function potShortlist(slot: Slot, style: DietStyle, filter: FoodFilter, proteinShare: number): MealDef[] {
+  return candidatesFor(slot, style, filter)
+    .filter((m) => m.pot)
+    .map((m) => {
+      const b = potMacros(m);
+      return { m, d: Math.abs((b.protein * 4) / b.kcal - proteinShare) };
+    })
+    .sort((a, b) => a.d - b.d || a.m.key.localeCompare(b.m.key))
+    .slice(0, 6)
+    .map((x) => x.m);
+}
+
+/** Satsi mitoitetaan riittämään vähintään näin moneksi päiväksi; tarvittaessa resepti tuplataan. */
+const MIN_POT_DAYS = 2;
+/** Riittää, jos satsi kattaa tämän osuuden tavoitteesta (3 ateriaa 4:stä on vielä hyvä). */
+const POT_FILL = 0.75;
+const MAX_MULTIPLIER = 3;
+/** Oma annos on enintään näin paljon tavallista ateriaa suurempi, vaikka satsia jäisi yli. */
+const MAX_PLATE = 1.2;
+
+type ChainSlot = { meal: MealDef; chosen: boolean; batch?: BatchInfo };
+
+/**
+ * Viikon satsiketju: kenen tahansa päivän suunnitelma laskee saman ketjun viikon maanantaista,
+ * joten tähde on sama ruoka, joka kokkauspäivänä ehdotettiin. Avain on `päivä:ateria`.
+ */
+function batchWeek(monday: string, mealsPerDay: MealsPerDay, style: DietStyle, filter: FoodFilter, ctx: BatchContext): Map<string, ChainSlot> {
+  const out = new Map<string, ChainSlot>();
+  const slots = RHYTHMS[mealsPerDay].filter((r) => BATCH_SLOTS[ctx.household.batch].includes(r.slot));
+  if (!slots.length || ctx.base.kcal <= 0) return out;
+  const total = householdKcal(ctx.household, ctx.base.kcal);
+  // Koko talouden yhden aterian tarve
+  const need = (total * slots.reduce((s, r) => s + r.share, 0)) / slots.length;
+  const ownShare = ctx.base.kcal / total;
+  const proteinShare = (ctx.base.protein * 4) / ctx.base.kcal;
+  const positions = Array.from({ length: 7 }, (_, i) => addDays(monday, i)).flatMap((date) => slots.map((r) => ({ date, slot: r.slot })));
+
+  let pot: { meal: MealDef; info: BatchInfo; next: number } | null = null;
+  const recent: string[] = [];
+  for (let i = 0; i < positions.length; i++) {
+    const { date, slot } = positions[i];
+    const key = `${date}:${slot}`;
+    const own = ownChoice(ctx.choices.get(date)?.[slot], slot, style, filter);
+    // Kertaruoka (esim. salaatti) ei kuluta satsia, joten tähteet jatkuvat seuraavalla aterialla.
+    if (own && !own.pot) {
+      out.set(key, { meal: own, chosen: true });
+      continue;
+    }
+    if (pot && pot.next <= pot.info.meals && (!own || own.key === pot.meal.key) && pot.meal.slots.includes(slot)) {
+      out.set(key, { meal: pot.meal, chosen: !!own, batch: { ...pot.info, cook: false, index: pot.next++ } });
+      continue;
+    }
+    let meal = own;
+    if (!meal) {
+      const top = potShortlist(slot, style, filter, proteinShare);
+      const fresh = top.filter((m) => !recent.includes(m.key));
+      const options = fresh.length ? fresh : top;
+      if (!options.length) {
+        // Satsiruokaa ei ole (esim. rajoitusten takia): ateria valitaan tavalliseen tapaan.
+        pot = null;
+        continue;
+      }
+      meal = options[hash(`${date}:${slot}:satsi`) % options.length];
+    }
+    const potKcal = potMacros(meal).kcal;
+    // Viikon lopussa riittää pienempi satsi, jottei tähteitä jää turhaan.
+    const left = positions.length - i;
+    const wanted = Math.min(MIN_POT_DAYS * slots.length, left);
+    let multiplier = 1;
+    while (multiplier < MAX_MULTIPLIER && multiplier * potKcal < POT_FILL * wanted * need) multiplier++;
+    const full = Math.max(1, Math.round((multiplier * potKcal) / need));
+    const meals = Math.min(full, left);
+    const info: BatchInfo = {
+      cook: true,
+      cookDate: date,
+      cookSlot: slot,
+      meals,
+      index: 1,
+      spare: full - meals,
+      multiplier,
+      label: meal.pot!.label,
+      share: ownShare * Math.min(1 / meals, (MAX_PLATE * need) / (multiplier * potKcal)),
+      pot: meal.pot!.items.map(([k, g]) => {
+        const food = foodOf(k);
+        return itemOf(food, roundGrams(food, g * multiplier));
+      }),
+    };
+    pot = { meal, info, next: 2 };
+    recent.unshift(meal.key);
+    recent.length = Math.min(recent.length, 2);
+    out.set(key, { meal, chosen: !!own, batch: info });
+  }
+  return out;
+}
+
+/** Oma annos satsista. */
+const plateOf = (b: BatchInfo): PlannedItem[] =>
+  b.pot.map((it) => itemOf(it.food, plateGrams(it.grams * b.share))).filter((it) => it.grams > 0);
+
 /** Osuus aterian energiasta, jota voi säätää grammoittain (ei kappaletavaraa). */
 function flexibleShare(m: PlannedMeal): number {
   const flex = m.items.filter((it) => !it.food.countable).reduce((s, it) => s + it.kcal, 0);
@@ -170,7 +335,8 @@ function flexibleShare(m: PlannedMeal): number {
 
 /**
  * Päivän ateriasuunnitelma. `choices` sisältää käyttäjän vaihtamat ateriat (ateria → aterian avain)
- * ja `filter` ruokarajoitukset, joiden mukaan kielletyt ruoat korvataan.
+ * ja `filter` ruokarajoitukset, joiden mukaan kielletyt ruoat korvataan. `batch` ottaa käyttöön
+ * satsiruoat: lämpimät ateriat tulevat viikon satsiketjusta, ja muut ateriat tasaavat päivän.
  */
 export function planDay(
   date: string,
@@ -179,12 +345,32 @@ export function planDay(
   style: DietStyle,
   choices: Partial<Record<Slot, string>> = {},
   filter: FoodFilter = NO_FILTER,
+  batch?: BatchContext,
 ): DayPlan {
-  const chosen = chooseMeals(date, mealsPerDay, style, filter, targets, choices);
+  const chain = batch ? batchWeek(weekStart(date), mealsPerDay, style, filter, batch) : new Map<string, ChainSlot>();
+  const fromChain = RHYTHMS[mealsPerDay].map(({ slot }) => chain.get(`${date}:${slot}`));
+  const fixed: Partial<Record<Slot, MealDef>> = {};
+  RHYTHMS[mealsPerDay].forEach(({ slot }, i) => {
+    if (fromChain[i]) fixed[slot] = fromChain[i]!.meal;
+  });
+  const chosen = chooseMeals(date, mealsPerDay, style, filter, targets, choices, fixed);
+  // Talous syö satsiaterioilla samaa ruokaa, joten niiden kertaruoat ostetaan kaikille.
+  const people = batch && batch.base.kcal > 0 ? householdKcal(batch.household, batch.base.kcal) / batch.base.kcal : 1;
+  const shared = batch ? BATCH_SLOTS[batch.household.batch] : [];
   const picked = RHYTHMS[mealsPerDay].map(({ slot, share }, i) => {
     const { meal } = chosen[i];
     const target = targets.kcal * share;
-    return { slot, target, meal, chosen: chosen[i].chosen, factor: clamp(target / baseMacros(meal).kcal, MIN_SCALE, MAX_SCALE) };
+    const c = fromChain[i];
+    return {
+      slot,
+      target,
+      meal,
+      chosen: c ? c.chosen : chosen[i].chosen,
+      factor: clamp(target / baseMacros(meal).kcal, MIN_SCALE, MAX_SCALE),
+      batch: c?.batch,
+      plate: c?.batch ? plateOf(c.batch) : undefined,
+      shared: shared.includes(slot),
+    };
   });
 
   // Pyöristykset (esim. kokonaiset kananmunat) ja skaalauksen rajat heittävät summaa. Erotus
@@ -192,9 +378,10 @@ export function planDay(
   let best: PlannedMeal[] = [];
   let bestDiff = Infinity;
   for (let round = 0; round < 8; round++) {
-    const meals = picked.map((p) => {
-      const items = scaleMeal(p.meal, p.factor);
-      return { slot: p.slot, target: p.target, meal: p.meal, items, totals: sumMacros(items), chosen: p.chosen };
+    const meals: PlannedMeal[] = picked.map((p) => {
+      const items = p.plate ?? scaleMeal(p.meal, p.factor);
+      const shop = p.batch ? (p.batch.cook ? p.batch.pot : []) : p.shared && people > 1 ? items.map((it) => itemOf(it.food, roundGrams(it.food, it.grams * people))) : undefined;
+      return { slot: p.slot, target: p.target, meal: p.meal, items, totals: sumMacros(items), chosen: p.chosen, batch: p.batch, shop };
     });
     const diff = targets.kcal - sumMacros(meals.map((m) => m.totals)).kcal;
     if (Math.abs(diff) < bestDiff) {
@@ -202,8 +389,8 @@ export function planDay(
       bestDiff = Math.abs(diff);
     }
     if (Math.abs(diff) < targets.kcal * 0.02) break;
-    // Vain grammoittain säädettävä osa muuttuu, joten korjaus mitoitetaan sen mukaan.
-    const flexIdx = meals.map((m, i) => (flexibleShare(m) >= FLEX_MIN ? i : -1)).filter((i) => i >= 0);
+    // Vain grammoittain säädettävä osa muuttuu, joten korjaus mitoitetaan sen mukaan. Satsin annos on kiinteä.
+    const flexIdx = meals.map((m, i) => (!picked[i].plate && flexibleShare(m) >= FLEX_MIN ? i : -1)).filter((i) => i >= 0);
     const flexKcal = flexIdx.reduce((sum, i) => sum + meals[i].totals.kcal * flexibleShare(meals[i]), 0);
     if (flexKcal <= 0) break;
     for (const i of flexIdx) picked[i].factor = clamp(picked[i].factor * (1 + diff / flexKcal), MIN_SCALE, MAX_SCALE);
@@ -212,12 +399,12 @@ export function planDay(
   return { date, meals, totals: sumMacros(meals.map((m) => m.totals)) };
 }
 
-/** Ostoslista suunnitelmista: elintarvikkeet yhteenlaskettuina, ryhmittäin. */
+/** Ostoslista suunnitelmista: elintarvikkeet yhteenlaskettuina, ryhmittäin. Satsi on mukana kerran kokonaisena. */
 export function shoppingList(plans: DayPlan[]): { food: Food; grams: number }[] {
   const totals = new Map<string, { food: Food; grams: number }>();
   for (const p of plans)
     for (const m of p.meals)
-      for (const it of m.items) {
+      for (const it of m.shop ?? m.items) {
         const cur = totals.get(it.food.key) ?? { food: it.food, grams: 0 };
         cur.grams += it.grams;
         totals.set(it.food.key, cur);
@@ -235,4 +422,18 @@ export function amountLabel(food: Pick<Food, "countable" | "portion">, grams: nu
     return `${n.toLocaleString("fi-FI")} kpl (${g})`;
   }
   return g;
+}
+
+/** Ostoslistan määrä: pakkauksina myytävät ruoat kokonaisina pakkauksina, esim. "2 × rasia 400 g". */
+export function shoppingAmountLabel(food: Pick<Food, "countable" | "portion" | "pack">, grams: number): string {
+  // Pieni vajaus (alle 10 % pakkauksesta) ei vaadi uutta pakkausta.
+  if (food.pack) return `${Math.max(1, Math.ceil(grams / food.pack.g - 0.1))} × ${food.pack.label}`;
+  return amountLabel(food, grams);
+}
+
+/** Reseptin määrä: kokonaiset pakkaukset pakkauksina ("2 × pussi 400 g"), muut grammoina. */
+export function recipeAmountLabel(food: Pick<Food, "countable" | "portion" | "pack">, grams: number): string {
+  const n = food.pack ? Math.round(grams / food.pack.g) : 0;
+  if (food.pack && n >= 1 && Math.abs(grams / food.pack.g - n) < 0.1) return `${n} × ${food.pack.label}`;
+  return amountLabel(food, grams);
 }

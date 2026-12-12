@@ -44,6 +44,8 @@ export interface Food {
   pricey?: boolean;
   /** Korvausryhmä: ruoka korvataan vain saman ryhmän ruoalla (ks. `SUBSTITUTE_GROUPS`). */
   group?: string;
+  /** Kaupan pakkaus: `g` syötävänä (kypsänä) painona ja `label` kaupan merkintä, esim. pussi 400 g pastaa ≈ 1 000 g keitettynä. */
+  pack?: { g: number; label: string };
 }
 
 export type Allergen = "maito" | "kananmuna" | "gluteeni" | "pahkinat" | "maapahkina" | "kala" | "ayriaiset" | "soija" | "seesami";
@@ -117,6 +119,38 @@ const SUBSTITUTE_GROUPS: Record<string, string[]> = {
   proteiinijauheet: ["proteiinijauhe", "kasviproteiinijauhe"],
 };
 
+/**
+ * Tavalliset suomalaiset pakkauskoot. Paino on syötävänä, kuten muutkin määrät: pussi kuivaa
+ * pastaa (400 g) on keitettynä noin kilo ja rasia raakaa jauhelihaa (400 g) kypsänä noin 300 g.
+ * Satsiruokien reseptit (`diet/meals.ts`) on mitoitettu näillä.
+ */
+const PACKS: Record<string, [g: number, label: string]> = {
+  pasta: [1000, "pussi 400 g"],
+  tajyvapasta: [1000, "pussi 400 g"],
+  riisi: [2500, "pussi 1 kg"],
+  tajyvariisi: [2500, "pussi 1 kg"],
+  peruna: [1000, "pussi 1 kg"],
+  "maito-rasvaton": [1000, "tölkki 1 l"],
+  "maito-kevyt": [1000, "tölkki 1 l"],
+  rahka: [250, "purkki 250 g"],
+  raejuusto: [200, "purkki 200 g"],
+  "juusto-17": [450, "pala 450 g"],
+  ruokakerma: [200, "tölkki 2 dl"],
+  jauheliha: [300, "rasia 400 g"],
+  broileri: [340, "rasia 450 g"],
+  seiti: [400, "pakaste 400 g"],
+  tonnikala: [130, "tölkki 185 g"],
+  lihapullat: [400, "pussi 400 g"],
+  tofu: [250, "paketti 250 g"],
+  soijarouhe: [200, "pussi 200 g"],
+  kikherne: [240, "tölkki 400 g"],
+  linssit: [1250, "pussi 500 g"],
+  wokkivihannes: [500, "pussi 500 g"],
+  herne: [500, "pussi 500 g"],
+  tomaattimurska: [390, "tölkki 390 g"],
+  pastakastike: [500, "purkki 500 g"],
+};
+
 const allergensOf = (key: string) => ALLERGENS.filter((a) => ALLERGEN_FOODS[a].includes(key));
 const groupOf = (key: string, category: FoodCategory) =>
   Object.keys(SUBSTITUTE_GROUPS).find((g) => SUBSTITUTE_GROUPS[g].includes(key)) ?? (category === "kasvikset" ? category : key);
@@ -148,6 +182,7 @@ function f(
     allergens: allergensOf(key),
     pricey: PRICEY_FOODS.has(key),
     group: groupOf(key, category),
+    pack: PACKS[key] ? { g: PACKS[key][0], label: PACKS[key][1] } : undefined,
   };
 }
 

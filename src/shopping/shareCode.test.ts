@@ -7,9 +7,11 @@ import { ShareCodeError, codeFromText, decodeShoppingList, encodeShoppingList, s
 
 const profile: CompleteProfile = { ...EMPTY_PROFILE, sex: "mies", birthYear: 1996, heightCm: 180, weightKg: 80, activity: 1.55, goal: "yllapito" };
 
-function weekList(meals: 3 | 4 | 5, style: "kaikkiruokainen" | "kasvis"): SharedList {
+function weekList(meals: 3 | 4 | 5, style: "kaikkiruokainen" | "kasvis", batch = false): SharedList {
   const t = calcTargets(profile, 2026);
-  const plans = Array.from({ length: 7 }, (_, i) => planDay(addDays("2026-12-14", i), t, meals, style));
+  // Satsiruoat koko taloudelle (#121): pakkausmerkinnät pidentävät listaa.
+  const ctx = batch ? { household: { members: [{ name: "Nainen", kcal: 2000 }], batch: "molemmat" as const }, base: t, choices: new Map() } : undefined;
+  const plans = Array.from({ length: 7 }, (_, i) => planDay(addDays("2026-12-14", i), t, meals, style, {}, undefined, ctx));
   return toSharedList("2026-12-14", shoppingList(plans));
 }
 
@@ -28,10 +30,11 @@ describe("ostoslistan siirtokoodi", () => {
 
   it("7 päivän linkki mahtuu näytöltä luettavaan QR-koodiin", async () => {
     for (const meals of [3, 4, 5] as const)
-      for (const style of ["kaikkiruokainen", "kasvis"] as const) {
-        const url = shareUrl(await encodeShoppingList(weekList(meals, style)));
-        expect(url.length, `${meals} ${style}`).toBeLessThan(1200);
-      }
+      for (const style of ["kaikkiruokainen", "kasvis"] as const)
+        for (const batch of [false, true]) {
+          const url = shareUrl(await encodeShoppingList(weekList(meals, style, batch)));
+          expect(url.length, `${meals} ${style} ${batch}`).toBeLessThan(1200);
+        }
   });
 
   it("rikkinäinen koodi antaa virheen", async () => {

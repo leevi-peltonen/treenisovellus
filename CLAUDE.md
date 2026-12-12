@@ -128,3 +128,14 @@ npm run tauri build  # Windows-asennuspaketti -> src-tauri/target/release/bundle
 3. Skeemamuutokset ovat uudessa migraatiossa, ja migraatio on rekisteröity `lib.rs`:ssä.
 4. PR:ssä on `Closes #N` ja ohje, mitä kokeilla sovelluksessa.
 5. `CLAUDE.md` on koskematon (ellei Leevi ole erikseen pyytänyt muutosta).
+
+## Working with Paja
+
+Paja builds changes here from GitHub issues labelled `factory`: an agent writes the change, Vasara runs the commands in `.paja/checks`, and independent reviewer agents decide whether it lands. Paja's settings for this repository are in `.paja/`, read from the default branch.
+
+Run these before saying a change is done:
+
+```sh
+npm run build
+npm test
+```

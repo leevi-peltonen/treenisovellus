@@ -25,7 +25,7 @@ Ensimmäinen käynnistys kääntää Rust-osan ja kestää muutaman minuutin.
 Käyttöliittymää voi kokeilla myös pelkässä selaimessa: `npm run dev` ja avaa `http://localhost:1420`.
 Silloin data tallentuu selaimen muistiin (sql.js), ei sovelluksen tietokantaan.
 
-Yksikkötestit (ohjelmageneraattori, kalenteri, progressio, tilastot): `npm test`.
+Yksikkötestit (ohjelmageneraattori, kalenteri, progressio, tilastot, kalorilaskuri, ateriasuunnitelma, painotrendi): `npm test`.
 
 Asennettava versio (`.msi` / `.exe`) tehdään komennolla `npm run tauri build`; tulos löytyy kansiosta `src-tauri/target/release/bundle/`.
 
@@ -37,6 +37,8 @@ Asennettava versio (`.msi` / `.exe`) tehdään komennolla `npm run tauri build`;
 | `src/views/` | Treeni, Liikkeet, Ruokavalio |
 | `src/views/training/` | Ohjattu aloitus, Tänään, kalenteri, ohjelman säätö, treenin kirjaus, historia, edistyminen |
 | `src/training/` | Treenilogiikka: ohjelmageneraattori, kalenteri, progressio, tilastot ja tietokantafunktiot |
+| `src/views/diet/` | Ruokavalion ohjattu aloitus, Tänään (päiväkirja), Viikko ja ostoslista, Paino, Ruoat, Tavoitteet |
+| `src/diet/` | Ruokavaliologiikka: kalori- ja makrolaskuri, elintarvikkeet, ateriapankki, ateriasuunnittelija, painotrendi ja tietokantafunktiot |
 | `src/db.ts` | Tietokantayhteys frontendista |
 | `src/devDb.ts` | Selaimen testitietokanta (sql.js), kun sovellusta ajetaan ilman Tauria |
 | `src/data/exercises.ts` | Liikepankki: nimet, lihasryhmät, ohjeet |
@@ -53,7 +55,7 @@ Tietokanta tallentuu kansioon `%APPDATA%\fi.leevi.treenisovellus\treeni.db`.
 1. ✅ Pohja: Tauri + React + SQLite, kolme välilehteä
 2. ✅ Liikepankki ja 3D-animoidut liikeohjeet (30 liikettä)
 3. ✅ Automaattinen treeniohjelma, kalenteri, treenien kirjaus ja edistyminen
-4. Ruokavaliot: kalori- ja makrolaskuri, pohjat, ateriapäiväkirja
+4. ✅ Ruokavalio: kalori- ja makrolaskuri, ruokavaliopohjat, automaattinen ateriasuunnitelma, ateriapäiväkirja ja painonseuranta
 
 ## 3D-animaatiot
 
@@ -79,3 +81,21 @@ toistoalueet, lepoajat ja arvioidut aloituspainot.
 - **Progressio** (`src/training/progression.ts`): kun kaikki sarjat menevät toistoalueen ylärajaan,
   paino nousee. Jos alaraja jää kahdesti vajaaksi, paino kevenee noin 10 %.
 - **Jaksotus**: jakson (8 viikkoa) lopussa sovellus ehdottaa uutta jaksoa, joka vaihtaa apuliikkeet.
+
+## Ruokavalio
+
+Ruokavaliokin tehdään valmiiksi. Ensimmäisellä avauksella kysytään perustiedot (sukupuoli, syntymävuosi,
+pituus, paino). Aktiivisuus päätellään treeniohjelman viikkotreeneistä ja tavoite treenitavoitteesta
+ja painoindeksistä, joten ne ovat valmiiksi valittuina.
+
+- **Laskuri** (`src/diet/calc.ts`): perusaineenvaihdunta Mifflin–St Jeor -kaavalla, kokonaiskulutus
+  aktiivisuuskertoimella ja tavoitteen mukainen kaloriero. Makrot: proteiini g/kg, rasva % energiasta,
+  loput hiilihydraatteja. Kolme ruokavaliopohjaa (rasvanpudotus, ylläpito, lihasmassan kasvatus) määräävät
+  oletusmakrot ja ateriarytmin.
+- **Ateriasuunnitelma** (`src/diet/planner.ts`): sovellus valitsee joka päivälle ateriat ateriapankista
+  (`src/diet/meals.ts`) ja skaalaa annokset kaloritavoitteeseen. Sama ruoka ei toistu peräkkäisinä päivinä.
+  Tänään-näkymässä ateria kirjataan yhdellä painalluksella ("Söin tämän"), ja viikkonäkymä kokoaa ostoslistan.
+- **Elintarvikkeet** (`src/diet/foods.ts`): noin sata yleistä elintarviketta, ravintoarvot per 100 g.
+  Omia elintarvikkeita voi lisätä pakkauksen tiedoista.
+- **Painonseuranta** (`src/diet/weight.ts`): uusin punnitus päivittää laskurin. Kun punnituksia on parin
+  viikon ajalta, sovellus vertaa painon trendiä tavoitteeseen ja ehdottaa kaloritavoitteen korjausta.

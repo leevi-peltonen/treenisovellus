@@ -1,6 +1,25 @@
 /** Käynnissä oleva treeni. Tallentuu localStorageen, joten se säilyy vaikka sovellus suljetaan. */
-import { exerciseHistory, getInventory, type ProgramDay } from "./repo";
-import { suggest, type Advice, type LoggedSet } from "./progression";
+import { exerciseHistoryWithMeta, getInventory, getProfile, getSetting, setSetting, workoutDates, type ProgramDay } from "./repo";
+import { suggest, type Advice, type LoggedSet, type SuggestContext } from "./progression";
+import {
+  breakStatus,
+  deloadStatus,
+  dumbbellSetup,
+  estimateMinutes,
+  fitToBudget,
+  goalSetCounts,
+  mainCount,
+  orderForDumbbells,
+  warmupSets,
+  type BreakInfo,
+  type DeloadStatus,
+} from "./adjust";
+import { getDietProfile } from "../diet/repo";
+import { todayIso } from "./dates";
+import { estimateStartWeight, repRange, type Goal, type Level } from "./generator";
+import { metaFor } from "./meta";
+import type { Inventory } from "./inventory";
+import { isLowReadiness, type Feel, type Readiness } from "./prefs";
 
 export interface DraftSet {
   reps: number | null;
@@ -17,6 +36,12 @@ export interface DraftExercise {
   note: string;
   previous: LoggedSet[] | null;
   rows: DraftSet[];
+  /** Lämmittelysarjat (#40): eivät tallennu eivätkä vaikuta progressioon tai ennätyksiin. */
+  warmups?: DraftSet[];
+  /** Ohjelman liike, jos liike on vaihdettu tälle treenille (#41). */
+  originalSlug?: string;
+  /** Miltä liike tuntui (#45). */
+  feel?: Feel;
 }
 
 export interface WorkoutDraft {
@@ -26,6 +51,16 @@ export interface WorkoutDraft {
   startedAt: number;
   notes: string;
   exercises: DraftExercise[];
+  /** Kevennysviikon treeni (#39). */
+  deload?: boolean;
+  /** Treeni lyhennetty aikabudjettiin (#42). */
+  shortened?: boolean;
+  budgetMin?: number | null;
+  /** Ohjelman taso ja tavoite liikkeen vaihtoa varten (#41). */
+  level?: Level | null;
+  goal?: Goal | null;
+  /** Päivän vire (#47). */
+  readiness?: Readiness | null;
 }
 
 const KEY = "treeni.activeWorkout";
@@ -58,17 +93,82 @@ export interface PlanItem extends PlannedExercise {
   note: string;
   suggested: LoggedSet[];
   previous: LoggedSet[] | null;
+  warmups: LoggedSet[];
+  /** Käsipainojen säätöohje (#40). */
+  setup: string | null;
+}
+
+export interface DayPlan {
+  items: PlanItem[];
+  breakInfo: BreakInfo | null;
+  deload: DeloadStatus;
+  /** Treeni lyhennettiin aikabudjettiin. */
+  shortened: boolean;
+  /** Arvioitu kesto minuutteina (lyhennettynä, jos budjetti on valittu). */
+  minutes: number;
+  /** Koko treenin arvioitu kesto. */
+  fullMinutes: number;
+  /** Kehon tavoite (#54), joka säätää apuliikkeiden volyymia. */
+  bodyGoal: "pudotus" | "yllapito" | "massa" | null;
+}
+
+export interface PlanOptions {
+  /** Ohjelman tiedot kevennysviikkoa varten. */
+  program?: { id: number; startDate: string; blockWeeks: number } | null;
+  /** Aikabudjetti minuutteina; null = koko treeni (#42). */
+  budgetMin?: number | null;
+  /** Päivä, jolle suunnitellaan (oletus tänään). */
+  date?: string;
+  /** Päivän vire (#47): huonona päivänä apuliikkeistä lähtee sarja ja painot eivät nouse. */
+  readiness?: Readiness | null;
+}
+
+const deloadKey = (programId: number) => `deload.start.${programId}`;
+
+/** Käsin aloitettu kevennysviikko (#39), tai null. */
+export async function manualDeloadStart(programId: number): Promise<string | null> {
+  return getSetting(deloadKey(programId));
+}
+
+/** Aloittaa kevennysviikon tänään (kun useampi liike on jumittanut). */
+export async function startDeloadNow(programId: number) {
+  await setSetting(deloadKey(programId), todayIso());
+}
+
+/** Kevennysviikon tila päivälle. */
+export async function deloadFor(program: PlanOptions["program"], date = todayIso()): Promise<DeloadStatus> {
+  if (!program) return { active: false, reason: null, from: "", to: "" };
+  return deloadStatus(program, await manualDeloadStart(program.id), date);
 }
 
 /** Ohjelman päivän liikkeet ehdotetuilla painoilla ja toistoilla historian perusteella. */
-export async function planDay(day: ProgramDay): Promise<PlanItem[]> {
-  const [history, inventory] = await Promise.all([exerciseHistory(day.exercises.map((e) => e.slug)), getInventory()]);
-  return day.exercises.map((e) => {
-    const h = history.get(e.slug) ?? [];
-    const s = suggest(e.slug, { sets: e.sets, repsMin: e.repsMin, repsMax: e.repsMax, weightKg: e.weightKg }, h, { inventory });
+export async function planDayFull(day: ProgramDay, opts: PlanOptions = {}): Promise<DayPlan> {
+  const date = opts.date ?? todayIso();
+  const [history, inventory, dates, deload, bodyGoal] = await Promise.all([
+    exerciseHistoryWithMeta(day.exercises.map((e) => e.slug)),
+    getInventory(),
+    workoutDates(),
+    deloadFor(opts.program, date),
+    getBodyGoal(),
+  ]);
+  // Tauko lasketaan aina tästä päivästä: kalenterin tulevat päivät eivät ole vielä taukoa.
+  const breakInfo = breakStatus(dates, todayIso());
+  const low = isLowReadiness(opts.readiness);
+  const ctx = (slug: string): SuggestContext => ({
+    inventory,
+    sessions: history.get(slug)?.sessions,
+    breakInfo,
+    deload: deload.active,
+    lowReadiness: low,
+    bodyGoal,
+  });
+
+  let items: PlanItem[] = day.exercises.map((e) => {
+    const h = history.get(e.slug)?.sets ?? [];
+    const s = suggest(e.slug, { sets: e.sets, repsMin: e.repsMin, repsMax: e.repsMax, weightKg: e.weightKg }, h, ctx(e.slug));
     return {
       slug: e.slug,
-      sets: e.sets,
+      sets: s.sets.length,
       repsMin: e.repsMin,
       repsMax: e.repsMax,
       restSec: e.restSec,
@@ -77,19 +177,93 @@ export async function planDay(day: ProgramDay): Promise<PlanItem[]> {
       note: s.note,
       suggested: s.sets,
       previous: h[0] ?? null,
+      warmups: [],
+      setup: dumbbellSetup(e.slug, s.sets[0]?.weightKg ?? null, inventory),
     };
   });
+  items = orderForDumbbells(items.map((it) => ({ ...it, weightKg: it.suggested[0]?.weightKg ?? it.weightKg }))).map((it) => ({
+    ...it,
+    weightKg: day.exercises.find((e) => e.slug === it.slug)?.weightKg ?? null,
+  }));
+  // Kehon tavoite (#54): apuliikkeiden volyymi −20 % pudotuksessa, +20 % massakaudella. Ei kevennysviikolla.
+  if (bodyGoal && !deload.active) {
+    // Generaattorin päivissä on enintään kolme pääliikettä; loput lasketaan apuliikkeiksi, vaikka olisivat moninivelliikkeitä.
+    const counts = goalSetCounts(
+      items.map((it) => it.sets),
+      Math.min(mainCount(items), 3),
+      bodyGoal,
+    );
+    items = items.map((it, i) => {
+      const n = counts[i];
+      if (n === it.sets) return it;
+      const last = it.suggested[it.suggested.length - 1];
+      const suggested = n < it.suggested.length ? it.suggested.slice(0, n) : [...it.suggested, ...Array.from({ length: n - it.suggested.length }, () => ({ ...last }))];
+      return { ...it, sets: n, suggested };
+    });
+  }
+  if (low) {
+    const mains = mainCount(items);
+    items = items.map((it, i) => (i >= mains && it.sets > 1 ? { ...it, sets: it.sets - 1, suggested: it.suggested.slice(0, it.sets - 1) } : it));
+  }
+  addWarmups(items, inventory);
+
+  const timed = (list: PlanItem[]) => list.map((it) => ({ ...it, warmups: it.warmups.length }));
+  const fullMinutes = estimateMinutes(timed(items));
+  const fit = fitToBudget(timed(items), opts.budgetMin ?? null);
+  if (fit.shortened) {
+    items = fit.items.map((f) => {
+      const it = items.find((x) => x.slug === f.slug)!;
+      return { ...it, sets: f.sets, suggested: it.suggested.slice(0, f.sets) };
+    });
+  }
+  return { items, breakInfo, deload, shortened: fit.shortened, minutes: estimateMinutes(timed(items)), fullMinutes, bodyGoal };
 }
 
-export async function buildDraft(programId: number | null, day: ProgramDay): Promise<WorkoutDraft> {
-  const plan = await planDay(day);
+/** Asetus, johon tallentuu vaihdettu kehon tavoite (#54), kunnes uusi jakso aloitetaan tai ehdotus ohitetaan. */
+export const NEW_BLOCK_KEY = "goal.newBlock";
+
+/** Kehon tavoite ruokavalion profiilista (#54), tai null jos sitä ei ole asetettu. */
+export async function getBodyGoal(): Promise<"pudotus" | "yllapito" | "massa" | null> {
+  try {
+    return (await getDietProfile()).goal;
+  } catch {
+    return null;
+  }
+}
+
+/** Lämmittelysarjat päivän ensimmäiseen painoliikkeeseen (#40). */
+function addWarmups(items: PlanItem[], inventory: Inventory) {
+  const first = items.find((it) => metaFor(it.slug).load !== "kehonpaino" && it.suggested[0]?.weightKg);
+  if (first) first.warmups = warmupSets(first.slug, first.suggested[0].weightKg, inventory);
+}
+
+/** Päivän suunnitelma pelkkinä liikkeinä (kalenteri ym.). */
+export async function planDay(day: ProgramDay, opts: PlanOptions = {}): Promise<PlanItem[]> {
+  return (await planDayFull(day, opts)).items;
+}
+
+const toRows = (sets: LoggedSet[]): DraftSet[] => sets.map((s) => ({ reps: s.reps, weightKg: s.weightKg, done: false }));
+
+export async function buildDraft(
+  program: { id: number; startDate: string; blockWeeks: number; level?: Level | null; goal?: Goal | null } | null,
+  day: ProgramDay,
+  budgetMin: number | null = null,
+  readiness: Readiness | null = null,
+): Promise<WorkoutDraft> {
+  const plan = await planDayFull(day, { program, budgetMin, readiness });
   return {
-    programId,
+    programId: program?.id ?? null,
     dayId: day.id,
     dayName: day.name,
     startedAt: Date.now(),
     notes: "",
-    exercises: plan.map((p) => ({
+    deload: plan.deload.active,
+    shortened: plan.shortened,
+    budgetMin,
+    level: program?.level ?? null,
+    goal: program?.goal ?? null,
+    readiness,
+    exercises: plan.items.map((p) => ({
       slug: p.slug,
       repsMin: p.repsMin,
       repsMax: p.repsMax,
@@ -97,7 +271,61 @@ export async function buildDraft(programId: number | null, day: ProgramDay): Pro
       advice: p.advice,
       note: p.note,
       previous: p.previous,
-      rows: p.suggested.map((s) => ({ reps: s.reps, weightKg: s.weightKg, done: false })),
+      rows: toRows(p.suggested),
+      warmups: p.warmups.length ? toRows(p.warmups) : undefined,
     })),
   };
+}
+
+/**
+ * Vaihtaa liikkeen vain tähän treeniin (#41). Uudelle liikkeelle lasketaan ehdotus sen omasta
+ * historiasta, tai aloituspaino arvioidaan kehonpainosta. Ohjelma ei muutu.
+ */
+export async function swapExercise(draft: WorkoutDraft, index: number, slug: string): Promise<WorkoutDraft> {
+  const ex = draft.exercises[index];
+  const [history, inventory, profile] = await Promise.all([exerciseHistoryWithMeta([slug]), getInventory(), getProfile()]);
+  const sameUnit = metaFor(slug).unit === metaFor(ex.slug).unit;
+  const [repsMin, repsMax] =
+    sameUnit || !draft.level || !draft.goal ? [ex.repsMin, ex.repsMax] : repRange(slug, draft.level, draft.goal, false);
+  const start =
+    draft.level && draft.goal
+      ? estimateStartWeight(slug, { level: draft.level, goal: draft.goal, bodyweightKg: profile.weightKg, sex: profile.sex, inventory })
+      : null;
+  const h = history.get(slug);
+  const s = suggest(slug, { sets: ex.rows.length, repsMin, repsMax, weightKg: start }, h?.sets ?? [], {
+    inventory,
+    sessions: h?.sessions,
+    deload: draft.deload,
+  });
+  const copy: WorkoutDraft = structuredClone(draft);
+  copy.exercises[index] = {
+    ...ex,
+    slug,
+    repsMin,
+    repsMax,
+    advice: s.advice,
+    note: s.note,
+    previous: h?.sets[0] ?? null,
+    rows: toRows(s.sets),
+    warmups: undefined,
+    originalSlug: ex.originalSlug ?? ex.slug,
+  };
+  if (copy.exercises[index].originalSlug === slug) delete copy.exercises[index].originalSlug;
+  return copy;
+}
+
+/**
+ * Ohjelman liikkeet, joissa alaraja on jäänyt kahdesti peräkkäin vajaaksi (#39).
+ * Kun niitä on vähintään STALL_LIMIT, sovellus ehdottaa kevennysviikkoa etuajassa.
+ */
+export async function stalledExercises(program: { days: ProgramDay[] }): Promise<string[]> {
+  const all = program.days.flatMap((d) => d.exercises);
+  const slugs = [...new Set(all.map((e) => e.slug))];
+  const [history, inventory] = await Promise.all([exerciseHistoryWithMeta(slugs), getInventory()]);
+  return slugs.filter((slug) => {
+    const e = all.find((x) => x.slug === slug)!;
+    const h = history.get(slug);
+    if (!h) return false;
+    return suggest(slug, { sets: e.sets, repsMin: e.repsMin, repsMax: e.repsMax, weightKg: e.weightKg }, h.sets, { inventory }).advice === "kevenna";
+  });
 }

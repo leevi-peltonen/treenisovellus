@@ -4,6 +4,7 @@
  */
 import { EXERCISES, equipmentOf, type ExerciseInfo } from "../data/exercises";
 import { availableWeights, nearestWeight, type Inventory } from "./inventory";
+import { customBySlug } from "../data/customExercises";
 
 export type Load = "levytanko" | "kasipaino" | "kahvakuula" | "kehonpaino";
 export type Unit = "toistot" | "sekunnit";
@@ -63,12 +64,29 @@ export const META: Record<string, ExerciseMeta> = {
   haarahyppy: M("kehonpaino", false, false, undefined, { conditioning: true }),
   burpee: M("kehonpaino", false, false, undefined, { conditioning: true }),
   kahvakuulaheilautus: M("kahvakuula", true, false, 0.2, { conditioning: true }),
+  // Kotitreeni (#44). Kuminauhaliikkeet ovat kuormatyypiltään kehonpainoliikkeitä: progressio toistoina.
+  "goblet-kyykky": M("kasipaino", true, false, 0.12),
+  "bulgarialainen-askelkyykky": M("kasipaino", true, false, 0.06),
+  kasipainomaastaveto: M("kasipaino", true, false, 0.15),
+  lattiapunnerrus: M("kasipaino", true, true, 0.14),
+  kasipainopystypunnerrus: M("kasipaino", true, true, 0.1),
+  "yhden-kaden-soutu": M("kasipaino", true, true, 0.15),
+  nauhasoutu: M("kehonpaino", false, true),
+  "face-pull": M("kehonpaino", false, true),
+  "rintapunnerrus-nauhalla": M("kehonpaino", false, true),
+  "pallof-punnerrus": M("kehonpaino", false, false),
+  nauhahauiskaanto: M("kehonpaino", false, true),
+  nauhaojentaja: M("kehonpaino", false, true),
 };
 
 const FALLBACK: ExerciseMeta = M("kehonpaino", false, false);
 
 export function metaFor(slug: string): ExerciseMeta {
-  return META[slug] ?? FALLBACK;
+  const known = META[slug];
+  if (known) return known;
+  // Omat liikkeet (#11): kuormatyyppi ja yksikkö tulevat liikkeen tiedoista.
+  const own = customBySlug(slug);
+  return own ? M(own.load, false, false, undefined, { unit: own.unit }) : FALLBACK;
 }
 
 /** Tehdäänkö liike lisäpainolla (tanko, käsipainot tai kahvakuula). */
@@ -97,7 +115,7 @@ export function canDo(e: ExerciseInfo, available: readonly string[]): boolean {
 }
 
 const BY_SLUG = new Map(EXERCISES.map((e) => [e.slug, e]));
-export const exerciseBySlug = (slug: string) => BY_SLUG.get(slug);
+export const exerciseBySlug = (slug: string): ExerciseInfo | undefined => BY_SLUG.get(slug) ?? customBySlug(slug);
 
 /**
  * Pyöristää painon liikkeen painonnostoaskeleeseen (`ExerciseMeta.step`). Jos välinevarasto

@@ -228,3 +228,22 @@ export function suggestGoal(trainingGoal: Goal | null, bmi: number | null): Diet
   if (trainingGoal === "lihasmassa") return bmi !== null && bmi >= 25 ? "yllapito" : "massa";
   return "yllapito";
 }
+
+/** Treenipäivän lisäenergia osuutena päivän tavoitteesta (#53). */
+export const CYCLE_SHARE = 0.1;
+
+/**
+ * Treeni- ja lepopäivän tavoitteet (#53): treenipäivänä noin 10 % enemmän energiaa ja
+ * lepopäivinä vastaavasti vähemmän, niin että viikon kokonaismäärä pysyy samana. Ero tehdään
+ * hiilihydraateilla; proteiini ja rasva pysyvät samoina. Turvallista minimiä ei aliteta.
+ */
+export function cycleTargets(t: Targets, training: boolean, trainingDays: number, minKcal = 0): Targets {
+  if (trainingDays <= 0 || trainingDays >= 7 || t.minApplied) return t;
+  const up = round(t.kcal * CYCLE_SHARE, 10);
+  let down = round((up * trainingDays) / (7 - trainingDays), 10);
+  // Lepopäivä ei saa pudota minimin alle eikä hiilihydraatteja saa loppua kesken
+  down = Math.min(down, Math.max(0, t.kcal - minKcal), Math.max(0, (t.carbs - 50) * 4));
+  const delta = training ? Math.round((down * (7 - trainingDays)) / trainingDays / 10) * 10 : -down;
+  const carbs = t.carbs + Math.round(delta / 4);
+  return { ...t, kcal: t.kcal + delta, carbs };
+}

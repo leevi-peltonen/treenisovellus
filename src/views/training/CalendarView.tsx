@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState } from "react";
 import { addDays, formatLong, isoWeekday, MONTHS, toIsoDate, todayIso, weekStart, WEEKDAY_SHORT } from "../../training/dates";
 import { buildCalendar, scheduleInputFor } from "../../training/schedule";
-import { planDay } from "../../training/session";
+import { manualDeloadStart, planDay } from "../../training/session";
+import { deloadWeek } from "../../training/adjust";
 import { getWorkoutSets, type Program, type ProgramDay, type WorkoutSummary } from "../../training/repo";
 import { fmtDuration, fmtSets, fmtVolume } from "../../training/format";
 import { DayPlanList, ExerciseLink, useAsync } from "./shared";
@@ -41,6 +42,10 @@ export default function CalendarView({
   const workoutById = new Map(workouts.map((w) => [w.id, w]));
   const { sessions: stretches } = useStretchSessions();
   const stretchDays = new Set(stretches.map((s) => s.date));
+  // Kevennysviikot (#39): jakson viimeinen viikko ja käsin aloitettu kevennys.
+  const manual = useAsync(useCallback(() => manualDeloadStart(program.id), [program.id]));
+  const deloads = useMemo(() => deloadWeek(program, manual.data ?? null), [program, manual.data]);
+  const isDeload = (date: string) => deloads.some((w) => date >= w.from && date <= w.to);
 
   return (
     <div className="calendar-layout">
@@ -79,6 +84,7 @@ export default function CalendarView({
               d.date === selected && "selected",
               d.done.length > 0 && "done",
               d.missed && "missed",
+              isDeload(d.date) && "deload",
             ]
               .filter(Boolean)
               .join(" ");
@@ -93,12 +99,14 @@ export default function CalendarView({
                 {d.planned !== null && <span className="tag planned">{program.days[d.planned]?.name}</span>}
                 {d.missed && <span className="tag missed">väliin</span>}
                 {stretchDays.has(d.date) && <span className="cal-stretch">● venytelty</span>}
+                {isDeload(d.date) && (d.planned !== null || d.done.length > 0) && <span className="tag deload">kevennys</span>}
               </button>
             );
           })}
         </div>
         <p className="legend-row">
-          <span className="tag planned">suunniteltu</span> <span className="tag done">✓ tehty</span> <span className="tag missed">väliin jäänyt</span>
+          <span className="tag planned">suunniteltu</span> <span className="tag done">✓ tehty</span> <span className="tag missed">väliin jäänyt</span>{" "}
+          <span className="tag deload">kevennysviikko</span>
           <span className="muted"> · Väliin jäänyt treeni siirtyy seuraavalle treenipäivälle.</span>
         </p>
       </section>
@@ -107,7 +115,7 @@ export default function CalendarView({
         <h3>{formatLong(selected)}</h3>
         {sel?.done.map((w) => <DoneWorkout key={w.id} workout={workoutById.get(w.id)!} />)}
         {sel && sel.planned !== null && program.days[sel.planned] && (
-          <PlannedDay day={program.days[sel.planned]} canStart={canStart} isToday={selected === today} onStart={onStart} />
+          <PlannedDay day={program.days[sel.planned]} program={program} date={selected} canStart={canStart} isToday={selected === today} onStart={onStart} />
         )}
         {sel?.missed && <p className="muted">Treeni jäi väliin. Se tehdään seuraavana treenipäivänä.</p>}
         {stretches
@@ -125,8 +133,22 @@ export default function CalendarView({
   );
 }
 
-function PlannedDay({ day, canStart, isToday, onStart }: { day: ProgramDay; canStart: boolean; isToday: boolean; onStart: (d: ProgramDay) => void }) {
-  const plan = useAsync(useCallback(() => planDay(day), [day]));
+function PlannedDay({
+  day,
+  program,
+  date,
+  canStart,
+  isToday,
+  onStart,
+}: {
+  day: ProgramDay;
+  program: Program;
+  date: string;
+  canStart: boolean;
+  isToday: boolean;
+  onStart: (d: ProgramDay) => void;
+}) {
+  const plan = useAsync(useCallback(() => planDay(day, { program, date }), [day, program, date]));
   return (
     <div>
       <h4>{day.name}</h4>

@@ -86,7 +86,7 @@ Tietokanta tallentuu kansioon `%APPDATA%\fi.leevi.treenisovellus\treeni.db`.
 ## Tiekartta
 
 1. ✅ Pohja: Tauri + React + SQLite, kolme välilehteä
-2. ✅ Liikepankki ja 3D-animoidut liikeohjeet (30 liikettä)
+2. ✅ Liikepankki ja 3D-animoidut liikeohjeet (42 liikettä, myös kuminauha- ja kotiliikkeet)
 3. ✅ Automaattinen treeniohjelma, kalenteri, treenien kirjaus ja edistyminen
 4. ✅ Ruokavalio: kalori- ja makrolaskuri, ruokavaliopohjat, automaattinen ateriasuunnitelma, ateriapäiväkirja ja painonseuranta
 7. ✅ Venyttely ja liikkuvuus: 29 venytystä 3D-ohjein, automaattiset rutiinit, ohjattu venyttely, liikkuvuustesti ja taukomuistutus
@@ -138,6 +138,37 @@ toistoalueet, lepoajat ja arvioidut aloituspainot.
   suurin paino tulee vastaan (esim. yksi 5 kg kahvakuula), progressio jatkuu toistoilla, sitten
   lisäsarjalla ja lopulta hitaammalla tempolla.
 - **Jaksotus**: jakson (8 viikkoa) lopussa sovellus ehdottaa uutta jaksoa, joka vaihtaa apuliikkeet.
+- **Päivän säädöt** (`src/training/adjust.ts`), jotka eivät muuta ohjelmaa:
+  - *Paluu tauolta*: yli 10 päivän tauon jälkeen painot kevenevät 10–20 % ja palaavat 2–3 treenissä.
+  - *Kevennysviikko*: jakson viimeinen viikko (tai etuajassa, jos vähintään kolme liikettä jumittaa):
+    noin 40 % vähemmän sarjoja ja 10 % kevyemmät painot. Kevennystreenit eivät vaikuta progressioon.
+  - *Lämmittely*: päivän ensimmäiseen painoliikkeeseen 50 % ja 75 % sarjat, sekä käsipainojen säätöohje.
+  - *Aikabudjetti*: koko treeni, 45, 30 tai 20 minuuttia; apuliikkeiden sarjoja ja apuliikkeitä karsitaan.
+- **Treenin aikana**: liikkeen voi vaihtaa vain tähän treeniin, ja **Treenitila** näyttää liikkeen
+  isona koko ikkunassa. Näppäimet: välilyönti = sarja tehty, ↑/↓ = toistot, ←/→ = paino,
+  Enter = seuraava liike, Esc = poistu.
+- **Tuntuma ja vire** (`src/training/prefs.ts`): liikkeen jälkeen valitaan kevyt, sopiva tai raskas;
+  kevyen jälkeen paino nousee enemmän, raskaan jälkeen pysyy. Ennen treeniä kysytään uni ja energia
+  (voi ohittaa tai kytkeä pois Asetuksissa); huonona päivänä apuliikkeistä lähtee sarja eivätkä painot nouse.
+- **Vältettävät liikkeet**: liikkeen voi merkitä "Sattuu" tai "En tykkää", jolloin generaattori ja
+  vaihtoehdot ohittavat sen. Merkinnät näkyvät ja poistuvat Asetuksissa.
+- **Lihaskartta** (`src/training/muscles.ts`, Edistyminen): 3D-hahmo väritettynä viikon kovien
+  sarjojen mukaan ja sarjat lihasryhmittäin. Generaattori tasapainottaa sarjat noin 10–20 sarjaan
+  viikossa (aloittelijalle 6–20), ja Ohjelma-näkymä varoittaa epätasapainosta.
+- **Tavoitteet** (`src/training/goals.ts`, Edistyminen): liikkeelle paino × toistot, toistot tai aika
+  ja valinnainen takaraja. Arvio täyttymisestä lasketaan 8 viikon kehityksen trendistä; tila on
+  aikataulussa, jäljessä tai saavutettu, ja saavutus näkyy treenin yhteenvedossa.
+- **Viikkokatsaus** (`src/training/review.ts`, Tänään): edellisen viikon tehdyt ja suunnitellut
+  treenit, uudet ennätykset, volyymin muutos sekä kirjattujen kalorien keskiarvo ja painon muutos.
+  Kortti näkyy, kunnes sen sulkee.
+
+## Muistutukset
+
+Asetukset → Muistutukset: treenipäivänä valittuna kellonaikana tulee Windows-ilmoitus, jos päivän
+treeni on vielä tekemättä. Kun muistutukset ovat päällä, ikkunan sulkeminen pienentää sovelluksen
+ilmaisinalueelle (kuvakkeen valikosta Avaa tai Lopeta). Sovelluksen voi myös käynnistää Windowsin
+mukana pienennettynä ilmaisinalueelle. Pluginit: `tauri-plugin-notification`, `tauri-plugin-autostart`
+ja Taurin `tray-icon`-ominaisuus (`src-tauri/src/tray.rs`).
 
 ## Varmuuskopiot
 
@@ -177,3 +208,14 @@ ja painoindeksistä, joten ne ovat valmiiksi valittuina.
   pura zip ja aja `node scripts/fineli.mjs <purettu kansio>`.
 - **Painonseuranta** (`src/diet/weight.ts`): uusin punnitus päivittää laskurin. Kun punnituksia on parin
   viikon ajalta, sovellus vertaa painon trendiä tavoitteeseen ja ehdottaa kaloritavoitteen korjausta.
+- **Mukautuva kaloritavoite** (`src/diet/adapt.ts`): kun syötyjä kaloreita on kirjattu vähintään
+  10 päivältä kahden viikon ajalta, todellinen kulutus lasketaan syödystä energiasta ja painon trendistä
+  (alle 800 kcal:n päivät jätetään vajaina pois). Tavoite päivittyy kahden viikon välein; muutos ja syy
+  näkyvät Ruokavalio-välilehdellä, ja muutoksen voi hylätä.
+- **Treeni- ja lepopäivät** (`cycleTargets` tiedostossa `src/diet/calc.ts`): treenikalenterin
+  treenipäivinä noin 10 % enemmän energiaa ja lepopäivinä vastaavasti vähemmän, viikon summa pysyy
+  samana. Ero tehdään hiilihydraateilla. Kytketään pois Ruokavalio → Tavoitteet.
+- **Yksi tavoite** (rasvanpudotus, ylläpito, lihasmassa) valitaan Ruokavalio → Tavoitteet, ja se näkyy
+  myös Treeni-välilehdellä. Pudotuksessa apuliikkeiden sarjoja on noin 20 % vähemmän ja painot pidetään,
+  vaikka toistot jäisivät vajaaksi; massakaudella apuliikkeiden sarjoja on noin 20 % enemmän. Tavoitteen
+  vaihto ehdottaa uutta jaksoa.

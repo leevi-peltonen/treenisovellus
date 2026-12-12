@@ -104,3 +104,14 @@ describe("progressio omilla painoilla", () => {
     expect(kb.note).toContain("Kevyempää painoa ei ole");
   });
 });
+
+describe("kotiliikkeet (#44)", () => {
+  it("kotivälineillä ohjelmassa on käsipaino- ja kuminauhaliikkeitä eikä tanko- tai penkkiliikkeitä", () => {
+    const p = generateProgram({ level: "keskitaso", goal: "lihasmassa", weekdays: [1, 3, 5], equipment: home.items, inventory: home });
+    const slugs = p.days.flatMap((d) => d.exercises.map((e) => e.slug));
+    expect(slugs).toContain("goblet-kyykky");
+    expect(slugs.some((s) => ["nauhasoutu", "yhden-kaden-soutu"].includes(s))).toBe(true);
+    expect(slugs).not.toContain("kasipainopenkki");
+    expect(slugs).not.toContain("takakyykky");
+  });
+});

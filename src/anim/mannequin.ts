@@ -74,6 +74,8 @@ export interface Mannequin {
   /** Pisteet, joita animaatio voi "naulata" paikoilleen (esim. jalkaterät lattiaan). */
   sites: Record<"ankleL" | "ankleR" | "handL" | "handR", THREE.Object3D>;
   setHighlight(segments: readonly Segment[]): void;
+  /** Värittää kehon osat vapaasti (lihaskartta). Osat, joita ei mainita, saavat värin `rest`. */
+  setColors(colors: Partial<Record<Segment, number>>, rest: number): void;
   dispose(): void;
 }
 
@@ -121,6 +123,7 @@ export function createMannequin(): Mannequin {
     if (!segmentMeshes.has(segment)) segmentMeshes.set(segment, []);
     segmentMeshes.get(segment)!.push(mesh);
     baseColor.set(mesh, color);
+    mesh.userData.segment = segment;
   };
 
   const joint = (name: string, parent: THREE.Object3D, x: number, y: number, z = 0) => {
@@ -199,6 +202,8 @@ export function createMannequin(): Mannequin {
     capsule(hip, 0.08, DIM.thigh, COLORS.skin, "thighs");
     const shorts = capsule(hip, 0.088, 0.2, COLORS.shorts, null);
     shorts.position.y = -0.09;
+    // Lihaskartta värittää shortsit reisien mukaan, koska ne peittävät reiden yläosan
+    shorts.userData.cover = "thighs";
     const knee = joint(`knee${side}`, hip, 0, -DIM.thigh);
     capsule(knee, 0.06, DIM.shin, COLORS.skin, "shins");
     const ankle = joint(`ankle${side}`, knee, 0, -DIM.shin);
@@ -243,11 +248,18 @@ export function createMannequin(): Mannequin {
     }
   };
 
+  const setColors = (colors: Partial<Record<Segment, number>>, rest: number) => {
+    for (const [seg, meshes] of segmentMeshes) {
+      for (const m of meshes) (m.material as THREE.MeshStandardMaterial).color.setHex(colors[seg] ?? rest);
+    }
+  };
+
   return {
     root,
     joints,
     sites,
     setHighlight,
+    setColors,
     dispose: () => disposables.forEach((d) => d.dispose()),
   };
 }

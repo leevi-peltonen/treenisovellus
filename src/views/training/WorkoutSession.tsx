@@ -1,84 +1,26 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { isTimed, isWeighted, unitLabel } from "../../training/meta";
 import { fmtClock, fmtKg, fmtRange, fmtRest, fmtSets, fmtVolume } from "../../training/format";
-import { allSets, saveWorkout } from "../../training/repo";
+import { allSets, getInventory, saveWorkout } from "../../training/repo";
 import { findNewRecords, setVolume, type NewRecord } from "../../training/stats";
 import { nowLocalTimestamp } from "../../training/dates";
-import { saveDraft, type WorkoutDraft } from "../../training/session";
-import { AdviceBadge, ConfirmButton, ExerciseLink, NumInput, exerciseName } from "./shared";
+import { saveDraft, swapExercise, type WorkoutDraft } from "../../training/session";
+import { alternativesFor } from "../../training/generator";
+import { dumbbellSetup } from "../../training/adjust";
+import { AdviceBadge, ConfirmButton, ExerciseLink, NumInput, exerciseName, useAsync } from "./shared";
+import { RestTimer, useNow, useRestState } from "./rest";
+import FocusMode from "./FocusMode";
+import { AVOID_KINDS, AVOID_LABEL, FEELS, FEEL_LABEL, saveFeels, setAvoided, type AvoidKind, type Feel } from "../../training/prefs";
+import { goalText, markAchievedGoals, type Goal } from "../../training/goals";
 import { PostWorkoutStretch } from "../stretching/StretchTodayCard";
 import { muscleGroupsOf } from "../../stretching/today";
-
-const REST_KEY = "treeni.restEndsAt";
-
-function beep() {
-  try {
-    const ctx = new AudioContext();
-    [0, 0.25, 0.5].forEach((t) => {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.frequency.value = 880;
-      g.gain.setValueAtTime(0.25, ctx.currentTime + t);
-      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.2);
-      o.connect(g).connect(ctx.destination);
-      o.start(ctx.currentTime + t);
-      o.stop(ctx.currentTime + t + 0.2);
-    });
-    setTimeout(() => ctx.close(), 1200);
-  } catch {
-    /* ääni ei ole käytettävissä */
-  }
-}
-
-function useNow(intervalMs = 1000) {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), intervalMs);
-    return () => clearInterval(id);
-  }, [intervalMs]);
-  return now;
-}
-
-/** Lepoajastin: käynnistyy kun sarja merkitään tehdyksi, piippaa kun lepo päättyy. */
-function RestTimer({ endsAt, total, onChange }: { endsAt: number | null; total: number; onChange: (endsAt: number | null, total: number) => void }) {
-  const now = useNow(250);
-  const beeped = useRef<number | null>(null);
-  const left = endsAt ? Math.ceil((endsAt - now) / 1000) : 0;
-  useEffect(() => {
-    if (endsAt && left <= 0 && beeped.current !== endsAt) {
-      beeped.current = endsAt;
-      beep();
-    }
-  }, [endsAt, left]);
-  if (!endsAt) return null;
-  const over = left <= 0;
-  return (
-    <div className={over ? "rest-timer over" : "rest-timer"} role="timer">
-      <div className="rest-bar" style={{ width: `${over ? 100 : Math.max(0, 100 - (left / total) * 100)}%` }} />
-      <span className="rest-label">{over ? "Lepo ohi, seuraava sarja!" : "Lepo"}</span>
-      <span className="rest-clock">{over ? fmtClock(-left) : fmtClock(left)}</span>
-      {!over && (
-        <>
-          <button className="btn" onClick={() => onChange(endsAt - 15_000, total)}>
-            −15 s
-          </button>
-          <button className="btn" onClick={() => onChange(endsAt + 15_000, total + 15)}>
-            +15 s
-          </button>
-        </>
-      )}
-      <button className="btn" onClick={() => onChange(null, total)}>
-        {over ? "Sulje" : "Ohita"}
-      </button>
-    </div>
-  );
-}
 
 interface Result {
   durationSec: number;
   sets: number;
   volume: number;
   records: NewRecord[];
+  goals: Goal[];
 }
 
 export default function WorkoutSession({
@@ -91,10 +33,11 @@ export default function WorkoutSession({
   onClose: () => void;
 }) {
   const now = useNow();
-  const [rest, setRest] = useState<{ endsAt: number | null; total: number }>(() => {
-    const saved = Number(localStorage.getItem(REST_KEY));
-    return { endsAt: saved > Date.now() - 60_000 ? saved : null, total: 90 };
-  });
+  const [rest, setRestTimer] = useRestState();
+  const [focus, setFocus] = useState(false);
+  const [swapping, setSwapping] = useState<number | null>(null);
+  const [marked, setMarked] = useState<Record<string, AvoidKind>>({});
+  const inventory = useAsync(getInventory);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
@@ -105,11 +48,27 @@ export default function WorkoutSession({
     saveDraft(copy);
     onChange(copy);
   };
-  const setRestTimer = (endsAt: number | null, total: number) => {
-    setRest({ endsAt, total });
-    if (endsAt) localStorage.setItem(REST_KEY, String(endsAt));
-    else localStorage.removeItem(REST_KEY);
-  };
+  async function markAvoided(slug: string, kind: AvoidKind) {
+    try {
+      await setAvoided(slug, kind);
+      setMarked((m) => ({ ...m, [slug]: kind }));
+    } catch (e) {
+      setError(String((e as Error)?.message ?? e));
+    }
+  }
+
+  const setFeel = (ei: number, feel: Feel) => update((d) => void (d.exercises[ei].feel = d.exercises[ei].feel === feel ? undefined : feel));
+
+  async function swap(ei: number, slug: string) {
+    setSwapping(null);
+    try {
+      const next = await swapExercise(draft, ei, slug);
+      saveDraft(next);
+      onChange(next);
+    } catch (e) {
+      setError(String((e as Error)?.message ?? e));
+    }
+  }
 
   const toggleDone = (ei: number, si: number) => {
     const row = draft.exercises[ei].rows[si];
@@ -144,13 +103,21 @@ export default function WorkoutSession({
         durationSec: elapsed,
         performedAt,
         sets: doneSets,
+        deload: draft.deload,
+        shortened: draft.shortened,
+        sleep: draft.readiness?.sleep ?? null,
+        energy: draft.readiness?.energy ?? null,
       });
+      const feels = Object.fromEntries(draft.exercises.filter((e) => e.feel).map((e) => [e.slug, e.feel!]));
+      if (Object.keys(feels).length) await saveFeels(id, feels);
       const current = doneSets.map((s) => ({ ...s, workoutId: id, date: performedAt.slice(0, 10) }));
+      const goals = await markAchievedGoals(doneSets, performedAt.slice(0, 10));
       setResult({
         durationSec: elapsed,
         sets: doneSets.length,
         volume: doneSets.reduce((n, s) => n + setVolume(s), 0),
         records: findNewRecords(before, current),
+        goals,
       });
       setRestTimer(null, 90);
       saveDraft(null);
@@ -192,6 +159,18 @@ export default function WorkoutSession({
             </ul>
           </div>
         )}
+        {result.goals.length > 0 && (
+          <div className="records">
+            <h3>🎯 Tavoite saavutettu</h3>
+            <ul>
+              {result.goals.map((g) => (
+                <li key={g.id}>
+                  <strong>{exerciseName(g.slug)}</strong>: {goalText(g)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <p className="muted">Seuraavan kerran painot ja toistot lasketaan näiden tulosten perusteella.</p>
         <PostWorkoutStretch muscleGroups={muscleGroupsOf(draft.exercises.map((e) => e.slug))} />{" "}
         <button
@@ -212,10 +191,20 @@ export default function WorkoutSession({
         <div>
           <p className="eyebrow">Treeni käynnissä · {fmtClock(elapsed)}</p>
           <h2>{draft.dayName}</h2>
+          {(draft.deload || draft.shortened) && (
+            <p className="muted">
+              {[draft.deload && "Kevennysviikko", draft.shortened && `Lyhennetty ${draft.budgetMin} minuuttiin`].filter(Boolean).join(" · ")}
+            </p>
+          )}
         </div>
-        <span className="muted">
-          {draft.exercises.reduce((n, e) => n + e.rows.filter((r) => r.done).length, 0)}/{totalSets} sarjaa
-        </span>
+        <div className="row">
+          <span className="muted">
+            {draft.exercises.reduce((n, e) => n + e.rows.filter((r) => r.done).length, 0)}/{totalSets} sarjaa
+          </span>
+          <button className="btn primary" onClick={() => setFocus(true)} title="Iso näkymä ja näppäinkomennot">
+            ⛶ Treenitila
+          </button>
+        </div>
       </header>
 
       {draft.exercises.map((ex, ei) => {
@@ -226,16 +215,39 @@ export default function WorkoutSession({
             <header>
               <h3>
                 <ExerciseLink slug={ex.slug} />
+                {ex.originalSlug && <span className="muted swapped"> (tänään {exerciseName(ex.originalSlug)} tilalla)</span>}
               </h3>
               <span className="muted">
                 {ex.rows.length} × {fmtRange(ex.slug, ex.repsMin, ex.repsMax)} · lepo {fmtRest(ex.restSec)}
               </span>
               <AdviceBadge advice={ex.advice} note={ex.note} />
+              <button className="btn small-btn" onClick={() => setSwapping(swapping === ei ? null : ei)}>
+                Vaihda tänään
+              </button>
             </header>
+            {swapping === ei && (
+              <>
+                <SwapPicker slug={ex.originalSlug ?? ex.slug} current={ex.slug} equipment={inventory.data?.items ?? []} onPick={(slug) => swap(ei, slug)} />
+                <div className="swap-picker">
+                  <span className="muted">Jätä pois uusista ohjelmista:</span>
+                  {AVOID_KINDS.map((k) => (
+                    <button key={k} className={marked[ex.slug] === k ? "chip active" : "chip"} onClick={() => markAvoided(ex.slug, k)}>
+                      {AVOID_LABEL[k]}
+                    </button>
+                  ))}
+                  {marked[ex.slug] && <span className="hint-text">Merkitty. Uudet ohjelmat valitsevat tilalle toisen liikkeen.</span>}
+                </div>
+              </>
+            )}
             <p className="sub">
               {ex.note}
               {ex.previous && <> · Viimeksi: {fmtSets(ex.slug, ex.previous)}</>}
             </p>
+            {weighted && (() => {
+              const next = ex.rows.find((r) => !r.done) ?? ex.rows[0];
+              const setup = dumbbellSetup(ex.slug, next?.weightKg ?? null, inventory.data);
+              return setup && <p className="sub setup">{setup}</p>;
+            })()}
             <table className="sets">
               <thead>
                 <tr>
@@ -246,6 +258,22 @@ export default function WorkoutSession({
                 </tr>
               </thead>
               <tbody>
+                {(ex.warmups ?? []).map((r, wi) => (
+                  <tr key={`w${wi}`} className={r.done ? "done warmup" : "warmup"}>
+                    <td title="Lämmittelysarja: ei tallennu eikä vaikuta progressioon">L{wi + 1}</td>
+                    {weighted && <td>{fmtKg(r.weightKg)}</td>}
+                    <td>{r.reps}</td>
+                    <td>
+                      <button
+                        className={r.done ? "check on" : "check"}
+                        onClick={() => update((d) => void (d.exercises[ei].warmups![wi].done = !r.done))}
+                        aria-label="Merkitse lämmittely tehdyksi"
+                      >
+                        ✓
+                      </button>
+                    </td>
+                  </tr>
+                ))}
                 {ex.rows.map((r, si) => (
                   <tr key={si} className={r.done ? "done" : ""}>
                     <td>{si + 1}</td>
@@ -274,6 +302,16 @@ export default function WorkoutSession({
                 ))}
               </tbody>
             </table>
+            {ex.rows.length > 0 && ex.rows.every((r) => r.done) && (
+              <div className="feel row">
+                <span className="muted">Miltä tuntui?</span>
+                {FEELS.map((f) => (
+                  <button key={f} className={ex.feel === f ? "chip active" : "chip"} onClick={() => setFeel(ei, f)}>
+                    {FEEL_LABEL[f]}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="row small">
               <button
                 className="btn"
@@ -319,7 +357,35 @@ export default function WorkoutSession({
         </ConfirmButton>
       </div>
 
-      <RestTimer endsAt={rest.endsAt} total={rest.total} onChange={setRestTimer} />
+      {/* Treenitilassa ajastin näkyy (ja piippaa) vain siellä. */}
+      {!focus && <RestTimer rest={rest} onChange={setRestTimer} />}
+      {focus && (
+        <FocusMode
+          draft={draft}
+          inventory={inventory.data}
+          rest={rest}
+          onRest={setRestTimer}
+          onUpdate={update}
+          onDone={(ei, si) => !draft.exercises[ei].rows[si].done && toggleDone(ei, si)}
+          onExit={() => setFocus(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Saman liikemallin vaihtoehdot omilla välineillä (#41). */
+function SwapPicker({ slug, current, equipment, onPick }: { slug: string; current: string; equipment: string[]; onPick: (slug: string) => void }) {
+  const options = [slug, ...alternativesFor(slug, equipment)].filter((s) => s !== current);
+  return (
+    <div className="swap-picker">
+      <span className="muted">Vaihda vain tähän treeniin (ohjelma ei muutu):</span>
+      {options.length === 0 && <span className="muted">Ei vaihtoehtoja omilla välineillä.</span>}
+      {options.map((s) => (
+        <button key={s} className="chip" onClick={() => onPick(s)}>
+          {s === slug ? `↩ ${exerciseName(s)} (ohjelman liike)` : exerciseName(s)}
+        </button>
+      ))}
     </div>
   );
 }

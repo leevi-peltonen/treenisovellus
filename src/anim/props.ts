@@ -175,7 +175,38 @@ export class Props {
           break;
         }
         case "band": {
-          const ends = (anim.bandEnds ?? [["handL", "handR"]]).map(
+          // Kiinteä kiinnityspiste (#44, esim. ovenkarmi): nauha kulkee siitä kumpaankin käteen.
+          const anchor = anim.band?.anchor;
+          if (anchor && anchor !== "feet") {
+            const at = new THREE.Vector3(...mx(anchor));
+            for (const hand of [handL, handR]) {
+              const strand = new THREE.Mesh(this.geo(new THREE.CylinderGeometry(0.008, 0.008, 1, 6)), bandColor);
+              strand.castShadow = true;
+              this.group.add(strand);
+              const to = new THREE.Vector3();
+              const up = new THREE.Vector3(0, 1, 0);
+              this.followers.push(() => {
+                hand.getWorldPosition(to);
+                const dir = to.sub(at);
+                strand.position.copy(at).addScaledVector(dir, 0.5);
+                strand.scale.set(1, Math.max(0.01, dir.length()), 1);
+                strand.quaternion.setFromUnitVectors(up, dir.normalize());
+              });
+            }
+            const knot = new THREE.Mesh(this.geo(new THREE.BoxGeometry(0.05, 0.05, 0.05)), plate);
+            knot.position.copy(at);
+            this.group.add(knot);
+            break;
+          }
+          // Jalkojen alta (#44) kumpaankin käteen, muuten bandEnds tai käsien välissä
+          const defaultEnds: [BandEnd, BandEnd][] =
+            anchor === "feet"
+              ? [
+                  ["footL", "handL"],
+                  ["footR", "handR"],
+                ]
+              : [["handL", "handR"]];
+          const ends = (anim.bandEnds ?? defaultEnds).map(
             ([a, b]) => [this.swap(a, mirrored), this.swap(b, mirrored)] as [BandEnd, BandEnd],
           );
           const site = (e: BandEnd, out: THREE.Vector3) => {

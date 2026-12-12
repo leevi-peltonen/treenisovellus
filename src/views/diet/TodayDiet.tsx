@@ -69,8 +69,20 @@ function EntryRow({ e, onSave, onDelete }: { e: DiaryEntry; onSave: (e: DiaryEnt
 }
 
 /** Tänään: päivän ateriasuunnitelma, kirjaukset ja edistyminen tavoitteeseen. */
-export default function TodayDiet({ profile, targets, foods }: { profile: CompleteProfile; targets: Targets; foods: Food[] }) {
+export default function TodayDiet({
+  profile,
+  targetsFor,
+  dayKind,
+  foods,
+}: {
+  profile: CompleteProfile;
+  targetsFor: (date: string) => Targets;
+  dayKind: (date: string) => "treeni" | "lepo" | null;
+  foods: Food[];
+}) {
   const [date, setDate] = useState(todayIso());
+  const targets = useMemo(() => targetsFor(date), [targetsFor, date]);
+  const kind = dayKind(date);
   const [entries, setEntries] = useState<DiaryEntry[]>([]);
   const [choices, setChoices] = useState<Partial<Record<Slot, string>>>({});
   const [picker, setPicker] = useState<Slot | null>(null);
@@ -131,6 +143,11 @@ export default function TodayDiet({ profile, targets, foods }: { profile: Comple
           ‹
         </button>
         <h2>{date === today ? `Tänään, ${formatLong(date)}` : formatLong(date)}</h2>
+        {kind && (
+          <span className={`badge day-kind ${kind}`} title="Treenipäivänä enemmän hiilihydraatteja, lepopäivänä vähemmän">
+            {kind === "treeni" ? "Treenipäivä" : "Lepopäivä"} · {fmtNum(targets.kcal, 0)} kcal
+          </span>
+        )}
         <button className="btn" aria-label="Seuraava päivä" onClick={() => setDate(addDays(date, 1))}>
           ›
         </button>

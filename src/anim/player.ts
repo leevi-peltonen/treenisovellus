@@ -272,14 +272,17 @@ export class AnimationPlayer {
         // Peilattuna jalat vaihtavat paikkaa, joten myös oikean jalan z-paikka vaihtuu.
         const own = (side === "R") !== this.mirrored;
         const z = own && feet.zR !== undefined ? feet.zR : feet.z;
-        const target = new THREE.Vector3(s * feet.x, ankleY, z - Math.sin(heel) * 0.08);
+        // Takajalka korokkeella (#44, bulgarialainen askelkyykky)
+        const y = own && feet.yR !== undefined ? ankleY + feet.yR : ankleY;
+        const target = new THREE.Vector3(s * feet.x, y, z - Math.sin(heel) * 0.08);
         const hip = J[`hip${side}`];
         const knee = J[`knee${side}`];
         const ankle = J[`ankle${side}`];
         solveTwoBone(hip, knee, DIM.thigh, DIM.shin, target, 1);
         knee.updateWorldMatrix(true, false);
         knee.getWorldQuaternion(qA);
-        qB.setFromEuler(eA.set(heel, s * toeOut, 0, "YXZ"));
+        const pitch = own && feet.pitchR !== undefined ? feet.pitchR * D2R : heel;
+        qB.setFromEuler(eA.set(pitch, s * toeOut, 0, "YXZ"));
         ankle.quaternion.copy(qA.invert().multiply(qB));
       }
     }

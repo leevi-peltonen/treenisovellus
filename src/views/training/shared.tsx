@@ -112,6 +112,7 @@ const ADVICE: Record<Advice, { icon: string; label: string; cls: string }> = {
   pida: { icon: "→", label: "Sama paino", cls: "advice keep" },
   kevenna: { icon: "↓", label: "Kevennä", cls: "advice down" },
   "lisaa-toistoja": { icon: "↑", label: "Lisää toistoja", cls: "advice up" },
+  kevennys: { icon: "↓", label: "Kevennysviikko", cls: "advice down" },
 };
 
 export function AdviceBadge({ advice, note }: { advice: Advice; note?: string }) {
@@ -122,6 +123,10 @@ export function AdviceBadge({ advice, note }: { advice: Advice; note?: string })
     </span>
   );
 }
+
+/** Lämmittelysarjat lyhyesti, esim. "Lämmittely: 6 kg × 8, 10 kg × 5". */
+export const warmupText = (sets: { reps: number | null; weightKg: number | null }[]) =>
+  sets.length ? `Lämmittely: ${sets.map((s) => `${fmtKg(s.weightKg)} × ${s.reps ?? "–"}`).join(", ")}` : "";
 
 const suggestionText = (p: PlanItem) => {
   const first = p.suggested[0];
@@ -148,6 +153,7 @@ export function DayPlanList({ plan, compact = false }: { plan: PlanItem[]; compa
               {p.sets} × {fmtRange(p.slug, p.repsMin, p.repsMax)} · lepo {fmtRest(p.restSec)}
               {p.previous ? ` · viimeksi ${fmtSets(p.slug, p.previous)}` : ""}
             </div>
+            {(p.setup || p.warmups.length > 0) && <div className="sub setup">{[p.setup, warmupText(p.warmups)].filter(Boolean).join(" · ")}</div>}
           </li>
         ))}
       </ul>
@@ -176,6 +182,8 @@ export function DayPlanList({ plan, compact = false }: { plan: PlanItem[]; compa
               <strong>{suggestionText(p)}</strong>{" "}
               <AdviceBadge advice={p.advice} note={p.note} />
               <div className="sub">{p.note}</div>
+              {p.setup && <div className="sub setup">{p.setup}</div>}
+              {p.warmups.length > 0 && <div className="sub setup">{warmupText(p.warmups)}</div>}
             </td>
             <td className="sub">{p.previous ? fmtSets(p.slug, p.previous) : "–"}</td>
           </tr>

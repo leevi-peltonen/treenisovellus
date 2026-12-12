@@ -1,6 +1,7 @@
 use tauri_plugin_sql::{Migration, MigrationKind};
 
 mod backup;
+mod tray;
 
 /// Tietokannan nimi. Tiedosto tallentuu sovelluksen datakansioon
 /// (Windowsilla %APPDATA%\fi.leevi.treenisovellus\treeni.db).
@@ -33,6 +34,42 @@ fn migrations() -> Vec<Migration> {
             kind: MigrationKind::Up,
         },
         Migration {
+            version: 5,
+            description: "workout_flags",
+            sql: include_str!("../migrations/005_workout_flags.sql"),
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 6,
+            description: "custom_exercises",
+            sql: include_str!("../migrations/006_custom_exercises.sql"),
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 7,
+            description: "exercise_feel",
+            sql: include_str!("../migrations/007_exercise_feel.sql"),
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 8,
+            description: "exercise_prefs",
+            sql: include_str!("../migrations/008_exercise_prefs.sql"),
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 9,
+            description: "readiness",
+            sql: include_str!("../migrations/009_readiness.sql"),
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 10,
+            description: "goals",
+            sql: include_str!("../migrations/010_goals.sql"),
+            kind: MigrationKind::Up,
+        },
+        Migration {
             version: 20,
             description: "stretching",
             sql: include_str!("../migrations/020_stretching.sql"),
@@ -53,6 +90,11 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            Some(vec![tray::MINIMIZED_ARG]),
+        ))
         // Ennen sql-pluginia: odottava palautus ja varmuuskopio ennen uusia migraatioita (#27).
         .plugin(backup::init(migrations.len()))
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -69,7 +111,10 @@ pub fn run() {
             backup::prune_backups,
             backup::export_backup,
             backup::restore_backup,
+            tray::set_hide_on_close,
         ])
+        .setup(|app| Ok(tray::setup(app)?))
+        .on_window_event(tray::on_window_event)
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

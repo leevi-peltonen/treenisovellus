@@ -16,7 +16,7 @@ describe("filterExercises", () => {
   });
 
   it("yhdistää haun, lihasryhmän ja välineen", () => {
-    expect(slugs({ query: "punnerrus", muscleGroup: "Rinta", equipment: "Käsipainot" })).toEqual(["kasipainopenkki"]);
+    expect(slugs({ query: "punnerrus", muscleGroup: "Rinta", equipment: "Käsipainot" })).toEqual(["kasipainopenkki", "lattiapunnerrus"]);
     expect(slugs({ query: "", muscleGroup: "Kädet", equipment: "Levytanko" })).toEqual([]);
   });
 

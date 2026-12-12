@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bmr, calcTargets, isComplete, suggestActivity, suggestGoal, EMPTY_PROFILE, MEALS_PER_DAY, RHYTHMS, SEXES, SLOTS, type CompleteProfile } from "./calc";
+import { bmr, calcTargets, cycleTargets, isComplete, suggestActivity, suggestGoal, EMPTY_PROFILE, MEALS_PER_DAY, RHYTHMS, SEXES, SLOTS, type CompleteProfile } from "./calc";
 import { oneOf } from "../parse";
 import { GOALS, type Goal } from "../training/generator";
 import { FOODS, builtinFood, macrosFor, searchFoods } from "./foods";
@@ -7,7 +7,7 @@ import { fineliFoods, type FineliData } from "./fineli";
 import fineliData from "../data/fineli.json";
 import { MEALS } from "./meals";
 import { amountLabel, candidatesFor, mealIsVeg, planDay, roundGrams, shoppingList } from "./planner";
-import { movingAverage, suggestAdjustment, weeklyTrend, type WeightEntry } from "./weight";
+import { adaptiveChange, estimateExpenditure, movingAverage, suggestAdjustment, weeklyTrend, type WeightEntry } from "./weight";
 import { addDays } from "../training/dates";
 
 const leevi: CompleteProfile = {
@@ -259,5 +259,63 @@ describe("Fineli", () => {
     expect(performance.now() - t).toBeLessThan(200);
     expect(searchFoods(all, "rahka")[0].key).toBe("rahka");
     expect(searchFoods(all, "kaurapuuro vesi").some((f) => f.source === "fineli")).toBe(true);
+  });
+});
+
+describe("mukautuva kaloritavoite (#52)", () => {
+  const today = "2026-12-29";
+  const days = (n: number, from: string) => Array.from({ length: n }, (_, i) => addDays(from, i));
+
+  it("laskee todellisen kulutuksen syödyistä kaloreista ja painon trendistä", () => {
+    // 28 päivää, 2500 kcal/vrk, paino laskee 0,5 kg/vk -> kulutus 2500 + 0,5 × 7700 / 7 = 3050
+    const start = addDays(today, -28);
+    const kcal = new Map(days(28, start).map((d) => [d, 2500]));
+    const weights = days(28, start).map((d, i) => ({ date: d, kg: 90 - (0.5 / 7) * i }));
+    const e = estimateExpenditure(weights, kcal, today)!;
+    expect(e.tdee).toBe(3050);
+    expect(e.loggedDays).toBe(28);
+  });
+
+  it("puuttuvat ja vajaat päivät jäävät pois keskiarvosta", () => {
+    const start = addDays(today, -28);
+    const kcal = new Map(days(28, start).filter((_, i) => i % 2 === 0).map((d) => [d, 2400]));
+    kcal.set(addDays(start, 1), 300); // vajaa kirjaus
+    const weights = days(28, start).map((d) => ({ date: d, kg: 80 }));
+    const e = estimateExpenditure(weights, kcal, today)!;
+    expect(e.intake).toBe(2400);
+    expect(e.tdee).toBe(2400);
+    expect(e.loggedDays).toBe(14);
+  });
+
+  it("vaatii vähintään kahden viikon kirjaukset", () => {
+    const kcal = new Map(days(9, addDays(today, -9)).map((d) => [d, 2500]));
+    const weights = days(20, addDays(today, -20)).map((d) => ({ date: d, kg: 80 }));
+    expect(estimateExpenditure(weights, kcal, today)).toBeNull();
+  });
+
+  it("uusi tavoite = todellinen kulutus + tavoitteen ero, kahden viikon välein", () => {
+    const p: CompleteProfile = { ...EMPTY_PROFILE, sex: "mies", birthYear: 1990, heightCm: 180, weightKg: 85, activity: 1.375, goal: "yllapito" };
+    const exp = { tdee: 3000, intake: 3000, trend: 0, loggedDays: 20 };
+    const c = adaptiveChange(exp, p, today)!;
+    expect(Math.abs(c.to - 3000)).toBeLessThanOrEqual(10);
+    expect(adaptiveChange(exp, { ...p, adjustedOn: addDays(today, -5) }, today)).toBeNull();
+    expect(adaptiveChange({ ...exp, tdee: calcTargets(p).tdee }, p, today)).toBeNull();
+  });
+});
+
+describe("treeni- ja lepopäivän tavoitteet (#53)", () => {
+  const t = calcTargets(leevi);
+  it("viikon energia pysyy samana ja proteiini ei muutu", () => {
+    const train = cycleTargets(t, true, 3, 1500);
+    const rest = cycleTargets(t, false, 3, 1500);
+    expect(train.kcal).toBeGreaterThan(t.kcal);
+    expect(rest.kcal).toBeLessThan(t.kcal);
+    expect(Math.abs(3 * train.kcal + 4 * rest.kcal - 7 * t.kcal)).toBeLessThanOrEqual(40);
+    expect(train.protein).toBe(t.protein);
+    expect(rest.fat).toBe(t.fat);
+    expect(train.carbs - rest.carbs).toBeGreaterThan(0);
+  });
+  it("ei jaksota ilman treenipäiviä", () => {
+    expect(cycleTargets(t, true, 0)).toBe(t);
   });
 });

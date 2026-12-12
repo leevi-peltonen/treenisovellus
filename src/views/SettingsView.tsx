@@ -3,6 +3,7 @@ import InventoryEditor from "../components/InventoryEditor";
 import BackupSettings from "./settings/BackupSettings";
 import PreferenceSettings from "./settings/PreferenceSettings";
 import ReminderSettings from "./settings/ReminderSettings";
+import VoiceSettings from "./settings/VoiceSettings";
 import { getInventory, saveInventory } from "../training/repo";
 import type { Inventory } from "../training/inventory";
 
@@ -46,6 +47,7 @@ export default function SettingsView() {
       <h2>Asetukset</h2>
       <InventorySettings />
       <PreferenceSettings />
+      <VoiceSettings />
       <ReminderSettings />
       <BackupSettings />
     </div>

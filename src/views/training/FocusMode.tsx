@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ExerciseViewer from "../../components/ExerciseViewer";
 import { ANIMATIONS } from "../../anim/animations";
 import { exerciseBySlug, metaFor } from "../../training/meta";
@@ -9,6 +9,7 @@ import type { WorkoutDraft } from "../../training/session";
 import { exerciseName } from "./shared";
 import { RestTimer, type RestState } from "./rest";
 import { FEELS, FEEL_LABEL } from "../../training/prefs";
+import { exerciseCue, hush, say, setCue } from "../../voice";
 
 /** Nykyinen sarja: ensin tekemättömät lämmittelysarjat, sitten työsarjat. */
 function currentSet(draft: WorkoutDraft, ei: number): { warmup: boolean; si: number } | null {
@@ -64,6 +65,26 @@ export default function FocusMode({
       if (next >= 0) setEi(next);
     }
   }, [cur, draft, ei, ex?.feel]);
+
+  // Ääniohjaus (#88): uuden liikkeen nimi ja ensimmäinen sarja. Seuraavat sarjat sanotaan levon lopussa.
+  const cue =
+    ex && cur && row
+      ? setCue({
+          setNo: cur.si + 1,
+          total: cur.warmup ? ex.warmups!.length : ex.rows.length,
+          warmup: cur.warmup,
+          reps: row.reps,
+          timed,
+          weightKg: weighted ? row.weightKg : null,
+        })
+      : undefined;
+  const announced = useRef<number | null>(null);
+  useEffect(() => {
+    if (!ex || announced.current === ei) return;
+    announced.current = ei;
+    say(`${exerciseCue(exerciseName(ex.slug), ex.rows.length)} ${rest.endsAt ? "" : (cue ?? "")}`.trim(), true);
+  }, [ei, ex, cue, rest.endsAt]);
+  useEffect(() => hush, []);
 
   const markDone = () => {
     if (!cur) return;
@@ -204,7 +225,7 @@ export default function FocusMode({
           </button>
         </div>
       </div>
-      <RestTimer rest={rest} onChange={onRest} big />
+      <RestTimer rest={rest} onChange={onRest} big nextCue={cue} />
     </div>
   );
 }

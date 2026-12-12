@@ -9,6 +9,7 @@ import { saveStretchSession } from "../../stretching/repo";
 import { fmtClock } from "../../training/format";
 import { formatDose } from "../../data/stretches";
 import { ROUTINE_INFO } from "../../stretching/generator";
+import { hush, say, SIDE_SWITCH, STRETCH_DONE, stretchCue } from "../../voice";
 import "./stretching.css";
 
 type Status = "kaynnissa" | "valmis" | "lopetettu";
@@ -65,6 +66,21 @@ export default function StretchSession({ routine, onClose }: { routine: Routine;
     },
     [steps],
   );
+
+  // Ääniohjaus (#88): venytyksen nimi siirtymän alussa, puolen vaihto ja loppu.
+  useEffect(() => {
+    if (status === "valmis") {
+      say(STRETCH_DONE, true);
+      return;
+    }
+    if (status !== "kaynnissa") return;
+    const step = steps[index];
+    if (!step) return;
+    const prev = steps[index - 1];
+    if (prev && prev.slug === step.slug && step.side) say(`${SIDE_SWITCH} ${SIDE_LABEL[step.side]} puoli.`, true);
+    else say(stretchCue({ name: step.stretch.name, side: step.side, seconds: step.active, reps: step.reps }), true);
+  }, [index, status, steps]);
+  useEffect(() => hush, []);
 
   // Taukomuistutus ei keskeytä käynnissä olevaa venyttelyä.
   useEffect(() => {

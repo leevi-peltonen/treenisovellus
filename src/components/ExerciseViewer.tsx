@@ -5,8 +5,19 @@ import type { ExerciseAnimation } from "../anim/types";
 
 const SPEEDS = [0.5, 1, 1.5];
 
-/** 3D-katselin: toistaa liikkeen animaatiota, jota voi kääntää hiirellä. */
-export default function ExerciseViewer({ animation }: { animation: ExerciseAnimation | undefined }) {
+/**
+ * 3D-katselin: toistaa liikkeen animaatiota, jota voi kääntää hiirellä. `mirror` näyttää
+ * toispuolisen venytyksen oikean puolen, `holdSeconds` venytyksen pidon pituuden silmukassa.
+ */
+export default function ExerciseViewer({
+  animation,
+  mirror = false,
+  holdSeconds,
+}: {
+  animation: ExerciseAnimation | undefined;
+  mirror?: boolean;
+  holdSeconds?: number;
+}) {
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<ExerciseScene | null>(null);
   const [playing, setPlaying] = useState(true);
@@ -28,8 +39,9 @@ export default function ExerciseViewer({ animation }: { animation: ExerciseAnima
   }, []);
 
   useEffect(() => {
-    if (animation) sceneRef.current?.setAnimation(animation);
-  }, [animation]);
+    if (sceneRef.current && holdSeconds !== undefined) sceneRef.current.holdSeconds = holdSeconds;
+    if (animation) sceneRef.current?.setAnimation(animation, { mirror });
+  }, [animation, mirror, holdSeconds]);
 
   useEffect(() => {
     if (sceneRef.current) sceneRef.current.playing = playing;

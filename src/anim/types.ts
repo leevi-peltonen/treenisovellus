@@ -16,7 +16,10 @@ export type Pose = Partial<Record<SymJoint | Sided | Central, Vec3>> & {
   pos?: Vec3;
   /** Koko vartalon kierto lantion ympäri. X > 0 = kallistus eteen. */
   rot?: Vec3;
-  /** Kädet (otekohta) tähän pisteeseen käänteiskinematiikalla. Vasen käsi, oikea peilataan. */
+  /**
+   * Kädet (otekohta) tähän pisteeseen käänteiskinematiikalla. Vasen käsi, oikea peilataan.
+   * Olkapään Y-kulma kääntää silloin kyynärpäätä olkapää–käsi-akselin ympäri.
+   */
   hands?: Vec3;
   handL?: Vec3;
   handR?: Vec3;
@@ -24,6 +27,23 @@ export type Pose = Partial<Record<SymJoint | Sided | Central, Vec3>> & {
   heel?: number;
   /** Pystysuora lisäsiirto lopuksi (hypyt). */
   lift?: number;
+  /**
+   * Jalkaterä (nilkka) tähän pisteeseen käänteiskinematiikalla. Vasen, oikea peilataan kuten
+   * `handR`. Kun jalka on naulattu, `ankle`-kulmat ovat jalkaterän asento maailmassa
+   * (0, 0, 0 = jalkapohja lattiaa vasten, varpaat +Z). Lonkan Y-kulma kääntää polvea
+   * lonkka–jalkaterä-akselin ympäri (esim. polvet ulos perhosvenytyksessä).
+   */
+  feetAt?: Vec3;
+  footAtL?: Vec3;
+  footAtR?: Vec3;
+  /**
+   * Polvi tähän pisteeseen: reisi käännetään osoittamaan pistettä ja lonkan Y-kulma kiertää
+   * reittä pituusakselinsa ympäri. Naulatun polven `knee`-kulma on säären suunta maailmassa
+   * (0 = suoraan alas, 90 = vaakasuoraan taakse), jotta sääri pysyy lattialla.
+   */
+  kneesAt?: Vec3;
+  kneeAtL?: Vec3;
+  kneeAtR?: Vec3;
 };
 
 export interface Keyframe {
@@ -39,7 +59,13 @@ export type PropKind =
   | "bench"
   | "pullupBar"
   | "dipBars"
-  | "mat";
+  | "mat"
+  | "chair"
+  | "wall"
+  | "band";
+
+/** Kuminauhan pää: käsi tai jalkaterä. */
+export type BandEnd = "handL" | "handR" | "footL" | "footR";
 
 export interface ExerciseAnimation {
   /** Yhden toiston kesto sekunteina. */
@@ -59,4 +85,18 @@ export interface ExerciseAnimation {
   bench?: Vec3;
   highlight: Segment[];
   camera?: { pos: Vec3; target: Vec3 };
+  /** Tuolin istuinosan keskikohta [x, y, z] (y = istuimen korkeus); selkänoja on -Z-puolella. */
+  chair?: { pos: Vec3; rotY?: number };
+  /** Seinän etupinnan keskikohta lattiassa; seinä on kohtisuorassa Z-akselia vastaan. `door` = oviaukko keskellä. */
+  wall?: { pos: Vec3; rotY?: number; door?: boolean };
+  /** Kuminauhan osat: kukin pari on yksi suora nauhan pätkä. Oletus käsien välissä. */
+  band?: [BandEnd, BandEnd][];
+  /**
+   * Pidettävä venytys: toiston kohdat [alku, loppu] (0–1), joiden välissä hahmo pysyy asennossa.
+   * Pidon pituus tulee soittimelta (rutiini), ei animaatiosta: `duration` on sisääntulon ja paluun
+   * kesto ilman pitoa.
+   */
+  hold?: [number, number];
+  /** Hengitysliike pidon aikana: nivelkulmien lisäys sisäänhengityksen huipulla. */
+  breathe?: Pose;
 }

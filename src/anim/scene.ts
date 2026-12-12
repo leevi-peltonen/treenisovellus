@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { createMannequin } from "./mannequin";
 import { AnimationPlayer } from "./player";
+import { holdCycleSeconds, holdPose } from "./hold";
 import { Props } from "./props";
 import { viewCamera, type CameraPose, type CameraView } from "./cameraViews";
 import type { ExerciseAnimation } from "./types";
@@ -25,6 +26,8 @@ export class ExerciseScene {
   private props: Props | null = null;
   private clock = new THREE.Clock();
   private phase = 0;
+  /** Kulunut aika toiston alusta (s); pidettävissä venytyksissä vaihe lasketaan tästä. */
+  private time = 0;
   private frame = 0;
   private resizeObserver: ResizeObserver;
   private disposables: { dispose(): void }[] = [];
@@ -37,6 +40,8 @@ export class ExerciseScene {
 
   playing = true;
   speed = 1;
+  /** Pidon pituus, kun pidettävää venytystä toistetaan katselimessa silmukkana (s). */
+  holdSeconds = 6;
   onPhase?: (phase: number) => void;
 
   constructor(private container: HTMLElement) {
@@ -82,15 +87,28 @@ export class ExerciseScene {
     this.loop();
   }
 
-  setAnimation(anim: ExerciseAnimation) {
+  /**
+   * Vaihtaa toistettavan animaation. `mirror` näyttää toispuolisen liikkeen oikean puolen;
+   * `keepCamera` jättää kameran paikalleen (esim. puolen vaihto ohjatussa venyttelyssä).
+   */
+  setAnimation(anim: ExerciseAnimation, options: { mirror?: boolean; keepCamera?: boolean } = {}) {
     this.props?.dispose();
-    this.player = new AnimationPlayer(this.mannequin, anim);
+    this.player = new AnimationPlayer(this.mannequin, anim, { mirror: options.mirror });
     this.phase = 0;
+    this.time = 0;
     this.player.setPhase(0);
-    this.props = new Props(this.mannequin, anim);
+    this.props = new Props(this.mannequin, anim, this.player.mirrored);
     this.scene.add(this.props.group);
+    this.props.update();
     this.mannequin.setHighlight(anim.highlight);
-    this.resetCamera();
+    if (!options.keepCamera) this.resetCamera();
+  }
+
+  /** Asettaa asennon suoraan (ohjattu venyttely ajastaa animaation itse, `playing` = false). */
+  setPose(phase: number, breath = 0) {
+    this.phase = phase;
+    this.player?.setPhase(phase, breath);
+    this.props?.update();
   }
 
   resetCamera() {
@@ -103,7 +121,10 @@ export class ExerciseScene {
   }
 
   private baseCamera(): CameraPose {
-    return this.player?.anim.camera ?? DEFAULT_CAMERA;
+    const cam = this.player?.anim.camera ?? DEFAULT_CAMERA;
+    if (!this.player?.mirrored) return cam;
+    // Peilatulla puolella kamera katsoo hahmoa vastakkaiselta puolelta, jotta näkymä on sama.
+    return { pos: [-cam.pos[0], cam.pos[1], cam.pos[2]], target: [-cam.target[0], cam.target[1], cam.target[2]] };
   }
 
   private placeCamera(cam: CameraPose) {
@@ -117,6 +138,17 @@ export class ExerciseScene {
     this.phase = phase;
     this.player?.setPhase(phase);
     this.props?.update();
+    const anim = this.player?.anim;
+    if (anim) this.time = anim.hold ? this.timeForPhase(phase) : phase * anim.duration;
+  }
+
+  /** Pidettävän venytyksen kohta sekunteina (liukusäätimelle): pito venyy `holdSeconds`-mittaiseksi. */
+  private timeForPhase(phase: number): number {
+    const anim = this.player!.anim;
+    const [from, to] = anim.hold!;
+    if (phase <= from) return phase * anim.duration;
+    if (phase <= to) return from * anim.duration + ((phase - from) / Math.max(to - from, 1e-6)) * this.holdSeconds;
+    return from * anim.duration + this.holdSeconds + (phase - to) * anim.duration;
   }
 
   dispose() {
@@ -159,8 +191,12 @@ export class ExerciseScene {
     this.frame = requestAnimationFrame(this.loop);
     const dt = Math.min(this.clock.getDelta(), 0.1);
     if (this.player && this.playing) {
-      this.phase = (this.phase + (dt * this.speed) / this.player.anim.duration) % 1;
-      this.player.setPhase(this.phase);
+      const anim = this.player.anim;
+      const cycle = anim.hold ? holdCycleSeconds(anim, this.holdSeconds) : anim.duration;
+      this.time = (this.time + dt * this.speed) % cycle;
+      const { phase, breath } = holdPose(anim, this.time, this.holdSeconds);
+      this.phase = phase;
+      this.player.setPhase(phase, breath);
       this.props?.update();
       this.onPhase?.(this.phase);
     }

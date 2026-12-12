@@ -239,6 +239,10 @@ ja painoindeksistä, joten ne ovat valmiiksi valittuina.
 - **Ateriasuunnitelma** (`src/diet/planner.ts`): sovellus valitsee joka päivälle ateriat ateriapankista
   (`src/diet/meals.ts`) ja skaalaa annokset kaloritavoitteeseen. Sama ruoka ei toistu peräkkäisinä päivinä.
   Tänään-näkymässä ateria kirjataan yhdellä painalluksella ("Söin tämän"), ja viikkonäkymä kokoaa ostoslistan.
+- **Hinta ja allergiat** (`src/diet/filter.ts`): Ruokavalio → Tavoitteet -välilehdellä voi jättää kalliit
+  ruoat pois sekä rastittaa allergeeneja ja yksittäisiä ruokia, joita ei syö. Suunnitelma korvaa ne saman
+  korvausryhmän ruoalla, jonka makrojakauma on lähimpänä (esim. lohi → seiti, banaani → omena). Jos
+  korvaajaa ei ole, ateriaa ei ehdoteta. Asetus tallentuu settings-tauluun (`diet.filter`).
 - **Elintarvikkeet** (`src/diet/foods.ts`): noin sata yleistä elintarviketta, ravintoarvot per 100 g.
   Omia elintarvikkeita voi lisätä pakkauksen tiedoista. Lisäksi haussa on Finelin (THL) koko aineisto,
   noin 4 000 elintarviketta (`src/diet/fineli.ts`, data `src/data/fineli.json`, lisenssi CC BY 4.0).

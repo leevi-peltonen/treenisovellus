@@ -7,6 +7,8 @@ import { NEW_BLOCK_KEY } from "../../training/session";
 import { fmtNum } from "../../training/format";
 import { NumInput } from "../training/shared";
 import { ProfileFields, TargetsBreakdown, fmtKcal } from "./shared";
+import FilterFields from "./FilterFields";
+import type { FoodFilter } from "../../diet/filter";
 
 /** Tavoitteet: profiili, ruokavaliopohja ja makrojen säätö. Muutokset näkyvät heti esikatselussa. */
 export default function TargetsView({
@@ -14,6 +16,7 @@ export default function TargetsView({
   activityHint,
   cycling,
   hasProgram,
+  filter,
   onSaved,
 }: {
   profile: CompleteProfile;
@@ -21,6 +24,7 @@ export default function TargetsView({
   /** Treeni- ja lepopäivän tavoitteet päällä (#53). */
   cycling: boolean;
   hasProgram: boolean;
+  filter: FoodFilter;
   onSaved: () => void;
 }) {
   const [p, setP] = useState<DietProfile>(profile);
@@ -85,6 +89,7 @@ export default function TargetsView({
           </button>
           {saved && !dirty && <span className="done-note">Tallennettu. Ateriasuunnitelma päivittyi.</span>}
         </div>
+        <FilterFields filter={filter} style={p.style} onSaved={onSaved} />
       </div>
 
       <aside className="wizard-preview">

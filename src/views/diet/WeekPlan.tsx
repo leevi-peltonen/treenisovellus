@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { RHYTHMS, SLOT_LABELS, mealsPerDayOf, type CompleteProfile, type Slot, type Targets } from "../../diet/calc";
 import { CATEGORY_LABELS, type FoodCategory, type Macros } from "../../diet/foods";
 import { amountLabel, planDay, shoppingList } from "../../diet/planner";
+import { swapLabels, type FoodFilter } from "../../diet/filter";
 import { dailyTotals, planChoices } from "../../diet/repo";
 import { addDays, formatShort, todayIso, weekStart } from "../../training/dates";
 import { fmtNum } from "../../training/format";
@@ -12,10 +13,12 @@ export default function WeekPlan({
   profile,
   targetsFor,
   dayKind,
+  filter,
 }: {
   profile: CompleteProfile;
   targetsFor: (date: string) => Targets;
   dayKind: (date: string) => "treeni" | "lepo" | null;
+  filter: FoodFilter;
 }) {
   const today = todayIso();
   const [start, setStart] = useState(weekStart(today));
@@ -39,8 +42,8 @@ export default function WeekPlan({
   const rhythm = RHYTHMS[mealsPerDayOf(profile)];
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(start, i)), [start]);
   const plans = useMemo(
-    () => days.map((d) => planDay(d, targetsFor(d), mealsPerDayOf(profile), profile.style, choices.get(d) ?? {})),
-    [days, targetsFor, profile, choices],
+    () => days.map((d) => planDay(d, targetsFor(d), mealsPerDayOf(profile), profile.style, choices.get(d) ?? {}, filter)),
+    [days, targetsFor, profile, choices, filter],
   );
   const listPlans = onlyUpcoming ? plans.filter((p) => p.date >= today) : plans;
   const list = shoppingList(listPlans);
@@ -95,6 +98,7 @@ export default function WeekPlan({
                   {p.meals.map((m) => (
                     <td key={m.slot}>
                       <span>{m.meal.name}</span>
+                      {m.meal.swaps && <span className="sub swap-note">{swapLabels(m.meal).join(", ")}</span>}
                       <span className="sub">{fmtKcal(m.totals.kcal)}</span>
                     </td>
                   ))}

@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import { bmr, calcTargets, cycleTargets, isComplete, suggestActivity, suggestGoal, EMPTY_PROFILE, MEALS_PER_DAY, RHYTHMS, SEXES, SLOTS, type CompleteProfile } from "./calc";
 import { oneOf } from "../parse";
 import { GOALS, type Goal } from "../training/generator";
-import { FOODS, builtinFood, macrosFor, searchFoods } from "./foods";
+import { ALLERGENS, FOODS, builtinFood, macrosFor, searchFoods } from "./foods";
 import { fineliFoods, type FineliData } from "./fineli";
 import fineliData from "../data/fineli.json";
-import { MEALS } from "./meals";
-import { amountLabel, candidatesFor, mealIsVeg, planDay, roundGrams, shoppingList } from "./planner";
+import { MEALS, mealByKey } from "./meals";
+import { amountLabel, candidatesFor, filterEffect, mealIsVeg, planDay, roundGrams, shoppingList } from "./planner";
+import { NO_FILTER, adaptMeal, excludedBy, parseFilter, serializeFilter, substituteFor, swapLabels, type FoodFilter } from "./filter";
 import { adaptiveChange, estimateExpenditure, movingAverage, suggestAdjustment, weeklyTrend, type WeightEntry } from "./weight";
 import { addDays } from "../training/dates";
 
@@ -317,5 +318,75 @@ describe("treeni- ja lepopäivän tavoitteet (#53)", () => {
   });
   it("ei jaksota ilman treenipäiviä", () => {
     expect(cycleTargets(t, true, 0)).toBe(t);
+  });
+});
+
+describe("ruokarajoitukset", () => {
+  const t = calcTargets(leevi, 2026);
+  const week = (f: FoodFilter, style: "kaikkiruokainen" | "kasvis" = "kaikkiruokainen", meals: 3 | 4 | 5 = 4) =>
+    Array.from({ length: 14 }, (_, i) => planDay(addDays("2026-12-14", i), t, meals, style, {}, f));
+  const foodsIn = (plans: ReturnType<typeof week>) => plans.flatMap((p) => p.meals.flatMap((m) => m.items.map((it) => it.food)));
+
+  it("asetus luetaan turvallisesti", () => {
+    expect(parseFilter(null)).toEqual(NO_FILTER);
+    expect(parseFilter("rikki")).toEqual(NO_FILTER);
+    const f: FoodFilter = { avoidPricey: true, allergens: ["maito"], foods: ["banaani"] };
+    expect(parseFilter(serializeFilter(f))).toEqual(f);
+    expect(parseFilter('{"allergens":["maito","tuntematon"],"foods":["banaani","ei-ole"]}')).toEqual({ avoidPricey: false, allergens: ["maito"], foods: ["banaani"] });
+  });
+
+  it("korvausryhmät ja merkinnät viittaavat olemassa oleviin ruokiin", () => {
+    expect(FOODS.filter((f) => f.pricey).map((f) => f.key)).toContain("nautapihvi");
+    expect(builtinFood("kaurajuoma")!.allergens).not.toContain("maito");
+    expect(builtinFood("rahka")!.allergens).toContain("maito");
+    // Jokaisella ryhmällä on vähintään kaksi jäsentä, muuten ryhmä on kirjoitusvirhe.
+    const groups = new Map<string, number>();
+    for (const f of FOODS) if (f.group !== f.key) groups.set(f.group!, (groups.get(f.group!) ?? 0) + 1);
+    for (const [g, n] of groups) expect(n, g).toBeGreaterThanOrEqual(2);
+  });
+
+  it("kalliit ruoat korvataan edullisemmilla", () => {
+    const f: FoodFilter = { ...NO_FILTER, avoidPricey: true };
+    expect(foodsIn(week(f)).some((x) => x.pricey)).toBe(false);
+    const pihvi = adaptMeal(mealByKey("pihvi-peruna")!, f)!;
+    expect(pihvi.items.map(([k]) => k)).not.toContain("nautapihvi");
+    expect(substituteFor(builtinFood("lohi")!, f)?.key).toBe("seiti");
+    expect(swapLabels(pihvi)[0]).toMatch(/^Naudan ulkofilee, kypsä → /);
+    expect(planDay("2026-12-14", t, 4, "kaikkiruokainen", { paivallinen: "pihvi-peruna" }, f).meals[3].meal.items.map(([k]) => k)).not.toContain("nautapihvi");
+  });
+
+  it("poissuljettu ruoka korvataan samankaltaisella", () => {
+    const f: FoodFilter = { ...NO_FILTER, foods: ["banaani"] };
+    expect(foodsIn(week(f, "kaikkiruokainen", 5)).some((x) => x.key === "banaani")).toBe(false);
+    const sub = substituteFor(builtinFood("banaani")!, f)!;
+    expect(sub.group).toBe(builtinFood("banaani")!.group);
+    const smoothie = adaptMeal(mealByKey("smoothie")!, f)!;
+    expect(smoothie.swaps).toEqual([{ from: "banaani", to: sub.key }]);
+    // Määrä mitoitetaan energian mukaan, joten ateria pysyy suunnilleen saman kokoisena.
+    const kcal = (m: typeof smoothie) => m.items.reduce((s, [k, g]) => s + macrosFor(builtinFood(k)!, g).kcal, 0);
+    expect(Math.abs(kcal(smoothie) - kcal(mealByKey("smoothie")!)) / kcal(mealByKey("smoothie")!)).toBeLessThan(0.1);
+  });
+
+  it("allergeenit pysyvät poissa ja suunnitelma osuu silti tavoitteeseen", () => {
+    for (const a of ALLERGENS) {
+      const f: FoodFilter = { ...NO_FILTER, allergens: [a] };
+      for (const style of ["kaikkiruokainen", "kasvis"] as const) {
+        const plans = week(f, style, 4);
+        for (const x of foodsIn(plans)) expect(x.allergens, `${a} ${style} ${x.key}`).not.toContain(a);
+        for (const p of plans) expect(Math.abs(p.totals.kcal - t.kcal) / t.kcal, `${a} ${style} ${p.date}`).toBeLessThan(0.08);
+      }
+    }
+  });
+
+  it("ateria ilman korvaajaa jää pois, ja rajoitukset yhdistyvät", () => {
+    const egg: FoodFilter = { ...NO_FILTER, allergens: ["kananmuna"] };
+    expect(adaptMeal(mealByKey("munakas-kinkku")!, egg)).toBeNull();
+    expect(candidatesFor("aamupala", "kaikkiruokainen", egg).map((m) => m.key)).not.toContain("munakas-kinkku");
+    expect(filterEffect(egg, "kaikkiruokainen").dropped.map((m) => m.key)).toContain("munakas-kinkku");
+    // Oma valinta, jota ei voi syödä, korvautuu sovelluksen valinnalla.
+    expect(planDay("2026-12-14", t, 4, "kaikkiruokainen", { aamupala: "munakas-kinkku" }, egg).meals[0].meal.key).not.toBe("munakas-kinkku");
+    const all: FoodFilter = { avoidPricey: true, allergens: ["maito", "gluteeni"], foods: ["banaani"] };
+    for (const r of RHYTHMS[5]) expect(candidatesFor(r.slot, "kaikkiruokainen", all).length, r.slot).toBeGreaterThanOrEqual(2);
+    for (const x of foodsIn(week(all, "kaikkiruokainen", 5))) expect(excludedBy(x, all), x.key).toBeNull();
   });
 });

@@ -4,12 +4,20 @@
  */
 import type { Slot } from "./calc";
 
+/** Ruokarajoitusten takia tehty korvaus (elintarvikkeiden avaimet), ks. `diet/filter.ts`. */
+export interface Swap {
+  from: string;
+  to: string;
+}
+
 export interface MealDef {
   key: string;
   name: string;
   slots: Slot[];
   /** [elintarvikkeen avain, grammat] */
   items: [string, number][];
+  /** Korvatut ruoat, kun ateria on muokattu ruokarajoitusten mukaan. */
+  swaps?: Swap[];
 }
 
 const AAMU: Slot[] = ["aamupala", "iltapala"];

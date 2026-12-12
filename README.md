@@ -72,7 +72,7 @@ ladattavaksi työnkulun artefakteina, eikä julkaisua tehdä.
 | `src/nav.ts` | Siirtyminen välilehdelle ja asetusryhmään mistä tahansa näkymästä |
 | `src/backup.ts`, `src-tauri/src/backup.rs` | Tietokannan varmuuskopiot ja palautus |
 | `src/exporter.ts`, `src-tauri/src/export.rs` | Tietojen vienti CSV- ja JSON-tiedostoiksi (Asetukset → Tiedot ja varmuuskopiot) |
-| `src/views/training/` | Ohjattu aloitus, kalenteri, ohjelman säätö, treenin kirjaus, historia, edistyminen |
+| `src/views/training/` | Ohjattu aloitus, ohjelma, kalenteri, treenin kirjaus ja Seuranta (historia, edistyminen, paino) |
 | `src/training/` | Treenilogiikka: ohjelmageneraattori, kalenteri, progressio, tilastot ja tietokantafunktiot |
 | `src/circuit/`, `src/views/circuit/` | Kuntopiiri: piirigeneraattori, ohjatun piirin aikajana, ehdotus lepopäivälle ja ohjattu tila |
 | `src/views/diet/` | Ruokavalion ohjattu aloitus, Tänään (päiväkirja), Viikko ja ostoslista, Paino, Ruoat |

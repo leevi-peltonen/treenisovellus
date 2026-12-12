@@ -12,22 +12,20 @@ import {
   type RoutineType,
   type StretchGear,
 } from "../../stretching/generator";
-import { deleteStretchSession, getStretchGear, getStretchGoal, saveStretchGear, type StretchGoal } from "../../stretching/repo";
+import { getStretchGear, getStretchGoal, saveStretchGear, type StretchGoal } from "../../stretching/repo";
 import { goalProgress, streak, weeklyMinutes } from "../../stretching/stats";
 import { latestWeights } from "../../stretching/mobility";
-import { formatLong, formatShort, todayIso } from "../../training/dates";
-import { fmtClock } from "../../training/format";
+import { formatShort, todayIso } from "../../training/dates";
 import type { Program, WorkoutSummary } from "../../training/repo";
-import StretchSession, { routineLabel } from "./StretchSession";
+import StretchSession from "./StretchSession";
 import MobilityPanel from "./MobilityPanel";
 import { navigate } from "../../nav";
 import { trainingMuscleGroups, useStretchSessions } from "./hooks";
-import { ConfirmButton } from "../training/shared";
 import "./stretching.css";
 
 const minutesText = (sec: number) => `${Math.max(1, Math.round(sec / 60))} min`;
 
-/** Treeni-välilehden Venyttely: rutiinin valinta ja esikatselu, tilanne, testit ja historia. Asetukset ovat Asetuksissa. */
+/** Treeni-välilehden Venyttely: rutiinin valinta ja esikatselu, tilanne ja testit. Historia on Seurannassa, asetukset Asetuksissa. */
 export default function StretchingView({ program, workouts }: { program: Program | null; workouts: WorkoutSummary[] }) {
   const today = todayIso();
   const { sessions, error } = useStretchSessions();
@@ -208,29 +206,6 @@ export default function StretchingView({ program, workouts }: { program: Program
       </section>
 
       <MobilityPanel program={program} onWeights={setWeights} />
-
-      <section className="panel">
-        <h3>Historia</h3>
-        {sessions.length === 0 ? (
-          <p className="muted">Ei vielä venyttelykertoja.</p>
-        ) : (
-          <ul className="stretch-history">
-            {sessions.slice(0, 30).map((s) => (
-              <li key={s.id}>
-                <span>
-                  <strong>{routineLabel({ type: s.routineType })}</strong> <span className="muted small">{formatLong(s.date)}</span>
-                </span>
-                <span className="muted small">
-                  {fmtClock(s.durationSec)} min · {s.stretches.map((x) => stretchBySlug(x)?.name ?? x).join(", ")}
-                </span>
-                <ConfirmButton question="Poistetaanko kirjaus?" onConfirm={() => deleteStretchSession(s.id)}>
-                  Poista
-                </ConfirmButton>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
 
       {running && <StretchSession routine={running} onClose={() => setRunning(null)} />}
     </div>

@@ -1,31 +1,28 @@
 import { useCallback, useEffect, useState } from "react";
 import { getActiveProgram, getProgram, listPrograms, listWorkouts } from "../training/repo";
 import type { Program, ProgramDay, ProgramSummary, WorkoutSummary } from "../training/repo";
-import { buildDraft, getBodyGoal, loadDraft, type WorkoutDraft } from "../training/session";
-import { BODY_GOAL_LABEL } from "../training/adjust";
+import { buildDraft, loadDraft, type WorkoutDraft } from "../training/session";
 import type { Readiness } from "../training/prefs";
 import { isTauri } from "../db";
 import Wizard from "./training/Wizard";
 import CalendarView from "./training/CalendarView";
 import ProgramEditor from "./training/ProgramEditor";
 import WorkoutSession from "./training/WorkoutSession";
-import HistoryView from "./training/HistoryView";
-import ProgressView from "./training/ProgressView";
+import TrackingView from "./training/TrackingView";
 import StretchingView from "./stretching/StretchingView";
 import { navigate } from "../nav";
 
 const SUBTABS = [
-  { id: "calendar", label: "Kalenteri" },
   { id: "program", label: "Ohjelma" },
-  { id: "history", label: "Historia" },
-  { id: "progress", label: "Edistyminen" },
+  { id: "calendar", label: "Kalenteri" },
   { id: "stretching", label: "Venyttely" },
+  { id: "tracking", label: "Seuranta" },
 ] as const;
 type SubTab = (typeof SUBTABS)[number]["id"];
 
-/** Treeni-välilehti: ohjelma, kalenteri, kirjaus, historia ja edistyminen. Päivän treeni aloitetaan Tänään-sivulta. */
+/** Treeni-välilehti: ohjelma, kalenteri, venyttely ja seuranta. Päivän treeni aloitetaan Tänään-sivulta. */
 export default function ProgramView() {
-  const [tab, setTab] = useState<SubTab>("calendar");
+  const [tab, setTab] = useState<SubTab>("program");
   const [program, setProgram] = useState<Program | null>(null);
   const [viewedId, setViewedId] = useState<number | null>(null);
   const [viewed, setViewed] = useState<Program | null>(null);
@@ -37,12 +34,10 @@ export default function ProgramView() {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
-  const [bodyGoal, setBodyGoal] = useState<"pudotus" | "yllapito" | "massa" | null>(null);
 
   const reload = useCallback(async () => {
     try {
-      const [active, list, ws, goal] = await Promise.all([getActiveProgram(), listPrograms(), listWorkouts(), getBodyGoal()]);
-      setBodyGoal(goal);
+      const [active, list, ws] = await Promise.all([getActiveProgram(), listPrograms(), listWorkouts()]);
       setProgram(active);
       setPrograms(list);
       setWorkouts(ws);
@@ -124,7 +119,6 @@ export default function ProgramView() {
         ))}
         <span className="subtabs-info muted">
           {program.name}
-          {bodyGoal && ` · Tavoite: ${BODY_GOAL_LABEL[bodyGoal]}`}
         </span>
       </nav>
       {!isTauri() && <p className="dev-note">Selaintila: data tallentuu vain tämän selaimen muistiin.</p>}
@@ -140,8 +134,7 @@ export default function ProgramView() {
           onNew={() => setWizard(true)}
         />
       )}
-      {tab === "history" && <HistoryView workouts={workouts} onChanged={reload} />}
-      {tab === "progress" && <ProgressView version={version} level={program.level} />}
+      {tab === "tracking" && <TrackingView workouts={workouts} version={version} level={program.level} onChanged={reload} />}
       {tab === "stretching" && <StretchingView program={program} workouts={workouts} />}
     </div>
   );

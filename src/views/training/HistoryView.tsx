@@ -16,21 +16,34 @@ import { FEEL_LABEL, READINESS_LABEL, workoutFeels } from "../../training/prefs"
 import { LEVEL_INFO } from "../../training/generator";
 import { deleteCircuitSession, type CircuitSession } from "../../circuit/repo";
 import { useCircuitSessions } from "../circuit/hooks";
+import { deleteStretchSession, type StretchSession } from "../../stretching/repo";
+import { stretchBySlug } from "../../data/stretches";
+import { routineLabel } from "../stretching/StretchSession";
+import { useStretchSessions } from "../stretching/hooks";
 import "../circuit/circuit.css";
 
-type Entry = { key: string; date: string; performedAt: string } & ({ kind: "treeni"; workout: WorkoutSummary } | { kind: "piiri"; circuit: CircuitSession });
+type Entry = { key: string; date: string; performedAt: string } & (
+  | { kind: "treeni"; workout: WorkoutSummary }
+  | { kind: "piiri"; circuit: CircuitSession }
+  | { kind: "venyttely"; stretch: StretchSession }
+);
 
 export default function HistoryView({ workouts, onChanged }: { workouts: WorkoutSummary[]; onChanged: () => void }) {
   // Kuntopiirit (#90) näkyvät historiassa omana tyyppinään treenien joukossa.
   const { sessions: circuits } = useCircuitSessions();
+  // Venyttelyt (#110) samalla listalla; lyhyet taukojumpat näkyvät vain Venyttely-sivun tilastoissa.
+  const { sessions: stretches } = useStretchSessions();
   const entries: Entry[] = [
     ...workouts.map((w) => ({ key: `t${w.id}`, date: w.date, performedAt: w.performedAt, kind: "treeni" as const, workout: w })),
     ...circuits.map((c) => ({ key: `p${c.id}`, date: c.date, performedAt: c.performedAt, kind: "piiri" as const, circuit: c })),
+    ...stretches
+      .filter((v) => v.routineType !== "taukojumppa")
+      .map((v) => ({ key: `v${v.id}`, date: v.date, performedAt: v.performedAt, kind: "venyttely" as const, stretch: v })),
   ].sort((a, b) => b.performedAt.localeCompare(a.performedAt));
   const [selected, setSelected] = useState<string | null>(null);
   const current = entries.find((e) => e.key === selected) ?? entries[0] ?? null;
 
-  if (entries.length === 0) return <p className="muted">Ei vielä kirjattuja treenejä. Aloita ensimmäinen Tänään-välilehdeltä.</p>;
+  if (entries.length === 0) return <p className="muted">Ei vielä kirjattuja treenejä. Aloita ensimmäinen Tänään-sivulta.</p>;
 
   const byMonth = new Map<string, Entry[]>();
   for (const e of entries) byMonth.set(e.date.slice(0, 7), [...(byMonth.get(e.date.slice(0, 7)) ?? []), e]);
@@ -41,7 +54,7 @@ export default function HistoryView({ workouts, onChanged }: { workouts: Workout
         {[...byMonth].map(([month, list]) => (
           <div key={month}>
             <h4>
-              {MONTHS[Number(month.slice(5)) - 1]} {month.slice(0, 4)} <span className="muted">· {list.length} treeniä</span>
+              {MONTHS[Number(month.slice(5)) - 1]} {month.slice(0, 4)} <span className="muted">· {list.length} kirjausta</span>
             </h4>
             <ul>
               {list.map((e) => (
@@ -52,6 +65,13 @@ export default function HistoryView({ workouts, onChanged }: { workouts: Workout
                         <span className="item-name">{e.workout.dayName ?? "Treeni"}</span>
                         <span className="item-meta">
                           {formatLong(e.date)} · {e.workout.setCount} sarjaa · {fmtVolume(e.workout.volume)}
+                        </span>
+                      </>
+                    ) : e.kind === "venyttely" ? (
+                      <>
+                        <span className="item-name">{routineLabel({ type: e.stretch.routineType })}</span>
+                        <span className="item-meta">
+                          {formatLong(e.date)} · venyttely · {fmtDuration(e.stretch.durationSec)}
                         </span>
                       </>
                     ) : (
@@ -81,7 +101,41 @@ export default function HistoryView({ workouts, onChanged }: { workouts: Workout
         />
       )}
       {current?.kind === "piiri" && <CircuitDetail key={current.key} circuit={current.circuit} onDeleted={() => setSelected(null)} />}
+      {current?.kind === "venyttely" && <StretchDetail key={current.key} session={current.stretch} onDeleted={() => setSelected(null)} />}
     </div>
+  );
+}
+
+/** Venyttelykerran tiedot historiassa. */
+function StretchDetail({ session, onDeleted }: { session: StretchSession; onDeleted: () => void }) {
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <section className="history-detail">
+      <header>
+        <div>
+          <h2>{routineLabel({ type: session.routineType })}</h2>
+          <p className="muted">
+            {formatLong(session.date)} klo {session.performedAt.slice(11, 16)} · {fmtDuration(session.durationSec)}
+          </p>
+        </div>
+        <ConfirmButton
+          question="Poistetaanko kirjaus?"
+          onConfirm={() =>
+            deleteStretchSession(session.id)
+              .then(onDeleted)
+              .catch((e) => setError(String(e?.message ?? e)))
+          }
+        >
+          Poista
+        </ConfirmButton>
+      </header>
+      {error && <p className="error">{error}</p>}
+      <ol>
+        {session.stretches.map((slug, i) => (
+          <li key={`${slug}-${i}`}>{stretchBySlug(slug)?.name ?? slug}</li>
+        ))}
+      </ol>
+    </section>
   );
 }
 

@@ -37,10 +37,10 @@ for (const day of DAYS) {
     await expect(page.getByText("Treeni tallennettu")).toBeVisible();
     await page.getByRole("button", { name: "Valmis" }).click();
 
-    // Valmis palaa Tänään-sivulle; Treeni > Historia näyttää tallennetun treenin
+    // Valmis palaa Tänään-sivulle; Treeni > Seuranta näyttää historiassa tallennetun treenin
     await expect(page.locator(".home")).toContainText("Treenattu tänään");
     await page.getByRole("tab", { name: "Treeni" }).click();
-    await page.getByRole("tab", { name: "Historia" }).click();
+    await page.getByRole("tab", { name: "Seuranta" }).click();
     const item = page.locator(".history-list .item").first();
     await expect(item).toContainText(/Koko keho|Ylävartalo|Alavartalo/);
     // 12 kg × 8 toistoa = 96 kg volyymi

@@ -1,0 +1,54 @@
+# Puhelinsovelluksen (mobile/, ostoslista iPhonelle) julkaisu GitHub Pagesiin (#107):
+# https://leevi-peltonen.github.io/treenisovellus/
+# Sivustolle ei tallennu dataa: ostoslista kulkee QR-koodin linkin #-osassa.
+name: Puhelinsovellus
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - "src/shopping/**"
+      - "src/training/dates.ts"
+      - "vite.mobile.config.ts"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:mobile
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist-mobile
+
+  deploy:
+    name: Julkaisu
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

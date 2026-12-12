@@ -1,0 +1,154 @@
+/* Puhelimen ostoslista. Samat värit kuin työpöytäsovelluksessa (src/App.css). */
+:root {
+  color-scheme: light dark;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 17px;
+  line-height: 1.35;
+  --accent: #2f7d5b;
+  --on-accent: #fff;
+  --bg: #f4f5f7;
+  --text: #1d2125;
+  --text-muted: #50565c;
+  --panel: #fff;
+  --line: #dfe1e5;
+  --border: #c9cdd2;
+  --soft: rgba(47, 125, 91, 0.08);
+  --danger: #b3261e;
+  --overlay: #1d2125;
+  --on-overlay: #fff;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent: #4fb388;
+    --on-accent: #0f1a14;
+    --bg: #17191c;
+    --text: #eceef0;
+    --text-muted: #c3c7cc;
+    --panel: #1f2226;
+    --line: #2c3035;
+    --border: #3d434a;
+    --soft: rgba(79, 179, 136, 0.12);
+    --danger: #f2b8b5;
+    --overlay: #2c3035;
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; -webkit-tap-highlight-color: transparent; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.app {
+  min-height: 100dvh;
+  padding: 0 env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 1.5rem) env(safe-area-inset-left);
+}
+
+/* Vihreä yläpalkki jatkuu iPhonen tilarivin alle (black-translucent: tilarivin teksti on valkoinen). */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #2f7d5b;
+  color: #fff;
+  margin: 0 calc(-1 * env(safe-area-inset-right)) 0 calc(-1 * env(safe-area-inset-left));
+  padding: calc(env(safe-area-inset-top) + 0.7rem) calc(env(safe-area-inset-right) + 1rem) 0.6rem calc(env(safe-area-inset-left) + 1rem);
+}
+.title-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+h1 { font-size: 1.6rem; margin: 0; }
+.top .btn.primary { background: #fff; color: #1e5a40; border-color: #fff; }
+.week-row { margin-top: 0.2rem; color: rgba(255, 255, 255, 0.85); }
+.week-row select { background: transparent; color: #fff; border: 1px solid rgba(255, 255, 255, 0.5); border-radius: 8px; padding: 0.3rem 0.5rem; max-width: 100%; }
+.week-row option { color: #1d2125; }
+
+main { padding: 0 1rem; }
+
+.btn {
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  cursor: pointer;
+}
+.btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
+.btn:disabled { opacity: 0.5; }
+.btn.link { border: none; background: none; color: var(--danger); padding: 0; margin-top: 1rem; }
+
+.muted { color: var(--text-muted); }
+.empty { margin-top: 2rem; color: var(--text-muted); text-align: center; line-height: 1.5; }
+
+.tip {
+  margin: 0.8rem 1rem 0;
+  padding: 0.8rem 1rem;
+  background: var(--soft);
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  display: grid;
+  gap: 0.6rem;
+}
+.tip p { margin: 0; }
+.tip .btn { justify-self: end; }
+
+.progress-row { display: flex; justify-content: space-between; align-items: center; margin-top: 0.9rem; gap: 1rem; }
+.switch { display: flex; align-items: center; gap: 0.4rem; color: var(--text-muted); }
+.switch input { width: 1.2rem; height: 1.2rem; accent-color: var(--accent); }
+.progress { height: 6px; border-radius: 3px; background: var(--line); margin: 0.5rem 0 0.4rem; overflow: hidden; }
+.progress div { height: 100%; background: var(--accent); transition: width 0.2s; }
+.all-done { text-align: center; font-size: 1.2rem; font-weight: 600; color: var(--accent); margin: 1.2rem 0 0.4rem; }
+
+.group h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); margin: 1.2rem 0 0.4rem; }
+.group ul { list-style: none; margin: 0; padding: 0; background: var(--panel); border-radius: 12px; border: 1px solid var(--line); overflow: hidden; }
+.group li { display: flex; align-items: stretch; border-top: 1px solid var(--line); }
+.group li:first-child { border-top: none; }
+.item {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 52px;
+  padding: 0.5rem 1rem;
+  background: none;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+}
+.item .box { flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 2px solid var(--border); display: grid; place-items: center; }
+.item .name { flex: 1; }
+.item .amount { color: var(--text-muted); font-size: 0.9rem; text-align: right; }
+li.checked .box { background: var(--accent); border-color: var(--accent); }
+li.checked .box::after { content: ""; width: 0.45rem; height: 0.8rem; border: solid var(--on-accent); border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg); }
+li.checked .name, li.checked .amount { color: var(--text-muted); text-decoration: line-through; }
+.remove { width: 48px; background: none; border: none; color: var(--text-muted); font-size: 1.4rem; cursor: pointer; }
+
+.add-own, .paste .input-row { display: flex; gap: 0.5rem; margin-top: 1rem; }
+.add-own input, .paste input { flex: 1; min-width: 0; min-height: 44px; padding: 0 0.8rem; border-radius: 10px; border: 1px solid var(--border); background: var(--panel); }
+
+.scan-view { padding-top: 0.6rem; }
+.viewfinder { position: relative; border-radius: 14px; overflow: hidden; background: #000; aspect-ratio: 3 / 4; max-height: 60dvh; margin: 0 auto; }
+.viewfinder video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.viewfinder .frame { position: absolute; inset: 18%; border: 3px solid rgba(255, 255, 255, 0.85); border-radius: 16px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.35); }
+.error { color: var(--danger); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 0.8rem 1rem; }
+.paste { margin-top: 1.2rem; }
+.paste label { color: var(--text-muted); }
+.paste .input-row { margin-top: 0.3rem; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 1rem);
+  transform: translateX(-50%);
+  background: var(--overlay);
+  color: var(--on-overlay);
+  padding: 0.7rem 1rem;
+  border-radius: 12px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  z-index: 5;
+}
+.toast.error { background: var(--danger); color: #fff; }
+@media (prefers-color-scheme: dark) { .toast.error { color: #3a0a07; } }

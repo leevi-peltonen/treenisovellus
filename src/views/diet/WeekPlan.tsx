@@ -6,7 +6,9 @@ import { swapLabels, type FoodFilter } from "../../diet/filter";
 import { dailyTotals, planChoices } from "../../diet/repo";
 import { addDays, formatShort, todayIso, weekStart } from "../../training/dates";
 import { fmtNum } from "../../training/format";
+import { toSharedList } from "../../shopping/fromDiet";
 import { fmtKcal } from "./shared";
+import { PhoneShareDialog } from "./PhoneShare";
 
 /** Viikon ateriasuunnitelma ja siitä koottu ostoslista. */
 export default function WeekPlan({
@@ -27,6 +29,7 @@ export default function WeekPlan({
   const [onlyUpcoming, setOnlyUpcoming] = useState(true);
   const storageKey = `treeni.ostoslista.${start}`;
   const [checked, setChecked] = useState<string[]>([]);
+  const [sharing, setSharing] = useState(false);
 
   const end = addDays(start, 6);
   useEffect(() => {
@@ -45,8 +48,8 @@ export default function WeekPlan({
     () => days.map((d) => planDay(d, targetsFor(d), mealsPerDayOf(profile), profile.style, choices.get(d) ?? {}, filter)),
     [days, targetsFor, profile, choices, filter],
   );
-  const listPlans = onlyUpcoming ? plans.filter((p) => p.date >= today) : plans;
-  const list = shoppingList(listPlans);
+  const list = useMemo(() => shoppingList(onlyUpcoming ? plans.filter((p) => p.date >= today) : plans), [plans, onlyUpcoming, today]);
+  const shared = useMemo(() => toSharedList(start, list), [start, list]);
   const byCategory = new Map<FoodCategory, typeof list>();
   for (const x of list) byCategory.set(x.food.category, [...(byCategory.get(x.food.category) ?? []), x]);
 
@@ -124,7 +127,11 @@ export default function WeekPlan({
           <button className="btn" onClick={() => window.print()}>
             Tulosta
           </button>
+          <button className="btn" disabled={list.length === 0} onClick={() => setSharing(true)}>
+            Vie puhelimeen
+          </button>
         </header>
+        {sharing && <PhoneShareDialog list={shared} onClose={() => setSharing(false)} />}
         {list.length === 0 ? (
           <p className="muted">Viikon päivät ovat jo menneet.</p>
         ) : (

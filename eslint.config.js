@@ -4,7 +4,7 @@ import reactHooks from "eslint-plugin-react-hooks";
 // Lint on osa `npm run build` -tarkistusta. Vaiennuskommentit on estetty, jotta
 // hook-riippuvuuksia ei voi ohittaa huomaamatta.
 export default tseslint.config(
-  { ignores: ["dist", "src-tauri"] },
+  { ignores: ["dist", "dist-mobile", "src-tauri"] },
   ...tseslint.configs.recommended,
   {
     files: ["**/*.{ts,tsx}"],

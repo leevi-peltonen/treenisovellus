@@ -20,14 +20,13 @@ import TodayDiet from "./diet/TodayDiet";
 import WeekPlan from "./diet/WeekPlan";
 import WeightView from "./diet/WeightView";
 import FoodsView from "./diet/FoodsView";
-import TargetsView from "./diet/TargetsView";
+import { navigate } from "../nav";
 
 const SUBTABS = [
   { id: "today", label: "Tänään" },
   { id: "week", label: "Viikko" },
   { id: "weight", label: "Paino" },
   { id: "foods", label: "Ruoat" },
-  { id: "targets", label: "Tavoitteet" },
 ] as const;
 type SubTab = (typeof SUBTABS)[number]["id"];
 
@@ -40,8 +39,6 @@ export default function DietView() {
   const [error, setError] = useState<string | null>(null);
   const [adapt, setAdapt] = useState<AdaptRecord | null>(null);
   const [days, setDays] = useState<TrainingDays | null>(null);
-  const [cycleOn, setCycleOn] = useState(true);
-  const [hasProgram, setHasProgram] = useState(false);
   const [filter, setFilter] = useState<FoodFilter>(NO_FILTER);
 
   const reload = useCallback(async () => {
@@ -53,9 +50,7 @@ export default function DietView() {
       setAdapt(await pendingAdapt());
       // Treeni- ja lepopäivän tavoitteet (#53), oletuksena päällä
       const [program, workouts, cycle, rawFilter] = await Promise.all([getActiveProgram(), listWorkouts(), getSetting(CYCLE_KEY), getSetting(FILTER_KEY)]);
-      setCycleOn(cycle !== "0");
       setFilter(parseFilter(rawFilter));
-      setHasProgram(!!program);
       setDays(
         program && cycle !== "0" ? { weekdays: program.weekdays, startDate: program.startDate, done: new Set(workouts.map((w) => w.date)) } : null,
       );
@@ -124,6 +119,9 @@ export default function DietView() {
             const t = targetsFor(todayIso());
             return `${dayKind(todayIso()) === "treeni" ? "Treenipäivä · " : dayKind(todayIso()) === "lepo" ? "Lepopäivä · " : ""}${fmtNum(t.kcal, 0)} kcal · P ${t.protein} g · H ${t.carbs} g · R ${t.fat} g`;
           })()}
+          <button className="link small" onClick={() => navigate("settings", "ruokavalio")}>
+            Muuta tavoitteita
+          </button>
         </span>
       </nav>
       {!isTauri() && <p className="dev-note">Selaintila: data tallentuu vain tämän selaimen muistiin.</p>}
@@ -155,7 +153,6 @@ export default function DietView() {
       {tab === "week" && <WeekPlan profile={profile} targetsFor={targetsFor} dayKind={dayKind} filter={filter} />}
       {tab === "weight" && <WeightView profile={profile} targets={targets} onProfileChanged={reload} />}
       {tab === "foods" && <FoodsView foods={foods} onChanged={reload} />}
-      {tab === "targets" && <TargetsView profile={profile} activityHint={activityHint} cycling={cycleOn} hasProgram={hasProgram} filter={filter} onSaved={reload} />}
     </div>
   );
 }

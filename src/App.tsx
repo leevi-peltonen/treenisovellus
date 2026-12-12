@@ -9,22 +9,33 @@ import { dailyBackup } from "./backup";
 import BreakReminder from "./views/stretching/BreakReminder";
 import UpdateBanner from "./components/UpdateBanner";
 import { startReminders } from "./reminders";
+import { onNavigate, type SettingsSection, type TabId } from "./nav";
 import "./App.css";
 
-// Tänään-etusivu (#91) saa navigointifunktion, muut näkymät eivät tarvitse propseja.
-const TABS = [
-  { id: "home", label: "Tänään", View: null },
-  { id: "program", label: "Treeni", View: ProgramView },
-  { id: "exercises", label: "Liikkeet", View: ExercisesView },
-  { id: "diet", label: "Ruokavalio", View: DietView },
-  { id: "settings", label: "Asetukset", View: SettingsView },
-] as const;
-
-type TabId = (typeof TABS)[number]["id"];
+// Asetukset ei ole tässä listassa: se on ⚙-kuvake yläpalkin oikeassa reunassa.
+const TABS: { id: TabId; label: string }[] = [
+  { id: "home", label: "Tänään" },
+  { id: "program", label: "Treeni" },
+  { id: "diet", label: "Ruokavalio" },
+  { id: "exercises", label: "Liikkeet" },
+];
 
 export default function App() {
   const [active, setActive] = useState<TabId>("home");
-  const current = TABS.find((t) => t.id === active)!;
+  const [section, setSection] = useState<SettingsSection | undefined>(undefined);
+
+  useEffect(
+    () =>
+      onNavigate((tab, s) => {
+        setActive(tab);
+        setSection(s);
+      }),
+    [],
+  );
+  const open = (tab: TabId) => {
+    setActive(tab);
+    setSection(undefined);
+  };
 
   useEffect(() => {
     syncExercises().catch((e) => console.error("Liikkeiden synkronointi epäonnistui", e));
@@ -45,16 +56,30 @@ export default function App() {
               role="tab"
               aria-selected={t.id === active}
               className={t.id === active ? "tab active" : "tab"}
-              onClick={() => setActive(t.id)}
+              onClick={() => open(t.id)}
             >
               {t.label}
             </button>
           ))}
+          <button
+            role="tab"
+            aria-selected={active === "settings"}
+            aria-label="Asetukset"
+            title="Asetukset"
+            className={active === "settings" ? "tab gear active" : "tab gear"}
+            onClick={() => open("settings")}
+          >
+            ⚙
+          </button>
         </nav>
       </header>
       <UpdateBanner />
       <main className="content">
-        {current.View ? <current.View /> : <HomeView go={setActive} />}
+        {active === "home" && <HomeView go={open} />}
+        {active === "program" && <ProgramView />}
+        {active === "diet" && <DietView />}
+        {active === "exercises" && <ExercisesView />}
+        {active === "settings" && <SettingsView section={section} />}
       </main>
       <BreakReminder />
     </div>

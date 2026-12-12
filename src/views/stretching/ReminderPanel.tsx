@@ -16,7 +16,7 @@ export default function ReminderPanel() {
   const hours = Array.from({ length: 24 }, (_, h) => h);
 
   return (
-    <section className="panel">
+    <section className="settings-section">
       <h3>Taukomuistutus</h3>
       <label className="checks" style={{ marginTop: 0 }}>
         <input type="checkbox" checked={s.enabled} onChange={(e) => update({ enabled: e.target.checked })} /> Muistuta nousemaan tuolilta työaikana

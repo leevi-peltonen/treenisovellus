@@ -108,7 +108,9 @@ npm run tauri build  # Windows-asennuspaketti -> src-tauri/target/release/bundle
   3. Treeniohjelma ja kirjaus
   4. Ruokavalio
   5. Viimeistely ja julkaisu
-- Labelit: `liikepankki`, `3d-animaatio`, `treeniohjelma`, `ruokavalio`, `käyttöliittymä`, `infra`.
+  6. Älykkäämpi treeni
+  7. Venyttely ja liikkuvuus
+- Labelit: `liikepankki`, `3d-animaatio`, `treeniohjelma`, `ruokavalio`, `käyttöliittymä`, `infra`, `venyttely`.
 - Issuet ovat suomeksi, rakenteella **Tavoite** + **Hyväksymiskriteerit** (tarkistuslista).
   Uusi issue saa milestonen ja labelin.
 - Tee jokainen muutos omassa haarassaan ja avaa PR `main`-haaraan. Älä pushaa suoraan `main`iin.

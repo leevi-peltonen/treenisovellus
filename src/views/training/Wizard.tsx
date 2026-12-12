@@ -46,8 +46,11 @@ export default function Wizard({
   }, []);
 
   const bw = Number(bodyweight.replace(",", ".")) || null;
-  const settings = { level, goal, weekdays, equipment, bodyweightKg: bw, sex: sex || null };
-  const preview = useMemo(() => generateProgram(settings), [level, goal, weekdays, equipment, bw, sex]); // eslint-disable-line react-hooks/exhaustive-deps
+  const settings = useMemo(
+    () => ({ level, goal, weekdays, equipment, bodyweightKg: bw, sex: sex || null }),
+    [level, goal, weekdays, equipment, bw, sex],
+  );
+  const preview = useMemo(() => generateProgram(settings), [settings]);
 
   const setCount = (n: number) => setWeekdays(DEFAULT_WEEKDAYS[n]);
   const toggleDay = (d: number) =>

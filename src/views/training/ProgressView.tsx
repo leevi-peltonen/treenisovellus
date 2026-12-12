@@ -144,7 +144,7 @@ function BarChart({ weeks, values }: { weeks: string[]; values: number[] }) {
 }
 
 export default function ProgressView({ version }: { version: number }) {
-  const { data: rows, error } = useAsync(() => allSets(), [version]);
+  const { data: rows, error } = useAsync(allSets, version);
   const [slug, setSlug] = useState<string | null>(null);
 
   const records = useMemo(() => [...personalRecords(rows ?? []).values()].sort((a, b) => b.best1RM - a.best1RM || b.maxReps - a.maxReps), [rows]);

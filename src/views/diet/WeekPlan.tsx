@@ -29,10 +29,10 @@ export default function WeekPlan({ profile, targets }: { profile: CompleteProfil
   }, [start, end, storageKey]);
 
   const rhythm = RHYTHMS[mealsPerDayOf(profile)];
-  const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
+  const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(start, i)), [start]);
   const plans = useMemo(
     () => days.map((d) => planDay(d, targets, mealsPerDayOf(profile), profile.style, choices.get(d) ?? {})),
-    [start, targets, profile, choices], // eslint-disable-line react-hooks/exhaustive-deps
+    [days, targets, profile, choices],
   );
   const listPlans = onlyUpcoming ? plans.filter((p) => p.date >= today) : plans;
   const list = shoppingList(listPlans);

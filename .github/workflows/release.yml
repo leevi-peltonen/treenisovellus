@@ -12,6 +12,7 @@ name: Julkaisu
 on:
   push:
     tags: ["v*"]
+    branches: [claude/julkaisu]
   workflow_dispatch:
 
 permissions:

@@ -29,6 +29,31 @@ Yksikkötestit (ohjelmageneraattori, kalenteri, progressio, tilastot, kalorilask
 
 Asennettava versio (`.msi` / `.exe`) tehdään komennolla `npm run tauri build`; tulos löytyy kansiosta `src-tauri/target/release/bundle/`.
 
+## Julkaisu ja päivitykset
+
+Versionumero on vain `package.json`-tiedostossa (Tauri lukee sen sieltä). Uusi versio julkaistaan näin:
+
+```powershell
+git checkout main
+git pull
+npm version 0.2.0        # päivittää package.jsonin, tekee commitin ja tagin v0.2.0
+git push --follow-tags
+```
+
+Tagin push käynnistää GitHub Actions -työnkulun `Julkaisu` (`.github/workflows/release.yml`), joka kääntää
+Windows-asennuspaketit, allekirjoittaa päivitystiedostot ja liittää ne GitHub Releaseen. Asennettu sovellus
+tarkistaa käynnistyessään, onko uudempi versio julkaistu, ja tarjoaa päivitystä. Ennen asennusta sovellus
+ottaa tietokannasta varmuuskopion.
+
+Päivitykset allekirjoitetaan avaimella, jonka yksityinen osa on repon salaisuutena
+`TAURI_SIGNING_PRIVATE_KEY` (Settings → Secrets and variables → Actions) ja julkinen osa
+`src-tauri/tauri.conf.json`-tiedostossa. Avain tehdään kerran komennolla
+`npx tauri signer generate -w "$env:USERPROFILE\.tauri\treenisovellus.key"`. Säilytä avaintiedosto: jos se
+katoaa, jo asennetut versiot eivät hyväksy uusia päivityksiä, ja sovellus pitää asentaa kerran käsin.
+
+Työnkulun voi ajaa myös käsin (Actions → Julkaisu → Run workflow): silloin asennuspaketit tulevat
+ladattavaksi työnkulun artefakteina, eikä julkaisua tehdä.
+
 ## Rakenne
 
 | Polku | Sisältö |
@@ -47,6 +72,8 @@ Asennettava versio (`.msi` / `.exe`) tehdään komennolla `npm run tauri build`;
 | `dev/preview.html` | Animaatioiden kehitysnäkymä (`npm run dev` → `/dev/preview.html`) |
 | `src-tauri/src/lib.rs` | Tauri-sovellus ja migraatioiden rekisteröinti |
 | `src-tauri/migrations/` | SQLite-skeema |
+| `src/components/UpdateBanner.tsx` | Päivitysilmoitus: uuden version tarkistus, varmuuskopio ja asennus |
+| `.github/workflows/` | CI-tarkistukset ja Windows-julkaisu |
 
 Tietokanta tallentuu kansioon `%APPDATA%\fi.leevi.treenisovellus\treeni.db`.
 

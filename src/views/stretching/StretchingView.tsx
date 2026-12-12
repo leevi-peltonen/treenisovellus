@@ -38,6 +38,8 @@ export default function StretchingView({ program, workouts }: { program: Program
   const [routine, setRoutine] = useState<Routine | null>(null);
   const [running, setRunning] = useState<Routine | null>(null);
   const [goal, setGoal] = useState<StretchGoal | null>(null);
+  // Sovellus kokoaa rutiinin itse; kesto, välineet ja liikkeiden vaihto ovat Muokkaa rutiinia -napin takana (#112).
+  const [customize, setCustomize] = useState(false);
 
   useEffect(() => {
     getStretchGear().then(setGear).catch(() => undefined);
@@ -82,77 +84,92 @@ export default function StretchingView({ program, workouts }: { program: Program
             </button>
           ))}
         </div>
-        <div className="row" style={{ marginTop: "0.7rem", flexWrap: "wrap" }}>
-          <div className="segmented" role="group" aria-label="Kesto">
-            {ROUTINE_INFO[type].minutes.map((m) => (
-              <button key={m} className={m === minutes ? "active" : ""} onClick={() => setMinutes(m)}>
-                {m} min
-              </button>
-            ))}
-          </div>
-          <div className="checks" style={{ marginTop: 0 }}>
-            {STRETCH_GEAR.map((g) => (
-              <label key={g}>
-                <input type="checkbox" checked={gear.includes(g)} onChange={() => toggleGear(g)} /> {g}
-              </label>
-            ))}
-          </div>
-        </div>
-        <details style={{ marginTop: "0.5rem" }}>
-          <summary className="muted">Painota alueita ({emphasis.length ? emphasis.join(", ") : "ei valintaa"})</summary>
-          <div className="chips" style={{ marginTop: "0.4rem" }}>
-            {STRETCH_AREAS.map((a) => (
-              <button
-                key={a}
-                className={emphasis.includes(a) ? "chip active" : "chip"}
-                onClick={() => setEmphasis((e) => (e.includes(a) ? e.filter((x) => x !== a) : [...e, a]))}
-              >
-                {a}
-              </button>
-            ))}
-          </div>
-        </details>
+        {customize && (
+          <>
+            <div className="row" style={{ marginTop: "0.7rem", flexWrap: "wrap" }}>
+              <div className="segmented" role="group" aria-label="Kesto">
+                {ROUTINE_INFO[type].minutes.map((m) => (
+                  <button key={m} className={m === minutes ? "active" : ""} onClick={() => setMinutes(m)}>
+                    {m} min
+                  </button>
+                ))}
+              </div>
+              <div className="checks" style={{ marginTop: 0 }}>
+                {STRETCH_GEAR.map((g) => (
+                  <label key={g}>
+                    <input type="checkbox" checked={gear.includes(g)} onChange={() => toggleGear(g)} /> {g}
+                  </label>
+                ))}
+              </div>
+            </div>
+            <details style={{ marginTop: "0.5rem" }}>
+              <summary className="muted">Painota alueita ({emphasis.length ? emphasis.join(", ") : "ei valintaa"})</summary>
+              <div className="chips" style={{ marginTop: "0.4rem" }}>
+                {STRETCH_AREAS.map((a) => (
+                  <button
+                    key={a}
+                    className={emphasis.includes(a) ? "chip active" : "chip"}
+                    onClick={() => setEmphasis((e) => (e.includes(a) ? e.filter((x) => x !== a) : [...e, a]))}
+                  >
+                    {a}
+                  </button>
+                ))}
+              </div>
+            </details>
+          </>
+        )}
         {(type === "treenin-jalkeen" || type === "lammittely") && muscleGroups.length > 0 && (
           <p className="muted small">Painottaa päivän treeniä: {muscleGroups.join(", ")}.</p>
         )}
 
         {routine && (
           <>
-            <ol className="routine-list">
-              {routine.items.map((it, i) => {
-                const s = stretchBySlug(it.slug)!;
-                const alts = alternatives(routine, i, { equipment: gear });
-                return (
-                  <li key={`${it.slug}-${i}`}>
-                    <span className="n">{i + 1}.</span>
-                    <span>
-                      <strong>{s.name}</strong> <span className="muted small">· {s.area}</span>
-                    </span>
-                    <span className="dose-pill">{formatDose(s, it.dose)}</span>
-                    {alts.length > 0 ? (
-                      <select aria-label={`Vaihda ${s.name}`} value="" onChange={(e) => e.target.value && setRoutine(swapItem(routine, i, e.target.value))}>
-                        <option value="">Vaihda…</option>
-                        {alts.map((a) => (
-                          <option key={a.slug} value={a.slug}>
-                            {a.name}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <span />
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
-            <div className="row">
+            {customize && (
+              <ol className="routine-list">
+                {routine.items.map((it, i) => {
+                  const s = stretchBySlug(it.slug)!;
+                  const alts = alternatives(routine, i, { equipment: gear });
+                  return (
+                    <li key={`${it.slug}-${i}`}>
+                      <span className="n">{i + 1}.</span>
+                      <span>
+                        <strong>{s.name}</strong> <span className="muted small">· {s.area}</span>
+                      </span>
+                      <span className="dose-pill">{formatDose(s, it.dose)}</span>
+                      {alts.length > 0 ? (
+                        <select aria-label={`Vaihda ${s.name}`} value="" onChange={(e) => e.target.value && setRoutine(swapItem(routine, i, e.target.value))}>
+                          <option value="">Vaihda…</option>
+                          {alts.map((a) => (
+                            <option key={a.slug} value={a.slug}>
+                              {a.name}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span />
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+            <div className="row" style={{ marginTop: "0.7rem" }}>
               <button className="btn primary big" onClick={() => setRunning(routine)} disabled={routine.items.length === 0}>
                 ▶ Aloita ({minutesText(routine.totalSeconds)})
               </button>
-              <button className="btn" onClick={() => setVariant((v) => v + 1)}>
-                Arvo uusi
-              </button>
-              <span className="muted small">{routine.items.length} venytystä, kesto sisältää siirtymät asentoon</span>
+              {customize ? (
+                <button className="btn" onClick={() => setVariant((v) => v + 1)}>
+                  Arvo uusi
+                </button>
+              ) : (
+                <button className="btn" onClick={() => setCustomize(true)}>
+                  Muokkaa rutiinia
+                </button>
+              )}
+              <span className="muted small">
+                {routine.items.length} venytystä
+                {!customize && `: ${routine.items.slice(0, 3).map((it) => stretchBySlug(it.slug)?.name).join(", ")}${routine.items.length > 3 ? "…" : ""}`}
+              </span>
             </div>
           </>
         )}

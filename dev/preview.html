@@ -1,0 +1,12 @@
+<!doctype html>
+<html><body style="margin:0"><div id="v" style="width:480px;height:400px"></div>
+<script type="module">
+import { ExerciseScene } from "../src/anim/scene";
+import { ANIMATIONS } from "../src/anim/animations";
+const scene = new ExerciseScene(document.getElementById("v"));
+window.__scene = scene;
+scene.playing = false;
+window.show = (key, phase, cam) => { const a = ANIMATIONS[key]; scene.setAnimation(cam ? { ...a, camera: cam } : a); scene.seek(phase); };
+window.keys = Object.keys(ANIMATIONS);
+window.ready = true;
+</script></body></html>

@@ -31,6 +31,10 @@ Asennettava versio (`.msi` / `.exe`) tehdään komennolla `npm run tauri build`;
 | `src/App.tsx` | Pääikkuna ja välilehdet |
 | `src/views/` | Liikkeet, Treeniohjelma, Ruokavalio |
 | `src/db.ts` | Tietokantayhteys frontendista |
+| `src/data/exercises.ts` | Liikepankki: nimet, lihasryhmät, ohjeet |
+| `src/anim/` | 3D-hahmo, animaatiomoottori ja liikkeiden animaatiot (three.js) |
+| `src/components/ExerciseViewer.tsx` | 3D-katselin |
+| `dev/preview.html` | Animaatioiden kehitysnäkymä (`npm run dev` → `/dev/preview.html`) |
 | `src-tauri/src/lib.rs` | Tauri-sovellus ja migraatioiden rekisteröinti |
 | `src-tauri/migrations/` | SQLite-skeema |
 
@@ -39,6 +43,18 @@ Tietokanta tallentuu kansioon `%APPDATA%\fi.leevi.treenisovellus\treeni.db`.
 ## Tiekartta
 
 1. ✅ Pohja: Tauri + React + SQLite, kolme välilehteä
-2. Liikepankki ja 3D-animoidut liikeohjeet
+2. ✅ Liikepankki ja 3D-animoidut liikeohjeet (30 liikettä)
 3. Treeniohjelman luonti ja treenien kirjaus
 4. Ruokavaliot: kalori- ja makrolaskuri, pohjat, ateriapäiväkirja
+
+## 3D-animaatiot
+
+Hahmo (`src/anim/mannequin.ts`) koostuu nivelistä, joita kierretään avainkehysten mukaan.
+Animaatio (`src/anim/animations.ts`) on lista asentoja yhden toiston ajalta. Jalat ja kädet
+voidaan naulata pisteisiin (esim. jalat lattiaan, kädet tankoon), jolloin nivelkulmat lasketaan
+käänteiskinematiikalla. Uuden liikkeen lisääminen:
+
+1. Lisää animaatio `ANIMATIONS`-listaan tiedostossa `src/anim/animations.ts`.
+2. Lisää liike tiedostoon `src/data/exercises.ts` ja viittaa animaatioon `animation`-kentällä.
+3. Tarkista asento selaimessa: `npm run dev` ja avaa `http://localhost:1420/dev/preview.html`,
+   konsolissa `show("kyykky", 0.5)`.

@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ExercisesView from "./views/ExercisesView";
 import ProgramView from "./views/ProgramView";
 import DietView from "./views/DietView";
+import { syncExercises } from "./exerciseStore";
 import "./App.css";
 
 const TABS = [
@@ -15,6 +16,10 @@ type TabId = (typeof TABS)[number]["id"];
 export default function App() {
   const [active, setActive] = useState<TabId>("exercises");
   const current = TABS.find((t) => t.id === active)!;
+
+  useEffect(() => {
+    syncExercises().catch((e) => console.error("Liikkeiden synkronointi epäonnistui", e));
+  }, []);
 
   return (
     <div className="app">

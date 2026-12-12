@@ -1,84 +1,95 @@
 use tauri_plugin_sql::{Migration, MigrationKind};
 
 mod backup;
+mod migration_repair;
 mod tray;
 
 /// Tietokannan nimi. Tiedosto tallentuu sovelluksen datakansioon
 /// (Windowsilla %APPDATA%\fi.leevi.treenisovellus\treeni.db).
 pub const DB_URL: &str = "sqlite:treeni.db";
 
+/// Migraation SQL LF-rivinvaihdoilla: sqlx:n tarkiste ei saa riippua siitä, millä
+/// git-asetuksilla lähdekoodi on haettu (ks. `migration_repair`).
+fn lf(sql: &'static str) -> &'static str {
+    if sql.contains('\r') {
+        Box::leak(migration_repair::normalize(sql).into_boxed_str())
+    } else {
+        sql
+    }
+}
+
 fn migrations() -> Vec<Migration> {
     vec![
         Migration {
             version: 1,
             description: "init",
-            sql: include_str!("../migrations/001_init.sql"),
+            sql: lf(include_str!("../migrations/001_init.sql")),
             kind: MigrationKind::Up,
         },
         Migration {
             version: 2,
             description: "exercise_slug",
-            sql: include_str!("../migrations/002_exercise_slug.sql"),
+            sql: lf(include_str!("../migrations/002_exercise_slug.sql")),
             kind: MigrationKind::Up,
         },
         Migration {
             version: 3,
             description: "training",
-            sql: include_str!("../migrations/003_training.sql"),
+            sql: lf(include_str!("../migrations/003_training.sql")),
             kind: MigrationKind::Up,
         },
         Migration {
             version: 4,
             description: "diet",
-            sql: include_str!("../migrations/004_diet.sql"),
+            sql: lf(include_str!("../migrations/004_diet.sql")),
             kind: MigrationKind::Up,
         },
         Migration {
             version: 5,
             description: "workout_flags",
-            sql: include_str!("../migrations/005_workout_flags.sql"),
+            sql: lf(include_str!("../migrations/005_workout_flags.sql")),
             kind: MigrationKind::Up,
         },
         Migration {
             version: 6,
             description: "custom_exercises",
-            sql: include_str!("../migrations/006_custom_exercises.sql"),
+            sql: lf(include_str!("../migrations/006_custom_exercises.sql")),
             kind: MigrationKind::Up,
         },
         Migration {
             version: 7,
             description: "exercise_feel",
-            sql: include_str!("../migrations/007_exercise_feel.sql"),
+            sql: lf(include_str!("../migrations/007_exercise_feel.sql")),
             kind: MigrationKind::Up,
         },
         Migration {
             version: 8,
             description: "exercise_prefs",
-            sql: include_str!("../migrations/008_exercise_prefs.sql"),
+            sql: lf(include_str!("../migrations/008_exercise_prefs.sql")),
             kind: MigrationKind::Up,
         },
         Migration {
             version: 9,
             description: "readiness",
-            sql: include_str!("../migrations/009_readiness.sql"),
+            sql: lf(include_str!("../migrations/009_readiness.sql")),
             kind: MigrationKind::Up,
         },
         Migration {
             version: 10,
             description: "goals",
-            sql: include_str!("../migrations/010_goals.sql"),
+            sql: lf(include_str!("../migrations/010_goals.sql")),
             kind: MigrationKind::Up,
         },
         Migration {
             version: 20,
             description: "stretching",
-            sql: include_str!("../migrations/020_stretching.sql"),
+            sql: lf(include_str!("../migrations/020_stretching.sql")),
             kind: MigrationKind::Up,
         },
         Migration {
             version: 21,
             description: "mobility_tests",
-            sql: include_str!("../migrations/021_mobility_tests.sql"),
+            sql: lf(include_str!("../migrations/021_mobility_tests.sql")),
             kind: MigrationKind::Up,
         },
     ]
@@ -87,6 +98,7 @@ fn migrations() -> Vec<Migration> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let migrations = migrations();
+    let checksums = migrations.iter().map(|m| (m.version, m.sql.to_string())).collect();
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
@@ -97,6 +109,8 @@ pub fn run() {
         ))
         // Ennen sql-pluginia: odottava palautus ja varmuuskopio ennen uusia migraatioita (#27).
         .plugin(backup::init(migrations.len()))
+        // Ennen sql-pluginia: vanhan tietokannan tarkisteet LF-rivinvaihtoja vastaaviksi.
+        .plugin(migration_repair::init(checksums))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .plugin(

@@ -185,8 +185,12 @@ export function DayPlanList({ plan, compact = false }: { plan: PlanItem[]; compa
   );
 }
 
-/** Pieni apuri asynkroniselle lataukselle. */
-export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]): { data: T | null; error: string | null } {
+/**
+ * Pieni apuri asynkroniselle lataukselle. Lataus tehdään uudelleen aina, kun `fn` vaihtuu,
+ * joten anna se `useCallback`-funktiona oikeilla riippuvuuksilla. `reloadKey` pakottaa
+ * uudelleenlatauksen, kun tieto on muuttunut tietokannassa (esim. uusi treeni kirjattu).
+ */
+export function useAsync<T>(fn: () => Promise<T>, reloadKey?: unknown): { data: T | null; error: string | null } {
   const [state, setState] = useState<{ data: T | null; error: string | null }>({ data: null, error: null });
   useEffect(() => {
     let alive = true;
@@ -196,8 +200,7 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]): { data: T | 
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
+  }, [fn, reloadKey]);
   return state;
 }
 

@@ -18,19 +18,17 @@ import { fmtNum } from "../training/format";
 import DietWizard from "./diet/DietWizard";
 import TodayDiet from "./diet/TodayDiet";
 import WeekPlan from "./diet/WeekPlan";
-import WeightView from "./diet/WeightView";
 import FoodsView from "./diet/FoodsView";
 import { navigate } from "../nav";
 
 const SUBTABS = [
-  { id: "today", label: "Tänään" },
+  { id: "today", label: "Päivä" },
   { id: "week", label: "Viikko" },
-  { id: "weight", label: "Paino" },
   { id: "foods", label: "Ruoat" },
 ] as const;
 type SubTab = (typeof SUBTABS)[number]["id"];
 
-/** Ruokavalio-välilehti: laskuri, ateriasuunnitelma, päiväkirja ja painonseuranta. */
+/** Ruokavalio-välilehti: päivän ateriat, viikon suunnitelma ja ostoslista sekä ruoat. Paino on Seurannassa, tavoitteet Asetuksissa. */
 export default function DietView() {
   const [tab, setTab] = useState<SubTab>("today");
   const [profile, setProfile] = useState<DietProfile | null>(null);
@@ -114,11 +112,6 @@ export default function DietView() {
           </button>
         ))}
         <span className="subtabs-info muted">
-          {(() => {
-            // Otsikossa tämän päivän tavoite: treeni- ja lepopäivä voivat erota (#53)
-            const t = targetsFor(todayIso());
-            return `${dayKind(todayIso()) === "treeni" ? "Treenipäivä · " : dayKind(todayIso()) === "lepo" ? "Lepopäivä · " : ""}${fmtNum(t.kcal, 0)} kcal · P ${t.protein} g · H ${t.carbs} g · R ${t.fat} g`;
-          })()}
           <button className="link small" onClick={() => navigate("settings", "ruokavalio")}>
             Muuta tavoitteita
           </button>
@@ -151,7 +144,6 @@ export default function DietView() {
 
       {tab === "today" && <TodayDiet profile={profile} targetsFor={targetsFor} dayKind={dayKind} foods={foods} filter={filter} />}
       {tab === "week" && <WeekPlan profile={profile} targetsFor={targetsFor} dayKind={dayKind} filter={filter} />}
-      {tab === "weight" && <WeightView profile={profile} targets={targets} onProfileChanged={reload} />}
       {tab === "foods" && <FoodsView foods={foods} onChanged={reload} />}
     </div>
   );

@@ -55,7 +55,7 @@ function EntryRow({ e, onSave, onDelete }: { e: DiaryEntry; onSave: (e: DiaryEnt
   );
 }
 
-/** Tänään: päivän ateriasuunnitelma, kirjaukset ja edistyminen tavoitteeseen. */
+/** Päivä: päivän ateriasuunnitelma, kirjaukset ja edistyminen tavoitteeseen. Muut päivät nuolinapeilla. */
 export default function TodayDiet({
   profile,
   targetsFor,
@@ -134,7 +134,7 @@ export default function TodayDiet({
         <h2>{date === today ? `Tänään, ${formatLong(date)}` : formatLong(date)}</h2>
         {kind && (
           <span className={`badge day-kind ${kind}`} title="Treenipäivänä enemmän hiilihydraatteja, lepopäivänä vähemmän">
-            {kind === "treeni" ? "Treenipäivä" : "Lepopäivä"} · {fmtNum(targets.kcal, 0)} kcal
+            {kind === "treeni" ? "Treenipäivä" : "Lepopäivä"}
           </span>
         )}
         <button className="btn" aria-label="Seuraava päivä" onClick={() => setDate(addDays(date, 1))}>

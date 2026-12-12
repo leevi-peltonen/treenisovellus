@@ -115,7 +115,7 @@ export default function WeekPlan({
             })}
           </tbody>
         </table>
-        <p className="hint-text">Ateriaa voi vaihtaa Tänään-näkymässä. Sovellus valitsee loput itse ja skaalaa annokset tavoitteeseesi.</p>
+        <p className="hint-text">Ateriaa voi vaihtaa Päivä-näkymässä tai Tänään-sivulla. Sovellus valitsee loput itse ja skaalaa annokset tavoitteeseesi.</p>
       </div>
 
       <div className="panel">

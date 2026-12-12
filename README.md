@@ -75,7 +75,7 @@ ladattavaksi työnkulun artefakteina, eikä julkaisua tehdä.
 | `src/views/training/` | Ohjattu aloitus, ohjelma, kalenteri, treenin kirjaus ja Seuranta (historia, edistyminen, paino) |
 | `src/training/` | Treenilogiikka: ohjelmageneraattori, kalenteri, progressio, tilastot ja tietokantafunktiot |
 | `src/circuit/`, `src/views/circuit/` | Kuntopiiri: piirigeneraattori, ohjatun piirin aikajana, ehdotus lepopäivälle ja ohjattu tila |
-| `src/views/diet/` | Ruokavalion ohjattu aloitus, Tänään (päiväkirja), Viikko ja ostoslista, Paino, Ruoat |
+| `src/views/diet/` | Ruokavalion ohjattu aloitus, Päivä (päiväkirja), Viikko ja ostoslista, Ruoat; painon kehitys näkyy Treeni → Seuranta |
 | `src/views/stretching/` | Venytykset Liikkeet-välilehdellä, ohjattu venyttely, Treeni → Venyttely, liikkuvuustesti, taukomuistutus |
 | `src/stretching/` | Venyttelylogiikka: rutiinigeneraattori, ohjatun venyttelyn aikajana, tilastot, liikkuvuustestit, taukomuistutus ja tietokantafunktiot |
 | `src/diet/` | Ruokavaliologiikka: kalori- ja makrolaskuri, elintarvikkeet, ateriapankki, ateriasuunnittelija, painotrendi ja tietokantafunktiot |
@@ -242,7 +242,7 @@ ja painoindeksistä, joten ne ovat valmiiksi valittuina.
   oletusmakrot ja ateriarytmin.
 - **Ateriasuunnitelma** (`src/diet/planner.ts`): sovellus valitsee joka päivälle ateriat ateriapankista
   (`src/diet/meals.ts`) ja skaalaa annokset kaloritavoitteeseen. Sama ruoka ei toistu peräkkäisinä päivinä.
-  Tänään-näkymässä ateria kirjataan yhdellä painalluksella ("Söin tämän"), ja viikkonäkymä kokoaa ostoslistan.
+  Tänään-sivulla ja Ruokavalio → Päivä -näkymässä ateria kirjataan yhdellä painalluksella ("Söin tämän"), ja viikkonäkymä kokoaa ostoslistan.
 - **Hinta ja allergiat** (`src/diet/filter.ts`): Asetukset → Ruokavalio -ryhmässä voi jättää kalliit
   ruoat pois sekä rastittaa allergeeneja ja yksittäisiä ruokia, joita ei syö. Suunnitelma korvaa ne saman
   korvausryhmän ruoalla, jonka makrojakauma on lähimpänä (esim. lohi → seiti, banaani → omena). Jos

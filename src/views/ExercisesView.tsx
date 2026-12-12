@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import ExerciseViewer from "../components/ExerciseViewer";
 import { ANIMATIONS } from "../anim/animations";
 import { EXERCISES, MUSCLE_GROUPS, type MuscleGroup } from "../data/exercises";
+import { groupByMuscle } from "../data/exerciseGroups";
 
 export default function ExercisesView() {
   const [query, setQuery] = useState("");
@@ -16,6 +17,7 @@ export default function ExercisesView() {
         (!q || e.name.toLowerCase().includes(q) || e.muscles.toLowerCase().includes(q) || e.equipment.toLowerCase().includes(q)),
     );
   }, [query, group]);
+  const groups = useMemo(() => groupByMuscle(filtered), [filtered]);
 
   const exercise = EXERCISES.find((e) => e.slug === selected) ?? EXERCISES[0];
 
@@ -39,16 +41,19 @@ export default function ExercisesView() {
           ))}
         </div>
         <ul>
-          {filtered.map((e) => (
-            <li key={e.slug}>
-              <button className={e.slug === exercise.slug ? "item active" : "item"} onClick={() => setSelected(e.slug)}>
-                <span className="item-name">{e.name}</span>
-                <span className="item-meta">
-                  {e.muscleGroup} · {e.equipment}
-                </span>
-              </button>
-            </li>
-          ))}
+          {groups.flatMap((g) => [
+            <li key={`ryhma-${g.muscleGroup}`} className="group-heading">
+              {g.muscleGroup}
+            </li>,
+            ...g.exercises.map((e) => (
+              <li key={e.slug}>
+                <button className={e.slug === exercise.slug ? "item active" : "item"} onClick={() => setSelected(e.slug)}>
+                  <span className="item-name">{e.name}</span>
+                  <span className="item-meta">{e.equipment}</span>
+                </button>
+              </li>
+            )),
+          ])}
           {filtered.length === 0 && <li className="muted empty">Ei hakutuloksia.</li>}
         </ul>
       </aside>

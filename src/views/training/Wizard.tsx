@@ -18,6 +18,7 @@ import { fmtKg, fmtRange } from "../../training/format";
 import { exerciseName } from "./shared";
 import { SEXES, SEX_LABELS, type Sex } from "../../diet/calc";
 import { oneOf } from "../../parse";
+import { postureBlock, postureEnabled, setPostureMode } from "../../training/posture";
 
 /** Ohjattu ohjelman luonti: muutama valinta, loput hoitaa generaattori. */
 export default function Wizard({
@@ -38,6 +39,9 @@ export default function Wizard({
   const [avoid, setAvoid] = useState<string[]>([]);
   const [bodyweight, setBodyweight] = useState("");
   const [sex, setSex] = useState<Sex | null>(null);
+  const [posture, setPosture] = useState(false);
+  // Vain käyttäjän muuttama valinta tallennetaan; muuten automaattitila (liikkuvuustesti) jää voimaan.
+  const [postureTouched, setPostureTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -47,6 +51,9 @@ export default function Wizard({
       .catch(() => {});
     listAvoided()
       .then((list) => setAvoid(list.map((a) => a.slug)))
+      .catch(() => {});
+    postureEnabled()
+      .then(setPosture)
       .catch(() => {});
     getProfile()
       .then((p) => {
@@ -73,6 +80,7 @@ export default function Wizard({
     try {
       if (bw || sex) await saveProfile({ weightKg: bw, sex });
       await saveInventory(inventory);
+      if (postureTouched) await setPostureMode(posture ? "on" : "off");
       await createProgram(settings, preview);
       onDone();
     } catch (e) {
@@ -142,6 +150,25 @@ export default function Wizard({
         </fieldset>
 
         <fieldset>
+          <legend>Painotus</legend>
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={posture}
+              onChange={(e) => {
+                setPosture(e.target.checked);
+                setPostureTouched(true);
+              }}
+            />{" "}
+            Ryhti ja lantion asento
+          </label>
+          <p className="hint-text">
+            Jokaisen treenin loppuun tulee kaksi keskivartaloa ja pakaroita vahvistavaa liikettä, jotka tukevat istumatyötä tekevää ja lantion
+            etukallistusta. Oletuksena päällä, jos liikkuvuustesti viittaa kireisiin lonkankoukistajiin.
+          </p>
+        </fieldset>
+
+        <fieldset>
           <legend>Aloituspainojen arvio (valinnainen)</legend>
           <div className="row">
             <label>
@@ -179,13 +206,16 @@ export default function Wizard({
       <aside className="wizard-preview">
         <h3>Esikatselu</h3>
         <p className="muted">{preview.name}</p>
-        {preview.days.map((d) => (
+        {preview.days.map((d, di) => (
           <div key={d.name} className="preview-day">
             <h4>{d.name}</h4>
             <ul>
-              {d.exercises.map((e) => (
+              {[...d.exercises, ...(posture ? postureBlock(di, inventory.items, d.exercises.map((e) => e.slug), level, avoid) : [])].map((e) => (
                 <li key={e.slug}>
-                  <span>{exerciseName(e.slug)}</span>
+                  <span>
+                    {exerciseName(e.slug)}
+                    {posture && !d.exercises.includes(e as (typeof d.exercises)[number]) && <span className="muted"> · ryhti</span>}
+                  </span>
                   <span className="sub">
                     {e.sets} × {fmtRange(e.slug, e.repsMin, e.repsMax)}
                     {e.weightKg ? ` · ${fmtKg(e.weightKg)}` : ""}

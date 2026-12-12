@@ -10,6 +10,7 @@
 import { metaFor, roundWeight } from "./meta";
 import { availableWeights, nextWeightDown, nextWeightUp, type Inventory } from "./inventory";
 import { deloadSets, deloadWeight, type BreakInfo } from "./adjust";
+import { SLOW_TEMPO } from "./tempo";
 import type { Feel } from "./prefs";
 
 export interface LoggedSet {
@@ -32,6 +33,8 @@ export interface Suggestion {
   advice: Advice;
   /** Lyhyt selitys käyttäjälle. */
   note: string;
+  /** Ehdotettu tempo (#89), esim. "3-1-1-0", kun progressio jatkuu hitaammalla tempolla. */
+  tempo?: string;
 }
 
 /** Tilanne, jossa ehdotus tehdään: välineet ym. Kaikki kentät ovat valinnaisia. */
@@ -228,7 +231,8 @@ function cappedProgression(slug: string, target: Target, last: LoggedSet[], w: n
   return {
     sets: Array.from({ length: n }, () => ({ reps: target.repsMax, weightKg: w })),
     advice: "pida",
-    note: `${reason}, toistot ja sarjat ovat täynnä: hidasta laskuvaihe 3–4 sekuntiin tai vaihda vaikeampaan liikkeeseen.`,
+    note: `${reason}, toistot ja sarjat ovat täynnä: hidasta laskuvaihe, tempo ${SLOW_TEMPO} (lasku 3 s, pito 1 s), tai vaihda vaikeampaan liikkeeseen.`,
+    tempo: SLOW_TEMPO,
   };
 }
 

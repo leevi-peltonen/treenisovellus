@@ -19,7 +19,8 @@ import { todayIso } from "./dates";
 import { estimateStartWeight, repRange, type Goal, type Level } from "./generator";
 import { metaFor } from "./meta";
 import type { Inventory } from "./inventory";
-import { isLowReadiness, type Feel, type Readiness } from "./prefs";
+import { isLowReadiness, listAvoided, type Feel, type Readiness } from "./prefs";
+import { postureBlock, postureEnabled } from "./posture";
 
 export interface DraftSet {
   reps: number | null;
@@ -42,6 +43,10 @@ export interface DraftExercise {
   originalSlug?: string;
   /** Miltä liike tuntui (#45). */
   feel?: Feel;
+  /** Ryhtiosion liike (#87), ei ohjelmassa. */
+  posture?: boolean;
+  /** Ehdotettu tempo (#89). */
+  tempo?: string;
 }
 
 export interface WorkoutDraft {
@@ -96,6 +101,10 @@ export interface PlanItem extends PlannedExercise {
   warmups: LoggedSet[];
   /** Käsipainojen säätöohje (#40). */
   setup: string | null;
+  /** Ryhtiosion liike (#87): lisätään päivän loppuun, ei tallennu ohjelmaan. */
+  posture?: boolean;
+  /** Ehdotettu tempo (#89). */
+  tempo?: string;
 }
 
 export interface DayPlan {
@@ -113,14 +122,16 @@ export interface DayPlan {
 }
 
 export interface PlanOptions {
-  /** Ohjelman tiedot kevennysviikkoa varten. */
-  program?: { id: number; startDate: string; blockWeeks: number } | null;
+  /** Ohjelman tiedot kevennysviikkoa ja ryhtiosion tasoa varten. */
+  program?: { id: number; startDate: string; blockWeeks: number; level?: Level | null } | null;
   /** Aikabudjetti minuutteina; null = koko treeni (#42). */
   budgetMin?: number | null;
   /** Päivä, jolle suunnitellaan (oletus tänään). */
   date?: string;
   /** Päivän vire (#47): huonona päivänä apuliikkeistä lähtee sarja ja painot eivät nouse. */
   readiness?: Readiness | null;
+  /** Ryhtiosio (#87); oletuksena asetuksen mukaan. */
+  posture?: boolean;
 }
 
 const deloadKey = (programId: number) => `deload.start.${programId}`;
@@ -144,13 +155,26 @@ export async function deloadFor(program: PlanOptions["program"], date = todayIso
 /** Ohjelman päivän liikkeet ehdotetuilla painoilla ja toistoilla historian perusteella. */
 export async function planDayFull(day: ProgramDay, opts: PlanOptions = {}): Promise<DayPlan> {
   const date = opts.date ?? todayIso();
-  const [history, inventory, dates, deload, bodyGoal] = await Promise.all([
-    exerciseHistoryWithMeta(day.exercises.map((e) => e.slug)),
+  const [inventory, dates, deload, bodyGoal, posture, avoided] = await Promise.all([
     getInventory(),
     workoutDates(),
     deloadFor(opts.program, date),
     getBodyGoal(),
+    opts.posture ?? postureEnabled(),
+    listAvoided().catch(() => []),
   ]);
+  // Ryhtiosio (#87) päivän loppuun: ei ohjelmassa, joten se ei muuta tallennettua ohjelmaa.
+  const extra = posture
+    ? postureBlock(
+        day.position,
+        inventory.items,
+        day.exercises.map((e) => e.slug),
+        opts.program?.level ?? null,
+        avoided.map((a) => a.slug),
+      )
+    : [];
+  const planned = [...day.exercises, ...extra];
+  const history = await exerciseHistoryWithMeta(planned.map((e) => e.slug));
   // Tauko lasketaan aina tästä päivästä: kalenterin tulevat päivät eivät ole vielä taukoa.
   const breakInfo = breakStatus(dates, todayIso());
   const low = isLowReadiness(opts.readiness);
@@ -163,7 +187,7 @@ export async function planDayFull(day: ProgramDay, opts: PlanOptions = {}): Prom
     bodyGoal,
   });
 
-  let items: PlanItem[] = day.exercises.map((e) => {
+  let items: PlanItem[] = planned.map((e) => {
     const h = history.get(e.slug)?.sets ?? [];
     const s = suggest(e.slug, { sets: e.sets, repsMin: e.repsMin, repsMax: e.repsMax, weightKg: e.weightKg }, h, ctx(e.slug));
     return {
@@ -175,16 +199,20 @@ export async function planDayFull(day: ProgramDay, opts: PlanOptions = {}): Prom
       weightKg: e.weightKg,
       advice: s.advice,
       note: s.note,
+      ...(s.tempo ? { tempo: s.tempo } : {}),
       suggested: s.sets,
       previous: h[0] ?? null,
       warmups: [],
       setup: dumbbellSetup(e.slug, s.sets[0]?.weightKg ?? null, inventory),
+      ...(extra.includes(e as (typeof extra)[number]) ? { posture: true } : {}),
     };
   });
-  items = orderForDumbbells(items.map((it) => ({ ...it, weightKg: it.suggested[0]?.weightKg ?? it.weightKg }))).map((it) => ({
+  const tail = items.filter((it) => it.posture);
+  items = orderForDumbbells(items.filter((it) => !it.posture).map((it) => ({ ...it, weightKg: it.suggested[0]?.weightKg ?? it.weightKg }))).map((it) => ({
     ...it,
     weightKg: day.exercises.find((e) => e.slug === it.slug)?.weightKg ?? null,
   }));
+  items = [...items, ...tail];
   // Kehon tavoite (#54): apuliikkeiden volyymi −20 % pudotuksessa, +20 % massakaudella. Ei kevennysviikolla.
   if (bodyGoal && !deload.active) {
     // Generaattorin päivissä on enintään kolme pääliikettä; loput lasketaan apuliikkeiksi, vaikka olisivat moninivelliikkeitä.
@@ -209,7 +237,7 @@ export async function planDayFull(day: ProgramDay, opts: PlanOptions = {}): Prom
 
   const timed = (list: PlanItem[]) => list.map((it) => ({ ...it, warmups: it.warmups.length }));
   const fullMinutes = estimateMinutes(timed(items));
-  const fit = fitToBudget(timed(items), opts.budgetMin ?? null);
+  const fit = fitToBudget(timed(items), opts.budgetMin ?? null, tail.length);
   if (fit.shortened) {
     items = fit.items.map((f) => {
       const it = items.find((x) => x.slug === f.slug)!;
@@ -273,6 +301,8 @@ export async function buildDraft(
       previous: p.previous,
       rows: toRows(p.suggested),
       warmups: p.warmups.length ? toRows(p.warmups) : undefined,
+      ...(p.posture ? { posture: true } : {}),
+      ...(p.tempo ? { tempo: p.tempo } : {}),
     })),
   };
 }

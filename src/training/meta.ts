@@ -77,6 +77,15 @@ export const META: Record<string, ExerciseMeta> = {
   "pallof-punnerrus": M("kehonpaino", false, false),
   nauhahauiskaanto: M("kehonpaino", false, true),
   nauhaojentaja: M("kehonpaino", false, true),
+  // Ryhti ja keskivartalo (#86)
+  "kuollut-karpanen": M("kehonpaino", false, false),
+  lintukoira: M("kehonpaino", false, false),
+  kylkilankku: M("kehonpaino", false, false, undefined, { unit: "sekunnit" }),
+  "yhden-jalan-pakaranosto": M("kehonpaino", false, false),
+  simpukka: M("kehonpaino", false, false),
+  "sivuaskeleet-nauhalla": M("kehonpaino", false, false),
+  "nauhan-erotteluveto": M("kehonpaino", false, true),
+  "kahvakuulan-halo": M("kahvakuula", false, true, 0.07),
 };
 
 const FALLBACK: ExerciseMeta = M("kehonpaino", false, false);

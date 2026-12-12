@@ -133,6 +133,13 @@ export class ExerciseScene {
     this.controls.update();
   }
 
+  /** Piirtää kuvan heti ja palauttaa piirtoalueen (animaatiogalleria kopioi siitä pikkukuvat). */
+  renderNow(): HTMLCanvasElement {
+    this.controls.update();
+    this.renderer.render(this.scene, this.camera);
+    return this.renderer.domElement;
+  }
+
   /** Hyppää tiettyyn kohtaan toistoa (0–1), esim. kun käyttäjä vetää liukusäädintä. */
   seek(phase: number) {
     this.phase = phase;

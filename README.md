@@ -59,9 +59,11 @@ ladattavaksi työnkulun artefakteina, eikä julkaisua tehdä.
 | Polku | Sisältö |
 | --- | --- |
 | `src/App.tsx` | Pääikkuna ja välilehdet |
-| `src/views/` | Treeni, Liikkeet, Ruokavalio, Asetukset |
+| `src/views/` | Tänään (etusivu), Treeni, Liikkeet, Ruokavalio, Asetukset |
+| `src/views/HomeView.tsx` | Tänään-etusivu: päivän treeni, ruoka, viikko ja venyttely yhdellä silmäyksellä |
 | `src/views/settings/`, `src/components/InventoryEditor.tsx` | Asetukset: välineet ja painot, varmuuskopiot |
 | `src/backup.ts`, `src-tauri/src/backup.rs` | Tietokannan varmuuskopiot ja palautus |
+| `src/exporter.ts`, `src-tauri/src/export.rs` | Tietojen vienti CSV- ja JSON-tiedostoiksi (Asetukset → Tietojen vienti) |
 | `src/views/training/` | Ohjattu aloitus, Tänään, kalenteri, ohjelman säätö, treenin kirjaus, historia, edistyminen |
 | `src/training/` | Treenilogiikka: ohjelmageneraattori, kalenteri, progressio, tilastot ja tietokantafunktiot |
 | `src/views/diet/` | Ruokavalion ohjattu aloitus, Tänään (päiväkirja), Viikko ja ostoslista, Paino, Ruoat, Tavoitteet |
@@ -76,6 +78,7 @@ ladattavaksi työnkulun artefakteina, eikä julkaisua tehdä.
 | `src/anim/` | 3D-hahmo, animaatiomoottori, liikkeiden ja venytysten animaatiot (three.js) |
 | `src/components/ExerciseViewer.tsx` | 3D-katselin |
 | `dev/preview.html` | Animaatioiden kehitysnäkymä (`npm run dev` → `/dev/preview.html`) |
+| `dev/gallery.html`, `src/anim/audit.ts` | Animaatiogalleria ja animaatioiden automaattitarkistus |
 | `src-tauri/src/lib.rs` | Tauri-sovellus ja migraatioiden rekisteröinti |
 | `src-tauri/migrations/` | SQLite-skeema |
 | `src/components/UpdateBanner.tsx` | Päivitysilmoitus: uuden version tarkistus, varmuuskopio ja asennus |
@@ -86,7 +89,7 @@ Tietokanta tallentuu kansioon `%APPDATA%\fi.leevi.treenisovellus\treeni.db`.
 ## Tiekartta
 
 1. ✅ Pohja: Tauri + React + SQLite, kolme välilehteä
-2. ✅ Liikepankki ja 3D-animoidut liikeohjeet (42 liikettä, myös kuminauha- ja kotiliikkeet)
+2. ✅ Liikepankki ja 3D-animoidut liikeohjeet (50 liikettä, myös kuminauha-, koti- ja ryhtiliikkeet)
 3. ✅ Automaattinen treeniohjelma, kalenteri, treenien kirjaus ja edistyminen
 4. ✅ Ruokavalio: kalori- ja makrolaskuri, ruokavaliopohjat, automaattinen ateriasuunnitelma, ateriapäiväkirja ja painonseuranta
 7. ✅ Venyttely ja liikkuvuus: 29 venytystä 3D-ohjein, automaattiset rutiinit, ohjattu venyttely, liikkuvuustesti ja taukomuistutus
@@ -102,6 +105,12 @@ käänteiskinematiikalla. Uuden liikkeen lisääminen:
 2. Lisää liike tiedostoon `src/data/exercises.ts` ja viittaa animaatioon `animation`-kentällä.
 3. Tarkista asento selaimessa: `npm run dev` ja avaa `http://localhost:1420/dev/preview.html`,
    konsolissa `show("kyykky", 0.5)`.
+4. `npm test` ajaa jokaisen animaation läpi (`src/anim/audit.ts`): raajat eivät saa mennä lattian
+   läpi, naulattu jalka ei saa liukua, kädet yltävät kohteisiinsa, toisto päättyy alkuasentoon eikä
+   mikään nivel nyki.
+
+Kaikki liikkeet ja venytykset näkyvät yhdellä sivulla `http://localhost:1420/dev/gallery.html`:
+neljä kuvaa toiston eri kohdista, tarkistuksen tulos ja klikkauksella iso katselin.
 
 Venytykset (`src/anim/stretchAnimations.ts`) ovat pidettäviä animaatioita: `hold`-kenttä kertoo,
 missä kohtaa hahmo pysyy asennossa hengittäen, ja pidon pituus tulee rutiinista. Toispuolinen
@@ -144,9 +153,20 @@ toistoalueet, lepoajat ja arvioidut aloituspainot.
     noin 40 % vähemmän sarjoja ja 10 % kevyemmät painot. Kevennystreenit eivät vaikuta progressioon.
   - *Lämmittely*: päivän ensimmäiseen painoliikkeeseen 50 % ja 75 % sarjat, sekä käsipainojen säätöohje.
   - *Aikabudjetti*: koko treeni, 45, 30 tai 20 minuuttia; apuliikkeiden sarjoja ja apuliikkeitä karsitaan.
+- **Ryhtiosio** (`src/training/posture.ts`): jokaisen treenin loppuun kaksi lantion asentoa ja istumatyötä
+  tukevaa liikettä (kuollut kärpänen, lintukoira, kylkilankku tai Pallof-punnerrus sekä pakaranosto, simpukka
+  tai sivuaskeleet kuminauhalla), eri treeneissä eri liikkeet. Päällä aina, ei koskaan tai liikkuvuustestin
+  mukaan (Asetukset → Mieltymykset, myös ohjatussa aloituksessa). Ohjelma ei muutu, ja aikabudjetissa osio
+  karsitaan vasta muiden apuliikkeiden jälkeen.
 - **Treenin aikana**: liikkeen voi vaihtaa vain tähän treeniin, ja **Treenitila** näyttää liikkeen
   isona koko ikkunassa. Näppäimet: välilyönti = sarja tehty, ↑/↓ = toistot, ←/→ = paino,
-  Enter = seuraava liike, Esc = poistu.
+  Enter = seuraava liike, T = tempometronomi, Esc = poistu.
+- **Tempo** (`src/training/tempo.ts`): kun paino, toistot ja sarjat ovat täynnä, progressio ehdottaa
+  tempoa 3-1-1-0. Treenitilan metronomi soittaa lasku- ja nostovaiheen ja laskee toistot; sen voi
+  käynnistää käsin mille tahansa liikkeelle.
+- **Ääniohjaus** (`src/voice.ts`, Asetukset → Ääniohjaus): treenitilassa liike, sarja, toistot, paino ja
+  levon loppu puheena, ohjatussa venyttelyssä venytys, puolen vaihto ja loppu. Vaatii Windowsin
+  suomenkielisen puheäänen; ilman sitä käytetään äänimerkkejä.
 - **Tuntuma ja vire** (`src/training/prefs.ts`): liikkeen jälkeen valitaan kevyt, sopiva tai raskas;
   kevyen jälkeen paino nousee enemmän, raskaan jälkeen pysyy. Ennen treeniä kysytään uni ja energia
   (voi ohittaa tai kytkeä pois Asetuksissa); huonona päivänä apuliikkeistä lähtee sarja eivätkä painot nouse.

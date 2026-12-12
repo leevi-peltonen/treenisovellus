@@ -136,6 +136,15 @@ const suggestionText = (p: PlanItem) => {
 };
 
 /** Päivän liikkeet ehdotuksineen (Tänään- ja kalenterinäkymä). */
+/** Merkki ryhtiosion liikkeelle (#87). */
+export function PostureTag() {
+  return (
+    <span className="tag planned" title="Ryhtiosio: sovellus lisää tämän treenin loppuun lantion asennon ja istumatyön tueksi. Asetukset → Mieltymykset.">
+      Ryhti
+    </span>
+  );
+}
+
 export function DayPlanList({ plan, compact = false }: { plan: PlanItem[]; compact?: boolean }) {
   if (plan.length === 0) return <p className="muted">Päivässä ei ole liikkeitä.</p>;
   if (compact)
@@ -144,7 +153,9 @@ export function DayPlanList({ plan, compact = false }: { plan: PlanItem[]; compa
         {plan.map((p, i) => (
           <li key={`${p.slug}-${i}`}>
             <div className="line">
-              <ExerciseLink slug={p.slug} />
+              <span>
+                <ExerciseLink slug={p.slug} /> {p.posture && <PostureTag />}
+              </span>
               <span>
                 <strong>{suggestionText(p)}</strong> <AdviceBadge advice={p.advice} note={p.note} />
               </span>
@@ -153,7 +164,9 @@ export function DayPlanList({ plan, compact = false }: { plan: PlanItem[]; compa
               {p.sets} × {fmtRange(p.slug, p.repsMin, p.repsMax)} · lepo {fmtRest(p.restSec)}
               {p.previous ? ` · viimeksi ${fmtSets(p.slug, p.previous)}` : ""}
             </div>
-            {(p.setup || p.warmups.length > 0) && <div className="sub setup">{[p.setup, warmupText(p.warmups)].filter(Boolean).join(" · ")}</div>}
+            {(p.setup || p.warmups.length > 0 || p.tempo) && (
+              <div className="sub setup">{[p.tempo && `Tempo ${p.tempo}`, p.setup, warmupText(p.warmups)].filter(Boolean).join(" · ")}</div>
+            )}
           </li>
         ))}
       </ul>
@@ -172,7 +185,7 @@ export function DayPlanList({ plan, compact = false }: { plan: PlanItem[]; compa
         {plan.map((p, i) => (
           <tr key={`${p.slug}-${i}`}>
             <td>
-              <ExerciseLink slug={p.slug} />
+              <ExerciseLink slug={p.slug} /> {p.posture && <PostureTag />}
               <div className="sub">Lepo {fmtRest(p.restSec)}</div>
             </td>
             <td>
@@ -182,6 +195,7 @@ export function DayPlanList({ plan, compact = false }: { plan: PlanItem[]; compa
               <strong>{suggestionText(p)}</strong>{" "}
               <AdviceBadge advice={p.advice} note={p.note} />
               <div className="sub">{p.note}</div>
+              {p.tempo && <div className="sub setup">Tempo {p.tempo}</div>}
               {p.setup && <div className="sub setup">{p.setup}</div>}
               {p.warmups.length > 0 && <div className="sub setup">{warmupText(p.warmups)}</div>}
             </td>

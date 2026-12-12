@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { fmtClock } from "../../training/format";
+import { REST_OVER, REST_WARNING, say } from "../../voice";
 
 /** Piippaus: `count` lyhyttä ääntä. */
 export function beep(count = 3, freq = 880) {
@@ -53,12 +54,24 @@ export function useRestState(): [RestState, (endsAt: number | null, total: numbe
 }
 
 /**
- * Lepoajastin: piippaa kerran 10 s ennen loppua ja kolmesti lopussa (#43).
+ * Lepoajastin: piippaa kerran 10 s ennen loppua ja kolmesti lopussa (#43). Ääniohjaus (#88)
+ * sanoo 5 s ennen loppua "valmistaudu" ja lopussa seuraavan sarjan (`nextCue`).
  * `big` näyttää ajastimen isona treenitilassa.
  */
-export function RestTimer({ rest, onChange, big = false }: { rest: RestState; onChange: (endsAt: number | null, total: number) => void; big?: boolean }) {
+export function RestTimer({
+  rest,
+  onChange,
+  big = false,
+  nextCue,
+}: {
+  rest: RestState;
+  onChange: (endsAt: number | null, total: number) => void;
+  big?: boolean;
+  nextCue?: string;
+}) {
   const now = useNow(250);
   const warned = useRef<number | null>(null);
+  const spoken = useRef<number | null>(null);
   const beeped = useRef<number | null>(null);
   const { endsAt, total } = rest;
   const left = endsAt ? Math.ceil((endsAt - now) / 1000) : 0;
@@ -68,11 +81,16 @@ export function RestTimer({ rest, onChange, big = false }: { rest: RestState; on
       warned.current = endsAt;
       beep(1, 660);
     }
+    if (left <= 5 && left > 0 && total > 15 && spoken.current !== endsAt) {
+      spoken.current = endsAt;
+      say(REST_WARNING, true);
+    }
     if (left <= 0 && beeped.current !== endsAt) {
       beeped.current = endsAt;
       beep();
+      say(`${REST_OVER} ${nextCue ?? ""}`.trim(), true);
     }
-  }, [endsAt, left, total]);
+  }, [endsAt, left, total, nextCue]);
   if (!endsAt) return null;
   const over = left <= 0;
   return (

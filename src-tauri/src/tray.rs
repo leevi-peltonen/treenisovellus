@@ -1,6 +1,6 @@
 //! Ilmaisinalue ja muistutukset (#51): sovellus voi jäädä taustalle muistuttamaan treenistä.
 //!
-//! - Ikoni ilmaisinalueella: klikkaus avaa ikkunan, valikossa Avaa ja Lopeta.
+//! - Ikoni ilmaisinalueella: klikkaus avaa ikkunan, valikossa Avaa, Aloita taukojumppa (#65) ja Lopeta.
 //! - `--minimized` (autostart käynnistää näin): ikkuna piilotetaan heti.
 //! - Kun muistutukset ovat päällä, frontend kytkee `hide_on_close`-tilan, jolloin ikkunan
 //!   sulkeminen vain piilottaa sen. Sovellus sulkeutuu valikon Lopeta-kohdasta.
@@ -9,9 +9,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager, Runtime, State, Window, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, Runtime, State, Window, WindowEvent};
 
 pub const MINIMIZED_ARG: &str = "--minimized";
+/// Frontendin BreakReminder kuuntelee tätä ja aloittaa taukojumpan.
+const START_BREAK_EVENT: &str = "aloita-taukojumppa";
 
 #[derive(Default)]
 pub struct HideOnClose(AtomicBool);
@@ -33,14 +35,19 @@ fn show_main<R: Runtime>(app: &AppHandle<R>) {
 pub fn setup<R: Runtime>(app: &tauri::App<R>) -> tauri::Result<()> {
     app.manage(HideOnClose::default());
     let open = MenuItem::with_id(app, "open", "Avaa Treenisovellus", true, None::<&str>)?;
+    let start_break = MenuItem::with_id(app, "break", "Aloita taukojumppa", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Lopeta", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &quit])?;
+    let menu = Menu::with_items(app, &[&open, &start_break, &quit])?;
     let mut tray = TrayIconBuilder::with_id("main")
         .tooltip("Treenisovellus")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, e| match e.id.as_ref() {
             "open" => show_main(app),
+            "break" => {
+                show_main(app);
+                let _ = app.emit(START_BREAK_EVENT, ());
+            }
             "quit" => app.exit(0),
             _ => {}
         })

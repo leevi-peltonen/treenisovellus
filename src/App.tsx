@@ -3,6 +3,7 @@ import ExercisesView from "./views/ExercisesView";
 import ProgramView from "./views/ProgramView";
 import DietView from "./views/DietView";
 import SettingsView from "./views/SettingsView";
+import HomeView from "./views/HomeView";
 import { syncExercises } from "./exerciseStore";
 import { dailyBackup } from "./backup";
 import BreakReminder from "./views/stretching/BreakReminder";
@@ -10,7 +11,9 @@ import UpdateBanner from "./components/UpdateBanner";
 import { startReminders } from "./reminders";
 import "./App.css";
 
+// Tänään-etusivu (#91) saa navigointifunktion, muut näkymät eivät tarvitse propseja.
 const TABS = [
+  { id: "home", label: "Tänään", View: null },
   { id: "program", label: "Treeni", View: ProgramView },
   { id: "exercises", label: "Liikkeet", View: ExercisesView },
   { id: "diet", label: "Ruokavalio", View: DietView },
@@ -20,7 +23,7 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 export default function App() {
-  const [active, setActive] = useState<TabId>("program");
+  const [active, setActive] = useState<TabId>("home");
   const current = TABS.find((t) => t.id === active)!;
 
   useEffect(() => {
@@ -51,7 +54,7 @@ export default function App() {
       </header>
       <UpdateBanner />
       <main className="content">
-        <current.View />
+        {current.View ? <current.View /> : <HomeView go={setActive} />}
       </main>
       <BreakReminder />
     </div>

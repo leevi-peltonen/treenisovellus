@@ -1,6 +1,7 @@
 use tauri_plugin_sql::{Migration, MigrationKind};
 
 mod backup;
+mod export;
 mod migration_repair;
 mod tray;
 
@@ -125,6 +126,7 @@ pub fn run() {
             backup::prune_backups,
             backup::export_backup,
             backup::restore_backup,
+            export::write_export,
             tray::set_hide_on_close,
         ])
         .setup(|app| Ok(tray::setup(app)?))

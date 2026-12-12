@@ -1,0 +1,203 @@
+import { describe, expect, it } from "vitest";
+import { bmr, calcTargets, isComplete, suggestActivity, suggestGoal, EMPTY_PROFILE, RHYTHMS, type CompleteProfile } from "./calc";
+import { FOODS, builtinFood, macrosFor, searchFoods } from "./foods";
+import { MEALS } from "./meals";
+import { amountLabel, candidatesFor, mealIsVeg, planDay, roundGrams, shoppingList } from "./planner";
+import { movingAverage, suggestAdjustment, weeklyTrend, type WeightEntry } from "./weight";
+import { addDays } from "../training/dates";
+
+const leevi: CompleteProfile = {
+  ...EMPTY_PROFILE,
+  sex: "mies",
+  birthYear: 1996,
+  heightCm: 180,
+  weightKg: 80,
+  activity: 1.55,
+  goal: "yllapito",
+};
+
+describe("laskuri", () => {
+  it("Mifflin–St Jeor", () => {
+    expect(bmr("mies", 80, 180, 30)).toBe(1780);
+    expect(bmr("nainen", 60, 165, 25)).toBeCloseTo(1345.25);
+  });
+
+  it("kokonaiskulutus ja tavoitteet", () => {
+    const t = calcTargets(leevi, 2026);
+    expect(t.bmr).toBe(1780);
+    expect(t.tdee).toBe(2759);
+    expect(t.kcal).toBe(2760);
+    expect(t.protein).toBe(128);
+    expect(calcTargets({ ...leevi, goal: "pudotus" }, 2026).kcal).toBe(2260);
+    expect(calcTargets({ ...leevi, goal: "massa" }, 2026).kcal).toBe(3060);
+  });
+
+  it("makrot täyttävät kalorit", () => {
+    for (const goal of ["pudotus", "yllapito", "massa"] as const) {
+      const t = calcTargets({ ...leevi, goal }, 2026);
+      const kcal = t.protein * 4 + t.carbs * 4 + t.fat * 9;
+      expect(Math.abs(kcal - t.kcal)).toBeLessThan(10);
+    }
+  });
+
+  it("omat makroasetukset ja korjaus", () => {
+    const t = calcTargets({ ...leevi, proteinPerKg: 2.2, fatPct: 35, kcalAdjust: -200 }, 2026);
+    expect(t.kcal).toBe(2560);
+    expect(t.protein).toBe(176);
+    expect(t.fat).toBe(Math.round((2560 * 0.35) / 9));
+  });
+
+  it("kalorit eivät mene turvarajan alle", () => {
+    const t = calcTargets({ ...leevi, sex: "nainen", weightKg: 48, heightCm: 155, birthYear: 1960, activity: 1.2, goal: "pudotus" }, 2026);
+    expect(t.kcal).toBe(1200);
+    expect(t.minApplied).toBe(true);
+    expect(t.carbs).toBeGreaterThanOrEqual(0);
+  });
+
+  it("tavoiteltu muutosvauhti", () => {
+    expect(calcTargets({ ...leevi, goal: "pudotus" }, 2026).rate).toBeCloseTo(-0.45);
+    expect(calcTargets({ ...leevi, goal: "massa" }, 2026).rate).toBeCloseTo(0.25);
+    expect(calcTargets(leevi, 2026).rate).toBe(0);
+  });
+
+  it("oletukset treeniohjelmasta", () => {
+    expect(suggestActivity(0)).toBe(1.2);
+    expect(suggestActivity(3)).toBe(1.375);
+    expect(suggestActivity(4)).toBe(1.55);
+    expect(suggestActivity(6)).toBe(1.725);
+    expect(suggestGoal("lihasmassa", 23)).toBe("massa");
+    expect(suggestGoal("lihasmassa", 29)).toBe("pudotus");
+    expect(suggestGoal("voima", 23)).toBe("yllapito");
+    expect(suggestGoal(null, null)).toBe("yllapito");
+  });
+
+  it("profiilin täydellisyys", () => {
+    expect(isComplete(EMPTY_PROFILE)).toBe(false);
+    expect(isComplete(leevi)).toBe(true);
+  });
+});
+
+describe("elintarvikkeet ja ateriat", () => {
+  it("avaimet ovat yksilöllisiä ja arvot järkeviä", () => {
+    expect(new Set(FOODS.map((f) => f.key)).size).toBe(FOODS.length);
+    for (const f of FOODS) {
+      const fromMacros = f.protein * 4 + f.carbs * 4 + f.fat * 9;
+      // Kuitu ja pyöristys selittävät pienen eron ilmoitettuun energiaan.
+      expect(Math.abs(fromMacros - f.kcal), f.name).toBeLessThan(Math.max(25, f.kcal * 0.15));
+    }
+  });
+
+  it("ateriapankin elintarvikkeet löytyvät ja jokaiselle aterialle on vaihtoehtoja", () => {
+    expect(new Set(MEALS.map((m) => m.key)).size).toBe(MEALS.length);
+    for (const m of MEALS) for (const [k] of m.items) expect(builtinFood(k), `${m.key}: ${k}`).toBeDefined();
+    for (const r of RHYTHMS[5]) {
+      expect(candidatesFor(r.slot, "kaikkiruokainen").length).toBeGreaterThanOrEqual(4);
+      expect(candidatesFor(r.slot, "kasvis").length).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("haku ja määrät", () => {
+    expect(searchFoods(FOODS, "rahka")[0].key).toBe("rahka");
+    expect(macrosFor(builtinFood("kananmuna")!, 120).protein).toBeCloseTo(15);
+    expect(roundGrams(builtinFood("kananmuna")!, 100)).toBe(120);
+    expect(roundGrams(builtinFood("riisi")!, 233)).toBe(230);
+    expect(roundGrams(builtinFood("rypsioljy")!, 7.4)).toBe(7);
+    expect(amountLabel(builtinFood("kananmuna")!, 120)).toBe("2 kpl (120 g)");
+  });
+});
+
+describe("ateriasuunnitelma", () => {
+  const t = calcTargets(leevi, 2026);
+
+  it("osuu kaloritavoitteeseen ja proteiini riittää", () => {
+    for (let i = 0; i < 14; i++) {
+      const date = addDays("2026-12-14", i);
+      for (const goal of ["pudotus", "yllapito", "massa"] as const) {
+        const tt = calcTargets({ ...leevi, goal }, 2026);
+        for (const meals of [3, 4, 5] as const) {
+          const p = planDay(date, tt, meals, "kaikkiruokainen");
+          expect(p.meals).toHaveLength(meals);
+          expect(Math.abs(p.totals.kcal - tt.kcal) / tt.kcal, `${date} ${goal} ${meals}`).toBeLessThan(0.06);
+          expect(p.totals.protein, `${date} ${goal} ${meals}`).toBeGreaterThan(tt.protein * 0.75);
+        }
+      }
+    }
+  });
+
+  it("toimii myös pienellä kaloritavoitteella", () => {
+    const small = calcTargets({ ...leevi, sex: "nainen", weightKg: 58, heightCm: 163, goal: "pudotus", activity: 1.375 }, 2026);
+    const p = planDay("2026-12-14", small, 4, "kaikkiruokainen");
+    expect(Math.abs(p.totals.kcal - small.kcal) / small.kcal).toBeLessThan(0.08);
+  });
+
+  it("on sama samalle päivälle ja vaihtelee päivittäin", () => {
+    const a = planDay("2026-12-14", t, 4, "kaikkiruokainen");
+    const b = planDay("2026-12-14", t, 4, "kaikkiruokainen");
+    expect(a.meals.map((m) => m.meal.key)).toEqual(b.meals.map((m) => m.meal.key));
+    const week = Array.from({ length: 7 }, (_, i) => planDay(addDays("2026-12-14", i), t, 4, "kaikkiruokainen"));
+    expect(new Set(week.map((p) => p.meals[1].meal.key)).size).toBeGreaterThanOrEqual(4);
+    expect(new Set(week.map((p) => p.meals.map((m) => m.meal.key).join())).size).toBe(7);
+    // Sama ruoka ei toistu peräkkäisinä päivinä saman viikon aikana.
+    for (let i = 1; i < 7; i++) {
+      for (const m of week[i].meals) expect(week[i - 1].meals.map((x) => x.meal.key)).not.toContain(m.meal.key);
+    }
+    // Lounas ja päivällinen eivät ole samana päivänä sama ruoka.
+    for (const p of week) expect(p.meals[1].meal.key).not.toBe(p.meals[3].meal.key);
+  });
+
+  it("kasvisruokavalio ei sisällä lihaa eikä kalaa", () => {
+    for (let i = 0; i < 7; i++) {
+      const p = planDay(addDays("2026-12-14", i), t, 5, "kasvis");
+      for (const m of p.meals) expect(mealIsVeg(m.meal), m.meal.key).toBe(true);
+    }
+  });
+
+  it("käyttäjän vaihtama ateria pysyy", () => {
+    const p = planDay("2026-12-14", t, 4, "kaikkiruokainen", { lounas: "kalakeitto" });
+    expect(p.meals[1].meal.key).toBe("kalakeitto");
+    expect(p.meals[1].chosen).toBe(true);
+    // Lihaa sisältävä valinta ei kelpaa kasvisruokavalioon.
+    expect(planDay("2026-12-14", t, 4, "kasvis", { lounas: "kalakeitto" }).meals[1].meal.key).not.toBe("kalakeitto");
+  });
+
+  it("ostoslista laskee viikon määrät yhteen", () => {
+    const week = Array.from({ length: 7 }, (_, i) => planDay(addDays("2026-12-14", i), t, 4, "kaikkiruokainen"));
+    const list = shoppingList(week);
+    const total = list.reduce((s, x) => s + x.grams, 0);
+    const fromPlans = week.flatMap((p) => p.meals.flatMap((m) => m.items)).reduce((s, x) => s + x.grams, 0);
+    expect(total).toBe(fromPlans);
+    expect(new Set(list.map((x) => x.food.key)).size).toBe(list.length);
+  });
+});
+
+describe("painonseuranta", () => {
+  const series = (start: string, kgs: number[]): WeightEntry[] => kgs.map((kg, i) => ({ date: addDays(start, i * 2), kg }));
+
+  it("liukuva keskiarvo", () => {
+    const e = [
+      { date: "2026-12-01", kg: 80 },
+      { date: "2026-12-03", kg: 81 },
+      { date: "2026-12-10", kg: 79 },
+    ];
+    expect(movingAverage(e)).toEqual([80, 80.5, 79]);
+  });
+
+  it("trendi kg/viikko", () => {
+    const e = series("2026-12-01", [80, 79.86, 79.71, 79.57, 79.43, 79.29, 79.14, 79, 78.86, 78.71]); // -0,5 kg/vk
+    expect(weeklyTrend(e, "2026-12-19")).toBeCloseTo(-0.5, 1);
+    expect(weeklyTrend(e.slice(0, 3), "2026-12-05")).toBeNull();
+  });
+
+  it("korjausehdotus", () => {
+    // Pudotus liian nopeaa: lisää kaloreita
+    expect(suggestAdjustment(-1.0, -0.45, 0, null, "2026-12-20")?.delta).toBe(250);
+    // Paino ei laske: vähennä
+    expect(suggestAdjustment(0, -0.45, 0, null, "2026-12-20")?.delta).toBe(-250);
+    // Lähellä tavoitetta: ei muutosta
+    expect(suggestAdjustment(-0.4, -0.45, 0, null, "2026-12-20")).toBeNull();
+    // Edellinen korjaus on liian tuore
+    expect(suggestAdjustment(0, -0.45, -250, "2026-12-15", "2026-12-20")).toBeNull();
+    // Kokonaisraja
+    expect(suggestAdjustment(0, -0.45, -500, "2026-11-01", "2026-12-20")?.delta).toBe(-100);
+  });
+});

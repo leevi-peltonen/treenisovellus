@@ -1,14 +1,13 @@
-import { getDb, isTauri } from "./db";
+import { getDb } from "./db";
 import { EXERCISES } from "./data/exercises";
 
 let synced: Promise<void> | null = null;
 
 /**
  * Kirjoittaa liikepankin tietokantaan (lisää uudet, päivittää muuttuneet).
- * Ajetaan kerran sovelluksen käynnistyessä. Selaimessa (ilman Tauria) ei tehdä mitään.
+ * Ajetaan kerran sovelluksen käynnistyessä.
  */
 export function syncExercises(): Promise<void> {
-  if (!isTauri()) return Promise.resolve();
   synced ??= (async () => {
     const db = await getDb();
     for (const e of EXERCISES) {

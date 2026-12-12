@@ -3,6 +3,8 @@ import { bmr, calcTargets, isComplete, suggestActivity, suggestGoal, EMPTY_PROFI
 import { oneOf } from "../parse";
 import { GOALS, type Goal } from "../training/generator";
 import { FOODS, builtinFood, macrosFor, searchFoods } from "./foods";
+import { fineliFoods, type FineliData } from "./fineli";
+import fineliData from "../data/fineli.json";
 import { MEALS } from "./meals";
 import { amountLabel, candidatesFor, mealIsVeg, planDay, roundGrams, shoppingList } from "./planner";
 import { movingAverage, suggestAdjustment, weeklyTrend, type WeightEntry } from "./weight";
@@ -221,5 +223,41 @@ describe("vakioarvot", () => {
     const goal: Goal | null = oneOf(GOALS, "lihasmassa");
     expect(suggestGoal(goal, 22)).toBe("massa");
     expect(suggestGoal(oneOf(GOALS, "vanha-tavoite"), 22)).toBe("yllapito");
+  });
+});
+
+describe("Fineli", () => {
+  const fineli = fineliFoods(fineliData as FineliData);
+  const all = [...FOODS, ...fineli];
+
+  it("aineistossa on tuhansia elintarvikkeita järkevin arvoin", () => {
+    expect(fineli.length).toBeGreaterThan(3000);
+    for (const f of fineli) {
+      expect(f.key.startsWith("fineli:")).toBe(true);
+      expect(f.kcal).toBeGreaterThanOrEqual(0);
+      expect(f.protein + f.carbs + f.fat).toBeLessThanOrEqual(101);
+    }
+  });
+
+  it("avaimet eivät törmää sisäänrakennettuihin", () => {
+    expect(new Set(all.map((f) => f.key)).size).toBe(all.length);
+  });
+
+  it("muuntaa rivin elintarvikkeeksi", () => {
+    const [f] = fineliFoods({
+      source: "testi",
+      license: "CC BY 4.0",
+      categories: ["viljat", "maito"],
+      foods: [[123, "Kananmuna, keitetty", 143, 12.5, 0.3, 10.3, 1, 1, 55, 1]],
+    });
+    expect(f).toMatchObject({ key: "fineli:123", category: "maito", veg: true, countable: true, portion: { g: 55, name: "kpl" } });
+  });
+
+  it("haku pysyy nopeana ja sisäänrakennetut tulevat ensin", () => {
+    const t = performance.now();
+    for (const q of ["k", "ka", "kau", "kaura", "kaurapuuro", "kaurapuuro vesi"]) searchFoods(all, q);
+    expect(performance.now() - t).toBeLessThan(200);
+    expect(searchFoods(all, "rahka")[0].key).toBe("rahka");
+    expect(searchFoods(all, "kaurapuuro vesi").some((f) => f.source === "fineli")).toBe(true);
   });
 });

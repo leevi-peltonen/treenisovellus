@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { EXERCISES, MUSCLE_GROUPS } from "../../data/exercises";
 import { alternativesFor, GOAL_INFO, LEVEL_INFO } from "../../training/generator";
-import { canDo, EQUIPMENT_LABELS, metaFor, type Equipment } from "../../training/meta";
+import { canDo, EQUIPMENT_LABELS, isWeighted, metaFor, type Equipment } from "../../training/meta";
 import { WEEKDAY_SHORT, formatShort } from "../../training/dates";
 import {
   addDay,
@@ -232,7 +232,7 @@ function ExerciseRow({
 }) {
   const save = (patch: Partial<ProgramExercise>) => run(updateProgramExercise({ ...e, ...patch }));
   const alternatives = alternativesFor(e.slug, program.equipment);
-  const weighted = metaFor(e.slug).load !== "kehonpaino";
+  const weighted = isWeighted(e.slug);
   return (
     <tr>
       <td>

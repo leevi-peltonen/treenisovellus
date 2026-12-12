@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { formatLong, MONTHS } from "../../training/dates";
 import { metaFor, unitLabel } from "../../training/meta";
 import {
@@ -64,10 +64,10 @@ function WorkoutDetail({ workout, onChanged, onDeleted }: { workout: WorkoutSumm
   const [sets, setSets] = useState<WorkoutSet[]>([]);
   const [notes, setNotes] = useState(workout.notes ?? "");
   const [error, setError] = useState<string | null>(null);
-  const load = () => getWorkoutSets(workout.id).then(setSets).catch((e) => setError(String(e)));
+  const load = useCallback(() => getWorkoutSets(workout.id).then(setSets).catch((e) => setError(String(e))), [workout.id]);
   useEffect(() => {
     load();
-  }, [workout.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [load]);
 
   const run = (p: Promise<unknown>) =>
     p

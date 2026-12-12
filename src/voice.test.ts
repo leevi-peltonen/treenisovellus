@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { exerciseCue, say, setCue, stretchCue } from "./voice";
+import { circuitRestCue, circuitWorkCue, exerciseCue, say, setCue, stretchCue } from "./voice";
 
 describe("ääniohjaus (#88)", () => {
   it("sarjan ohje", () => {
@@ -13,6 +13,12 @@ describe("ääniohjaus (#88)", () => {
     expect(exerciseCue("Kyykky", 3)).toBe("Seuraava liike: Kyykky. 3 sarjaa.");
     expect(stretchCue({ name: "Kyyhkyasento", side: "vasen", seconds: 30, reps: null })).toBe("Kyyhkyasento, vasen puoli. 30 sekuntia.");
     expect(stretchCue({ name: "Kissa–lehmä", side: null, seconds: 40, reps: 8 })).toBe("Kissa–lehmä. 8 toistoa.");
+  });
+
+  it("kuntopiirin ohjeet (#90)", () => {
+    expect(circuitWorkCue("Kahvakuulaheilautus", 40)).toBe("Kahvakuulaheilautus, 40 sekuntia.");
+    expect(circuitRestCue("Punnerrus", null)).toBe("Lepo. Seuraavaksi punnerrus.");
+    expect(circuitRestCue("Punnerrus", 2)).toBe("Kierros 2 alkaa pian. Seuraavaksi punnerrus.");
   });
 
   it("ei kaadu ilman puhesynteesiä", () => {

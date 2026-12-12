@@ -11,6 +11,8 @@ import { DayPlanList, exerciseName, useAsync } from "./shared";
 import StretchTodayCard from "../stretching/StretchTodayCard";
 import { trainingMuscleGroups } from "../stretching/hooks";
 import WeeklyReviewCard from "./WeeklyReviewCard";
+import CircuitCard from "../circuit/CircuitCard";
+import { circuitSuggestionFor, useCircuitSessions } from "../circuit/hooks";
 
 export default function TodayView({
   program,
@@ -48,6 +50,9 @@ export default function TodayView({
   const [goalChanged, setGoalChanged] = useState<string | null>(null);
   const goalPending = useAsync(useCallback(() => getSetting(NEW_BLOCK_KEY), []), program.id);
   const changedGoal = goalChanged ?? goalPending.data;
+  const { sessions: circuits } = useCircuitSessions();
+  const circuitSuggestion = circuitSuggestionFor(program, workouts, circuits, today);
+  const circuitDays = new Set(circuits.map((c) => c.date));
   const deload = plan.data?.deload;
   const brk = plan.data?.breakInfo;
 
@@ -260,6 +265,8 @@ export default function TodayView({
         muscleGroups={trainingMuscleGroups(program, workouts, today, next?.dayIndex)}
       />
 
+      <CircuitCard level={program.level} suggestion={circuitSuggestion} />
+
       <section className="week">
         <h3>
           Tämä viikko <span className="muted">· {weekDone}/{weekPlanned} treeniä</span>
@@ -272,7 +279,7 @@ export default function TodayView({
             >
               <span className="wd">{WEEKDAY_SHORT[isoWeekday(d.date) - 1]}</span>
               <span className="label">
-                {d.done.length ? "✓ " + (d.done.length > 1 ? `${d.done.length} treeniä` : workouts.find((w) => w.id === d.done[0].id)?.dayName ?? "treeni") : d.planned !== null ? program.days[d.planned]?.name : d.missed ? "väliin" : "lepo"}
+                {d.done.length ? "✓ " + (d.done.length > 1 ? `${d.done.length} treeniä` : workouts.find((w) => w.id === d.done[0].id)?.dayName ?? "treeni") : circuitDays.has(d.date) ? "✓ kuntopiiri" : d.planned !== null ? program.days[d.planned]?.name : d.missed ? "väliin" : "lepo"}
               </span>
             </div>
           ))}

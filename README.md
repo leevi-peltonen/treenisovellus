@@ -73,6 +73,7 @@ ladattavaksi työnkulun artefakteina, eikä julkaisua tehdä.
 | `src/exporter.ts`, `src-tauri/src/export.rs` | Tietojen vienti CSV- ja JSON-tiedostoiksi (Asetukset → Tietojen vienti) |
 | `src/views/training/` | Ohjattu aloitus, Tänään, kalenteri, ohjelman säätö, treenin kirjaus, historia, edistyminen |
 | `src/training/` | Treenilogiikka: ohjelmageneraattori, kalenteri, progressio, tilastot ja tietokantafunktiot |
+| `src/circuit/`, `src/views/circuit/` | Kuntopiiri: piirigeneraattori, ohjatun piirin aikajana, ehdotus lepopäivälle ja ohjattu tila |
 | `src/views/diet/` | Ruokavalion ohjattu aloitus, Tänään (päiväkirja), Viikko ja ostoslista, Paino, Ruoat, Tavoitteet |
 | `src/views/stretching/` | Venytykset Liikkeet-välilehdellä, ohjattu venyttely, Treeni → Venyttely, liikkuvuustesti, taukomuistutus |
 | `src/stretching/` | Venyttelylogiikka: rutiinigeneraattori, ohjatun venyttelyn aikajana, tilastot, liikkuvuustestit, taukomuistutus ja tietokantafunktiot |
@@ -101,6 +102,8 @@ Tietokanta tallentuu kansioon `%APPDATA%\fi.leevi.treenisovellus\treeni.db`.
 3. ✅ Automaattinen treeniohjelma, kalenteri, treenien kirjaus ja edistyminen
 4. ✅ Ruokavalio: kalori- ja makrolaskuri, ruokavaliopohjat, automaattinen ateriasuunnitelma, ateriapäiväkirja ja painonseuranta
 7. ✅ Venyttely ja liikkuvuus: 29 venytystä 3D-ohjein, automaattiset rutiinit, ohjattu venyttely, liikkuvuustesti ja taukomuistutus
+8. ✅ Ryhti ja kotitreeni: ryhtiliikkeet ja ryhtiosio, ääniohjaus, tempometronomi ja kuntopiiri
+9. ✅ Arki ja laatu: Tänään-etusivu, tietojen vienti, animaatioiden automaattitarkistus ja päästä päähän -testit
 
 ## 3D-animaatiot
 
@@ -175,6 +178,13 @@ toistoalueet, lepoajat ja arvioidut aloituspainot.
 - **Ääniohjaus** (`src/voice.ts`, Asetukset → Ääniohjaus): treenitilassa liike, sarja, toistot, paino ja
   levon loppu puheena, ohjatussa venyttelyssä venytys, puolen vaihto ja loppu. Vaatii Windowsin
   suomenkielisen puheäänen; ilman sitä käytetään äänimerkkejä.
+- **Kuntopiiri** (`src/circuit/`, Treeni → Tänään): sovellus tekee 10, 15 tai 20 minuutin
+  intervallipiirin omista välineistä (esim. kahvakuulaheilautus, goblet-kyykky, kuminauhasoutu,
+  vuorikiipeilijä). Taso ratkaisee työ- ja lepoajat (30/30, 40/20 tai 45/15 s). Ohjattu tila näyttää
+  liikkeen 3D-hahmona (levossa seuraavan), piippaa kolme viimeistä sekuntia ja kertoo liikkeet
+  ääniohjauksella. Piiri kirjautuu historiaan ja kalenteriin omana tyyppinään eikä vaikuta
+  voimaliikkeiden progressioon. Jos viikon treenejä jää väliin niin, ettei tavoite enää täyty,
+  Tänään-etusivu ehdottaa piiriä lepopäivälle.
 - **Tuntuma ja vire** (`src/training/prefs.ts`): liikkeen jälkeen valitaan kevyt, sopiva tai raskas;
   kevyen jälkeen paino nousee enemmän, raskaan jälkeen pysyy. Ennen treeniä kysytään uni ja energia
   (voi ohittaa tai kytkeä pois Asetuksissa); huonona päivänä apuliikkeistä lähtee sarja eivätkä painot nouse.

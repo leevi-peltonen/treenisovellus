@@ -3,7 +3,7 @@ import { generateProgram, alternativesFor, type ProgramSettings } from "./genera
 import { buildCalendar, nextDayIndex, nextPlanned } from "./schedule";
 import { suggest } from "./progression";
 import { estimate1RM, findNewRecords, weeklyVolume } from "./stats";
-import { EQUIPMENT } from "./meta";
+import { EQUIPMENT, isTimed, isWeighted, META, roundWeight } from "./meta";
 import { EXERCISES } from "../data/exercises";
 import { canDo } from "./meta";
 
@@ -159,5 +159,55 @@ describe("tilastot", () => {
     const cur = [{ workoutId: 2, date: "2026-12-14", slug: "takakyykky", reps: 8, weightKg: 62.5 }];
     expect(findNewRecords(prev, cur)).toEqual([{ slug: "takakyykky", kind: "paino", value: 62.5, previous: 60 }]);
     expect(weeklyVolume([...prev, ...cur]).get("2026-12-14")).toBe(500);
+  });
+});
+
+describe("liikkeiden luokittelu", () => {
+  it("isWeighted erottaa lisäpainolliset liikkeet kehonpainoliikkeistä", () => {
+    expect(isWeighted("takakyykky")).toBe(true);
+    expect(isWeighted("hauiskaanto")).toBe(true);
+    expect(isWeighted("kahvakuulaheilautus")).toBe(true);
+    expect(isWeighted("punnerrus")).toBe(false);
+    expect(isWeighted("tuntematon-liike")).toBe(false);
+  });
+
+  it("isTimed tunnistaa aikaliikkeet", () => {
+    expect(isTimed("lankku")).toBe(true);
+    expect(isTimed("punnerrus")).toBe(false);
+    expect(isTimed("takakyykky")).toBe(false);
+  });
+
+  it("roundWeight pyöristää kuormatyypin askeleeseen ja alarajaan", () => {
+    // levytanko: 2,5 kg askel, vähintään tyhjä tanko
+    expect(roundWeight("takakyykky", 61.2)).toBe(60);
+    expect(roundWeight("takakyykky", 63.5)).toBe(62.5);
+    expect(roundWeight("takakyykky", 10)).toBe(20);
+    // käsipainot: 2 kg askel, vipunostoissa 1 kg
+    expect(roundWeight("hauiskaanto", 11.2)).toBe(12);
+    expect(roundWeight("hauiskaanto", 0.4)).toBe(2);
+    expect(roundWeight("vipunosto-sivulle", 4.4)).toBe(4);
+    expect(roundWeight("vipunosto-sivulle", 0.2)).toBe(1);
+    // kahvakuula: 4 kg askel, vähintään 8 kg
+    expect(roundWeight("kahvakuulaheilautus", 17)).toBe(16);
+    expect(roundWeight("kahvakuulaheilautus", 3)).toBe(8);
+    // kehonpaino (lisäpaino liivissä tms.): puolen kilon tarkkuus
+    expect(roundWeight("punnerrus", 7.3)).toBe(7.5);
+  });
+
+  it("roundWeight toimii kuten ennen kaikilla liikepankin liikkeillä", () => {
+    // Vanha toteutus, jossa askeleet oli kirjoitettu suoraan funktioon.
+    const old = (slug: string, kg: number) => {
+      const m = META[slug];
+      if (m.load === "levytanko") return Math.max(20, Math.round(kg / 2.5) * 2.5);
+      if (m.load === "kahvakuula") return Math.max(8, Math.round(kg / 4) * 4);
+      if (m.load === "kasipaino") {
+        const step = m.step >= 2 ? 2 : 1;
+        return Math.max(step === 2 ? 2 : 1, Math.round(kg / step) * step);
+      }
+      return Math.round(kg * 2) / 2;
+    };
+    for (const slug of Object.keys(META)) {
+      for (let kg = 0; kg <= 150; kg += 0.7) expect(roundWeight(slug, kg)).toBe(old(slug, kg));
+    }
   });
 });

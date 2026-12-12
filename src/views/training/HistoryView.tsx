@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { formatLong, MONTHS } from "../../training/dates";
-import { metaFor, unitLabel } from "../../training/meta";
+import { isTimed, isWeighted } from "../../training/meta";
 import {
   deleteWorkout,
   deleteWorkoutSet,
@@ -64,10 +64,10 @@ function WorkoutDetail({ workout, onChanged, onDeleted }: { workout: WorkoutSumm
   const [sets, setSets] = useState<WorkoutSet[]>([]);
   const [notes, setNotes] = useState(workout.notes ?? "");
   const [error, setError] = useState<string | null>(null);
-  const load = () => getWorkoutSets(workout.id).then(setSets).catch((e) => setError(String(e)));
+  const load = useCallback(() => getWorkoutSets(workout.id).then(setSets).catch((e) => setError(String(e))), [workout.id]);
   useEffect(() => {
     load();
-  }, [workout.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [load]);
 
   const run = (p: Promise<unknown>) =>
     p
@@ -101,7 +101,7 @@ function WorkoutDetail({ workout, onChanged, onDeleted }: { workout: WorkoutSumm
       {error && <p className="error">{error}</p>}
 
       {groups.map(([slug, list]) => {
-        const weighted = metaFor(slug).load !== "kehonpaino";
+        const weighted = isWeighted(slug);
         return (
           <div key={slug} className="session-ex">
             <h3>
@@ -112,7 +112,7 @@ function WorkoutDetail({ workout, onChanged, onDeleted }: { workout: WorkoutSumm
                 <tr>
                   <th>Sarja</th>
                   {weighted && <th>kg</th>}
-                  <th>{unitLabel(slug) === "s" ? "s" : "toistot"}</th>
+                  <th>{isTimed(slug) ? "s" : "toistot"}</th>
                   <th />
                 </tr>
               </thead>

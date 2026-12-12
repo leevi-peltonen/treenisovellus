@@ -39,6 +39,7 @@ Asennettava versio (`.msi` / `.exe`) tehdään komennolla `npm run tauri build`;
 | `src/training/` | Treenilogiikka: ohjelmageneraattori, kalenteri, progressio, tilastot ja tietokantafunktiot |
 | `src/views/diet/` | Ruokavalion ohjattu aloitus, Tänään (päiväkirja), Viikko ja ostoslista, Paino, Ruoat, Tavoitteet |
 | `src/diet/` | Ruokavaliologiikka: kalori- ja makrolaskuri, elintarvikkeet, ateriapankki, ateriasuunnittelija, painotrendi ja tietokantafunktiot |
+| `scripts/fineli.mjs` | Finelin avoimen datan muunnos tiedostoksi `src/data/fineli.json` |
 | `src/db.ts` | Tietokantayhteys frontendista |
 | `src/devDb.ts` | Selaimen testitietokanta (sql.js), kun sovellusta ajetaan ilman Tauria |
 | `src/data/exercises.ts` | Liikepankki: nimet, lihasryhmät, ohjeet |
@@ -96,6 +97,9 @@ ja painoindeksistä, joten ne ovat valmiiksi valittuina.
   (`src/diet/meals.ts`) ja skaalaa annokset kaloritavoitteeseen. Sama ruoka ei toistu peräkkäisinä päivinä.
   Tänään-näkymässä ateria kirjataan yhdellä painalluksella ("Söin tämän"), ja viikkonäkymä kokoaa ostoslistan.
 - **Elintarvikkeet** (`src/diet/foods.ts`): noin sata yleistä elintarviketta, ravintoarvot per 100 g.
-  Omia elintarvikkeita voi lisätä pakkauksen tiedoista.
+  Omia elintarvikkeita voi lisätä pakkauksen tiedoista. Lisäksi haussa on Finelin (THL) koko aineisto,
+  noin 4 000 elintarviketta (`src/diet/fineli.ts`, data `src/data/fineli.json`, lisenssi CC BY 4.0).
+  Aineiston päivitys: lataa Finelin peruspaketti osoitteesta https://fineli.fi/fineli/fi/avoin-data,
+  pura zip ja aja `node scripts/fineli.mjs <purettu kansio>`.
 - **Painonseuranta** (`src/diet/weight.ts`): uusin punnitus päivittää laskurin. Kun punnituksia on parin
   viikon ajalta, sovellus vertaa painon trendiä tavoitteeseen ja ehdottaa kaloritavoitteen korjausta.

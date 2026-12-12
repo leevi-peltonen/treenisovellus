@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { addDays, formatLong, isoWeekday, MONTHS, toIsoDate, todayIso, weekStart, WEEKDAY_SHORT } from "../../training/dates";
 import { buildCalendar, scheduleInputFor } from "../../training/schedule";
 import { planDay } from "../../training/session";
@@ -114,7 +114,7 @@ export default function CalendarView({
 }
 
 function PlannedDay({ day, canStart, isToday, onStart }: { day: ProgramDay; canStart: boolean; isToday: boolean; onStart: (d: ProgramDay) => void }) {
-  const plan = useAsync(() => planDay(day), [day]);
+  const plan = useAsync(useCallback(() => planDay(day), [day]));
   return (
     <div>
       <h4>{day.name}</h4>
@@ -127,7 +127,7 @@ function PlannedDay({ day, canStart, isToday, onStart }: { day: ProgramDay; canS
 }
 
 function DoneWorkout({ workout }: { workout: WorkoutSummary }) {
-  const sets = useAsync(() => getWorkoutSets(workout.id), [workout.id]);
+  const sets = useAsync(useCallback(() => getWorkoutSets(workout.id), [workout.id]));
   const groups = new Map<string, { reps: number; weightKg: number | null }[]>();
   for (const s of sets.data ?? []) groups.set(s.slug, [...(groups.get(s.slug) ?? []), s]);
   return (

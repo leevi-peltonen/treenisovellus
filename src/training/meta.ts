@@ -70,7 +70,11 @@ export function metaFor(slug: string): ExerciseMeta {
   return META[slug] ?? FALLBACK;
 }
 
+/** Tehdäänkö liike lisäpainolla (tanko, käsipainot tai kahvakuula). */
 export const isWeighted = (slug: string) => metaFor(slug).load !== "kehonpaino";
+/** Mitataanko liike sekunteina toistojen sijaan (esim. lankku). */
+export const isTimed = (slug: string) => metaFor(slug).unit === "sekunnit";
+/** Yksikön näyttöteksti. Älä vertaa tulosta: käytä `isTimed`-funktiota. */
 export const unitLabel = (slug: string) => (metaFor(slug).unit === "sekunnit" ? "s" : "toistoa");
 
 /** Välineet, joita liikepankin liikkeet käyttävät (kehonpaino on aina käytettävissä). */
@@ -99,14 +103,13 @@ export function canDo(e: ExerciseInfo, available: readonly string[]): boolean {
 const BY_SLUG = new Map(EXERCISES.map((e) => [e.slug, e]));
 export const exerciseBySlug = (slug: string) => BY_SLUG.get(slug);
 
-/** Pyöristää painon kuormatyypin mukaan järkeväksi (tanko 2,5 kg, käsipainot 1–2 kg, kahvakuula 4 kg). */
+/**
+ * Pyöristää painon liikkeen painonnostoaskeleeseen (`ExerciseMeta.step`). Alaraja on tyhjä
+ * tanko 20 kg, kevein järkevä kahvakuula 8 kg ja käsipainoissa yksi askel.
+ */
 export function roundWeight(slug: string, kg: number): number {
-  const m = metaFor(slug);
-  if (m.load === "levytanko") return Math.max(20, Math.round(kg / 2.5) * 2.5);
-  if (m.load === "kahvakuula") return Math.max(8, Math.round(kg / 4) * 4);
-  if (m.load === "kasipaino") {
-    const step = m.step >= 2 ? 2 : 1;
-    return Math.max(step === 2 ? 2 : 1, Math.round(kg / step) * step);
-  }
-  return Math.round(kg * 2) / 2;
+  const { load, step } = metaFor(slug);
+  if (step <= 0) return Math.round(kg * 2) / 2;
+  const min = load === "levytanko" ? 20 : load === "kahvakuula" ? 8 : step;
+  return Math.max(min, Math.round(kg / step) * step);
 }

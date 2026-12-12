@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { TEMPLATES, type CompleteProfile, type Targets } from "../../diet/calc";
 import { deleteWeight, listWeights, saveDietProfile, saveWeight } from "../../diet/repo";
 import { movingAverage, suggestAdjustment, weeklyTrend, type WeightEntry } from "../../diet/weight";
@@ -85,7 +85,7 @@ export default function WeightView({
   const [kg, setKg] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function load() {
+  const load = useCallback(async () => {
     try {
       const list = await listWeights();
       setEntries(list);
@@ -93,10 +93,10 @@ export default function WeightView({
     } catch (e) {
       setError(String((e as Error)?.message ?? e));
     }
-  }
+  }, [profile.weightKg]);
   useEffect(() => {
     load();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [load]);
 
   async function save() {
     if (!kg) return;

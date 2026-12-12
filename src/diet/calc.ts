@@ -3,10 +3,15 @@
  * Perusaineenvaihdunta Mifflin–St Jeor -kaavalla, kokonaiskulutus aktiivisuuskertoimella.
  */
 
-export type Sex = "mies" | "nainen";
+import type { Goal } from "../training/generator";
+
+export const SEXES = ["mies", "nainen"] as const;
+export type Sex = (typeof SEXES)[number];
+export const SEX_LABELS: Record<Sex, string> = { mies: "Mies", nainen: "Nainen" };
 export type DietGoal = "pudotus" | "yllapito" | "massa";
 export type DietStyle = "kaikkiruokainen" | "kasvis";
-export type MealsPerDay = 3 | 4 | 5;
+export const MEALS_PER_DAY = [3, 4, 5] as const;
+export type MealsPerDay = (typeof MEALS_PER_DAY)[number];
 export type Slot = "aamupala" | "lounas" | "valipala" | "paivallinen" | "iltapala";
 
 export const DIET_GOALS: DietGoal[] = ["pudotus", "yllapito", "massa"];
@@ -218,7 +223,7 @@ export const bmiOf = (weightKg: number, heightCm: number) => weightKg / (heightC
  * Ruokavalion tavoite treeniohjelman tavoitteesta. Selvästi ylipainoiselle ehdotetaan pudotusta,
  * koska se tukee kaikkia treenitavoitteita.
  */
-export function suggestGoal(trainingGoal: string | null, bmi: number | null): DietGoal {
+export function suggestGoal(trainingGoal: Goal | null, bmi: number | null): DietGoal {
   if (bmi !== null && bmi >= 27) return "pudotus";
   if (trainingGoal === "lihasmassa") return bmi !== null && bmi >= 25 ? "yllapito" : "massa";
   return "yllapito";

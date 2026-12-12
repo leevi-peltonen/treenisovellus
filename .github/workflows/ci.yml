@@ -1,0 +1,51 @@
+# Tarkistukset jokaiselle pull requestille ja main-haaran pushille (#28).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Build, lint ja testit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # npm run build = tsc + eslint + vite build (CLAUDE.md:n pakollinen tarkistus)
+      - run: npm run build
+      - run: npm test
+
+  rust:
+    name: Rust (Windows)
+    # Windowsilla, koska sovellus julkaistaan vain Windowsille; Linuxilla Tauri tarvitsisi
+    # lisäksi WebKitGTK-kirjastot. Löytää esim. migraatiotiedoston, jota lib.rs ei löydä.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      # generate_context! upottaa dist-kansion, joten frontend käännetään ensin.
+      - run: npx vite build
+      - run: cargo check --locked
+        working-directory: src-tauri

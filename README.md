@@ -59,11 +59,14 @@ ladattavaksi työnkulun artefakteina, eikä julkaisua tehdä.
 | Polku | Sisältö |
 | --- | --- |
 | `src/App.tsx` | Pääikkuna ja välilehdet |
-| `src/views/` | Treeni, Liikkeet, Ruokavalio |
+| `src/views/` | Treeni, Liikkeet, Ruokavalio, Asetukset |
+| `src/views/settings/`, `src/components/InventoryEditor.tsx` | Asetukset: välineet ja painot, varmuuskopiot |
+| `src/backup.ts`, `src-tauri/src/backup.rs` | Tietokannan varmuuskopiot ja palautus |
 | `src/views/training/` | Ohjattu aloitus, Tänään, kalenteri, ohjelman säätö, treenin kirjaus, historia, edistyminen |
 | `src/training/` | Treenilogiikka: ohjelmageneraattori, kalenteri, progressio, tilastot ja tietokantafunktiot |
 | `src/views/diet/` | Ruokavalion ohjattu aloitus, Tänään (päiväkirja), Viikko ja ostoslista, Paino, Ruoat, Tavoitteet |
 | `src/diet/` | Ruokavaliologiikka: kalori- ja makrolaskuri, elintarvikkeet, ateriapankki, ateriasuunnittelija, painotrendi ja tietokantafunktiot |
+| `scripts/fineli.mjs` | Finelin avoimen datan muunnos tiedostoksi `src/data/fineli.json` |
 | `src/db.ts` | Tietokantayhteys frontendista |
 | `src/devDb.ts` | Selaimen testitietokanta (sql.js), kun sovellusta ajetaan ilman Tauria |
 | `src/data/exercises.ts` | Liikepankki: nimet, lihasryhmät, ohjeet |
@@ -107,7 +110,30 @@ toistoalueet, lepoajat ja arvioidut aloituspainot.
   Väliin jäänyt treeni siirtyy seuraavalle treenipäivälle.
 - **Progressio** (`src/training/progression.ts`): kun kaikki sarjat menevät toistoalueen ylärajaan,
   paino nousee. Jos alaraja jää kahdesti vajaaksi, paino kevenee noin 10 %.
+- **Omat välineet ja painot** (`src/training/inventory.ts`, Asetukset → Välineet ja painot):
+  säädettävien käsipainojen pienin ja suurin paino ja säätöaskel (tai tanko ja levyt), kahvakuulat
+  kiinteinä painoina ja kuminauha. Aloituspainot ja progressio käyttävät vain näitä painoja. Kun
+  suurin paino tulee vastaan (esim. yksi 5 kg kahvakuula), progressio jatkuu toistoilla, sitten
+  lisäsarjalla ja lopulta hitaammalla tempolla.
 - **Jaksotus**: jakson (8 viikkoa) lopussa sovellus ehdottaa uutta jaksoa, joka vaihtaa apuliikkeet.
+
+## Varmuuskopiot
+
+Sovellus tekee tietokannasta varmuuskopion automaattisesti kerran päivässä käynnistyessään ja aina
+ennen kuin uusi versio päivittää tietokannan rakennetta. Automaattisista kopioista säilytetään 14
+uusinta. Oletuskansio on `%APPDATA%\fi.leevi.treenisovellus\varmuuskopiot`.
+
+Asetukset-välilehdellä (Varmuuskopiot) voit
+
+- tehdä kopion heti (**Tee varmuuskopio nyt**) ja nähdä viimeisimmän kopion ajan,
+- vaihtaa kansion (**Vaihda kansio…**), esimerkiksi OneDrive-kansioon, jolloin kopiot siirtyvät
+  myös pilveen,
+- viedä kopion haluamaasi tiedostoon (**Vie tiedostoon…**),
+- palauttaa datan kopiosta (**Palauta tiedostosta…** tai listan **Palauta…**). Ennen palautusta
+  nykyisestä datasta tehdään vielä kopio, ja sovellus käynnistyy uudelleen. Vanhemmasta kopiosta
+  puuttuvat tietokantapäivitykset ajetaan automaattisesti.
+
+Uudelle koneelle siirtyminen: asenna sovellus, valitse sama varmuuskopiokansio ja palauta uusin kopio.
 
 ## Ruokavalio
 
@@ -123,6 +149,9 @@ ja painoindeksistä, joten ne ovat valmiiksi valittuina.
   (`src/diet/meals.ts`) ja skaalaa annokset kaloritavoitteeseen. Sama ruoka ei toistu peräkkäisinä päivinä.
   Tänään-näkymässä ateria kirjataan yhdellä painalluksella ("Söin tämän"), ja viikkonäkymä kokoaa ostoslistan.
 - **Elintarvikkeet** (`src/diet/foods.ts`): noin sata yleistä elintarviketta, ravintoarvot per 100 g.
-  Omia elintarvikkeita voi lisätä pakkauksen tiedoista.
+  Omia elintarvikkeita voi lisätä pakkauksen tiedoista. Lisäksi haussa on Finelin (THL) koko aineisto,
+  noin 4 000 elintarviketta (`src/diet/fineli.ts`, data `src/data/fineli.json`, lisenssi CC BY 4.0).
+  Aineiston päivitys: lataa Finelin peruspaketti osoitteesta https://fineli.fi/fineli/fi/avoin-data,
+  pura zip ja aja `node scripts/fineli.mjs <purettu kansio>`.
 - **Painonseuranta** (`src/diet/weight.ts`): uusin punnitus päivittää laskurin. Kun punnituksia on parin
   viikon ajalta, sovellus vertaa painon trendiä tavoitteeseen ja ehdottaa kaloritavoitteen korjausta.

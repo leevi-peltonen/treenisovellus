@@ -1,5 +1,5 @@
 /** Käynnissä oleva treeni. Tallentuu localStorageen, joten se säilyy vaikka sovellus suljetaan. */
-import { exerciseHistory, type ProgramDay } from "./repo";
+import { exerciseHistory, getInventory, type ProgramDay } from "./repo";
 import { suggest, type Advice, type LoggedSet } from "./progression";
 
 export interface DraftSet {
@@ -62,10 +62,10 @@ export interface PlanItem extends PlannedExercise {
 
 /** Ohjelman päivän liikkeet ehdotetuilla painoilla ja toistoilla historian perusteella. */
 export async function planDay(day: ProgramDay): Promise<PlanItem[]> {
-  const history = await exerciseHistory(day.exercises.map((e) => e.slug));
+  const [history, inventory] = await Promise.all([exerciseHistory(day.exercises.map((e) => e.slug)), getInventory()]);
   return day.exercises.map((e) => {
     const h = history.get(e.slug) ?? [];
-    const s = suggest(e.slug, { sets: e.sets, repsMin: e.repsMin, repsMax: e.repsMax, weightKg: e.weightKg }, h);
+    const s = suggest(e.slug, { sets: e.sets, repsMin: e.repsMin, repsMax: e.repsMax, weightKg: e.weightKg }, h, { inventory });
     return {
       slug: e.slug,
       sets: e.sets,

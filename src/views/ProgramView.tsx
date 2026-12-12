@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { getActiveProgram, getProfile, getProgram, listPrograms, listWorkouts, createProgram } from "../training/repo";
+import { getActiveProgram, getInventory, getProfile, getProgram, listPrograms, listWorkouts, createProgram } from "../training/repo";
 import type { Program, ProgramDay, ProgramSummary, WorkoutSummary } from "../training/repo";
 import { buildDraft, loadDraft, type WorkoutDraft } from "../training/session";
 import { generateProgram } from "../training/generator";
@@ -72,12 +72,14 @@ export default function ProgramView() {
 
   async function newBlock(levelUp: boolean) {
     if (!program?.level || !program.goal) return setWizard(true);
-    const profile = await getProfile();
+    const [profile, inventory] = await Promise.all([getProfile(), getInventory()]);
+    // Uusi jakso ottaa käyttöön nykyiset välineet ja painot (#37).
     const settings = {
       level: levelUp ? ("keskitaso" as const) : program.level,
       goal: program.goal,
       weekdays: program.weekdays,
-      equipment: program.equipment,
+      equipment: inventory.items,
+      inventory,
       bodyweightKg: profile.weightKg,
       sex: profile.sex,
       variation: program.variation + 1,

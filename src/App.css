@@ -12,6 +12,8 @@
 
   --accent: #2f7d5b;
   --on-accent: #fff;
+  /* Korostusväri tekstinä; tummassa tilassa vaaleampi, jotta pieni teksti on luettavaa. */
+  --accent-text: #2f7d5b;
   --bg: #f4f5f7;
   --text: #1d2125;
   --text-muted: #50565c;
@@ -29,6 +31,9 @@
   --note-text: #6b5200;
   --series-1: #1f8a5f;
   --series-2: #6b5bd6;
+  /* Kuntopiirin lepo- ja kalenterivärit; tummassa tilassa vaaleammat, jotta ne erottuvat. */
+  --info: #3b74c4;
+  --circuit: #c2702b;
   /* Liikkeen kohdelihasten korostus, sama kuin 3D-hahmossa. */
   --highlight: #e0623a;
 }
@@ -36,6 +41,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #16181b;
+    --accent-text: #5cbf94;
     --text: #e6e8ea;
     --text-muted: #c3c7cc;
     --panel: #1f2226;
@@ -51,6 +57,8 @@
     --note-text: #f1d58a;
     --series-1: #4fb388;
     --series-2: #9a8cf0;
+    --info: #8ab4f0;
+    --circuit: #e8a468;
   }
 }
 
@@ -84,8 +92,8 @@ body { margin: 0; }
   color: var(--text-muted);
 }
 
-.tab:hover { color: var(--accent); }
-.tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+.tab:hover { color: var(--accent-text); }
+.tab.active { color: var(--accent-text); border-bottom-color: var(--accent); font-weight: 600; }
 .topbar .tabs { flex: 1; }
 /* Asetukset on kuvake yläpalkin oikeassa reunassa, ei tavallinen välilehti. */
 .tab.gear { margin-left: auto; font-size: 1.3rem; line-height: 1; padding: 0.85rem 0.7rem; }
@@ -151,7 +159,7 @@ body { margin: 0; }
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--accent);
+  color: var(--accent-text);
   padding: 0.8rem 0.6rem 0.2rem;
 }
 .group-heading:first-child { padding-top: 0.2rem; }
@@ -204,7 +212,7 @@ body { margin: 0; }
 .btn.big { padding: 0.6rem 1.3rem; font-size: 1rem; }
 .btn.danger { color: var(--danger); }
 .link { font: inherit; background: none; border: none; padding: 0; color: inherit; cursor: pointer; font-weight: 600; text-align: left; }
-.link:hover { color: var(--accent); text-decoration: underline; }
+.link:hover { color: var(--accent-text); text-decoration: underline; }
 .row { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin: 0.6rem 0; }
 .row.small { margin: 0.3rem 0 0; }
 .sub { font-size: 0.82rem; opacity: 0.7; }
@@ -233,7 +241,7 @@ input.num { width: 4.5rem; text-align: right; }
 /* --- Alavälilehdet ---------------------------------------------------------- */
 .subtabs { display: flex; gap: 0.3rem; align-items: center; border-bottom: 1px solid var(--line); margin-bottom: 1.2rem; flex-wrap: wrap; }
 .subtab { font: inherit; background: none; border: none; padding: 0.5rem 0.8rem; cursor: pointer; color: inherit; opacity: 0.75; border-bottom: 2px solid transparent; margin-bottom: -1px; }
-.subtab.active { opacity: 1; color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+.subtab.active { opacity: 1; color: var(--accent-text); border-bottom-color: var(--accent); font-weight: 600; }
 .subtabs-info { margin-left: auto; font-size: 0.85rem; }
 
 /* --- Ohjattu aloitus -------------------------------------------------------- */
@@ -260,12 +268,12 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
 .banner.info { border-style: dashed; }
 .hero { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1.2rem 1.4rem; }
 .hero h2 { margin: 0.2rem 0; }
-.done-note { color: var(--accent); font-weight: 600; margin: 0.3rem 0; }
+.done-note { color: var(--accent-text); font-weight: 600; margin: 0.3rem 0; }
 .plan { width: 100%; border-collapse: collapse; margin-top: 0.8rem; font-size: 0.92rem; }
 .plan th { text-align: left; font-weight: 600; font-size: 0.8rem; opacity: 0.65; padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--line); }
 .plan td { padding: 0.5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 .advice { font-size: 0.75rem; border-radius: 999px; padding: 0.05rem 0.5rem; margin-left: 0.3rem; white-space: nowrap; border: 1px solid currentColor; }
-.advice.up { color: var(--accent); }
+.advice.up { color: var(--accent-text); }
 .advice.down { color: var(--warn); }
 .advice.keep, .advice.start { opacity: 0.7; }
 .week { margin-top: 1.4rem; }
@@ -275,7 +283,7 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
 .week-day .wd { font-size: 0.78rem; opacity: 0.6; text-transform: uppercase; }
 .week-day .label { font-size: 0.85rem; }
 .week-day.today { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
-.week-day.done { background: var(--soft); color: var(--accent); font-weight: 600; }
+.week-day.done { background: var(--soft); color: var(--accent-text); font-weight: 600; }
 .week-day.missed .label { opacity: 0.6; text-decoration: line-through; }
 
 /* --- Kalenteri -------------------------------------------------------------- */
@@ -290,7 +298,7 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
 .cal-day.today .num { background: var(--accent); color: var(--on-accent); border-radius: 999px; padding: 0 0.4rem; align-self: flex-start; }
 .cal-day.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .tag { font-size: 0.72rem; border-radius: 4px; padding: 0.05rem 0.3rem; line-height: 1.25; overflow-wrap: anywhere; }
-.tag.planned { border: 1px solid var(--accent); color: var(--accent); }
+.tag.planned { border: 1px solid var(--accent); color: var(--accent-text); }
 .tag.done { background: var(--accent); color: var(--on-accent); }
 .tag.missed { border: 1px dashed var(--warn); color: var(--warn); }
 .legend-row { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; font-size: 0.85rem; margin-top: 0.7rem; }
@@ -316,7 +324,11 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
 
 /* --- Treeni käynnissä ------------------------------------------------------- */
 .session { padding-bottom: 6rem; }
-.session-head { display: flex; justify-content: space-between; align-items: end; margin-bottom: 1rem; }
+/* Otsikko, edistyminen ja tallennus pysyvät näkyvissä, kun sarjoja vierittää. */
+.session-head { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 0 1rem; margin: -0.6rem 0 1rem; padding: 0.6rem 0 0.7rem; position: sticky; top: 0; z-index: 5; background: var(--bg); }
+.session-head .row { margin: 0; }
+.session-progress { flex-basis: 100%; height: 4px; border-radius: 999px; background: var(--line); overflow: hidden; margin-top: 0.5rem; }
+.session-progress span { display: block; height: 100%; background: var(--accent); transition: width 0.3s; }
 .session-head h2 { margin: 0; }
 .session-ex { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 0.8rem 1rem; margin-bottom: 0.8rem; }
 .session-ex header { display: flex; align-items: baseline; gap: 0.7rem; flex-wrap: wrap; }
@@ -326,8 +338,9 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
 .sets th { font-size: 0.78rem; opacity: 0.65; font-weight: 600; text-align: left; padding: 0.2rem 0.5rem; }
 .sets td { padding: 0.2rem 0.5rem; }
 .sets tr.done input { border-color: var(--accent); background: var(--soft); }
-.check { width: 2.2rem; height: 2.2rem; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: transparent; font-weight: 700; cursor: pointer; font-size: 1rem; }
-.check:hover { color: var(--accent); border-color: var(--accent); }
+/* Haalea ✓ kertoo, että ruutua painamalla sarja merkitään tehdyksi. */
+.check { width: 2.2rem; height: 2.2rem; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--border); font-weight: 700; cursor: pointer; font-size: 1rem; }
+.check:hover { color: var(--accent-text); border-color: var(--accent); }
 .check.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .session-actions { margin-top: 1rem; }
 .rest-timer { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); display: flex; align-items: center; gap: 0.6rem; background: var(--overlay); color: var(--on-overlay); border-radius: 14px; padding: 0.7rem 1rem; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25); overflow: hidden; min-width: 22rem; }
@@ -336,7 +349,8 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
 .rest-label { font-weight: 600; }
 .rest-clock { font-size: 1.6rem; font-variant-numeric: tabular-nums; font-weight: 700; margin-right: auto; }
 .rest-timer.over { background: var(--accent); }
-.session-done { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1.5rem; max-width: 640px; }
+.session-done { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1.2rem 1.4rem; max-width: 640px; }
+.session-done h2 { margin: 0 0 0.4rem; }
 .records { background: var(--soft); border-radius: 10px; padding: 0.6rem 1rem; margin: 1rem 0; }
 .records h3 { margin: 0.2rem 0; }
 
@@ -380,6 +394,8 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
 @media (max-width: 900px) {
   .wizard, .calendar-layout, .history { grid-template-columns: 1fr; }
   .cards { grid-template-columns: 1fr; }
+  /* Yhden sarakkeen asettelussa esikatselu on sivun lopussa: ei omaa vierityslaatikkoa. */
+  .wizard-preview { position: static; max-height: none; overflow: visible; }
 }
 
 /* --- Ruokavalio ------------------------------------------------------------- */
@@ -410,11 +426,11 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
 .entry-grams { white-space: nowrap; font-size: 0.85rem; }
 .entry-grams input.num { width: 4rem; padding: 0.15rem 0.4rem; }
 .entry-kcal { min-width: 4.5rem; text-align: right; }
-.add-food { margin-top: 0.5rem; font-size: 0.9rem; color: var(--accent); }
+.add-food { margin-top: 0.5rem; font-size: 0.9rem; color: var(--accent-text); }
 .day-summary { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.2rem; position: sticky; top: 1rem; display: flex; flex-direction: column; gap: 0.8rem; }
 .macro-bars { display: flex; flex-direction: column; gap: 0.6rem; }
 .kcal-left { display: flex; align-items: baseline; gap: 0.5rem; }
-.big-num { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); }
+.big-num { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent-text); line-height: 1.1; }
 .macro-head { display: flex; justify-content: space-between; font-size: 0.85rem; }
 .bar-track { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; margin-top: 0.2rem; }
 .bar-fill { height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.3s; }
@@ -423,7 +439,7 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
 .breakdown { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin: 0.6rem 0; }
 .breakdown td { padding: 0.25rem 0; border-bottom: 1px solid var(--line); }
 .breakdown td:last-child { text-align: right; white-space: nowrap; }
-.breakdown tr.total td { font-weight: 700; color: var(--accent); }
+.breakdown tr.total td { font-weight: 700; color: var(--accent-text); }
 .sample-day { list-style: none; padding: 0; margin: 0.3rem 0 0.6rem; }
 .sample-day li { display: flex; flex-direction: column; padding: 0.3rem 0; border-bottom: 1px dashed var(--line); }
 .wizard-preview h4 { margin: 0.8rem 0 0.2rem; }
@@ -447,9 +463,9 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
 .week-table th:first-child { width: 5.5rem; }
 .week-table .num-col, .week-table th.num-col { width: 7.5rem; text-align: right; }
 .week-table tr.today td { background: var(--soft); }
-.week-table tr.today .day-col { color: var(--accent); }
+.week-table tr.today .day-col { color: var(--accent-text); }
 .week-table tr.past { opacity: 0.6; }
-.eaten { color: var(--accent); }
+.eaten { color: var(--accent-text); }
 .banner .btn { white-space: nowrap; }
 .shopping { columns: 3 220px; column-gap: 1.5rem; }
 .shopping-group { break-inside: avoid; margin-bottom: 0.8rem; }
@@ -498,12 +514,15 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
   font: inherit; text-align: left; background: none; border: none; border-radius: 8px;
   padding: 0.5rem 0.7rem; cursor: pointer; color: inherit;
 }
-.settings-nav button:hover { color: var(--accent); }
-.settings-nav button.active { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-weight: 600; }
+.settings-nav button:hover { color: var(--accent-text); }
+.settings-nav button.active { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent-text); font-weight: 600; }
 .settings-body { flex: 1; min-width: 0; max-width: 900px; }
 .settings-body .wizard { margin: 0; }
 .settings-more { margin-top: 0.8rem; }
 .subtabs-info .link { margin-left: 0.8rem; font-weight: 500; }
+/* Linkki asetuksiin näyttää linkiltä eikä tavalliselta lihavoidulta tekstiltä. */
+.link.to-settings { color: var(--accent-text); font-weight: 500; }
+.link.to-settings::after { content: " →"; }
 .settings-more summary { cursor: pointer; color: var(--text-muted); }
 .settings-section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.2rem; margin-bottom: 1rem; }
 .settings-section h3 { margin-top: 0; }
@@ -526,7 +545,7 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
 .cal-day.deload { border-style: dashed; }
 .banner.deload { border-color: var(--series-2); }
 .budget-row { margin-bottom: 0.6rem; align-items: center; flex-wrap: wrap; }
-.sub.setup { color: var(--accent); }
+.sub.setup { color: var(--accent-text); }
 .sets tr.warmup td { opacity: 0.7; font-style: italic; }
 .small-btn { padding: 0.15rem 0.55rem; font-size: 0.8rem; margin-left: auto; }
 .swapped { font-size: 0.85rem; font-weight: 400; }
@@ -543,15 +562,19 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
 .focus-value { display: flex; align-items: center; gap: 0.5rem; }
 .focus-value .btn { font-size: 1.6rem; width: 3rem; height: 3rem; padding: 0; }
 .focus-value .unit { opacity: 0.65; }
-.big-num { font-size: clamp(3rem, 8vw, 5.5rem); font-weight: 700; font-variant-numeric: tabular-nums; min-width: 2.2ch; text-align: center; line-height: 1; }
-.focus-setup { font-size: 1.1rem; color: var(--accent); margin: 0; }
+/* Rajattu treenitilaan: ilman rajausta tämä suurensi myös Ruokavalion kcal-luvun. */
+.focus-value .big-num { font-size: clamp(3rem, 8vw, 5.5rem); min-width: 2.2ch; text-align: center; line-height: 1; }
+.focus-setup { font-size: 1.1rem; color: var(--accent-text); margin: 0; }
 .focus-done { font-size: 1.3rem; padding: 0.8rem 1.6rem; }
 .rest-timer.big { z-index: 101; min-width: min(40rem, 90vw); padding: 1rem 1.4rem; }
 .rest-timer.big .rest-clock { font-size: 3.2rem; }
 .rest-timer.big .rest-label { font-size: 1.3rem; }
 
 /* --- Omat liikkeet (#11) ------------------------------------------------------ */
-.add-own { width: 100%; margin-bottom: 0.6rem; }
+.list-head { display: flex; align-items: center; gap: 0.5rem; }
+.list-head .btn { white-space: nowrap; }
+.list-head .segmented button { padding: 0.3rem 0.65rem; font-size: 0.92rem; }
+.exercise-list .mode-switch { margin: 0; align-self: flex-start; }
 .viewer-placeholder { border: 1px dashed var(--line); border-radius: 12px; height: 220px; display: grid; place-content: center; text-align: center; background: var(--soft); }
 .viewer-placeholder p { margin: 0.2rem 0; }
 .custom-form .field { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.7rem; font-size: 0.9rem; }
@@ -566,6 +589,10 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
 .readiness h3 { margin: 0 0 0.5rem; }
 .readiness .row { align-items: center; margin-bottom: 0.4rem; }
 .readiness-label { min-width: 5rem; }
+/* Kapeassa kortissa koko valitsin siirtyy otsikon alle sen sijaan, että napin teksti katkeaisi. */
+.readiness .segmented { flex-wrap: wrap; }
+.readiness .segmented button { white-space: nowrap; padding: 0.3rem 0.65rem; font-size: 0.92rem; }
+.nowrap { white-space: nowrap; }
 .avoid-row { align-items: center; gap: 0.35rem; margin-top: 0.4rem; }
 .avoid-ask { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; margin-top: 0.3rem; font-size: 0.85rem; }
 .avoid-list { list-style: none; padding: 0; margin: 0.4rem 0; }
@@ -627,7 +654,7 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
 .home-plan { list-style: none; margin: 0.2rem 0; padding: 0; }
 .home-plan li { display: flex; justify-content: space-between; gap: 0.6rem; padding: 0.3rem 0; border-bottom: 1px dashed var(--line); }
 .home-plan .link { font-weight: 500; }
-.home-left strong { font-size: 2rem; color: var(--accent); margin-right: 0.3rem; }
+.home-left strong { font-size: 2rem; color: var(--accent-text); margin-right: 0.3rem; }
 .home-left strong.over { color: var(--danger); }
 .home-meal { display: flex; flex-direction: column; gap: 0.2rem; background: var(--soft); border-radius: 10px; padding: 0.6rem 0.8rem; }
 .home-meal select { max-width: 14rem; }
@@ -648,10 +675,10 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
 .allergen-grid .check-row { margin-bottom: 0.3rem; }
 .swap-note { font-style: italic; }
 /* Satsiruoat (#121): kokkauskerta korostusvärillä, tähde himmeämpänä */
-.batch-note { color: var(--accent); }
+.batch-note { color: var(--accent-text); }
 .week-table td.batch-leftover > span:first-child { color: var(--text-muted); }
 .batch-details { margin-top: 0.4rem; font-size: 0.88rem; }
-.batch-details summary { cursor: pointer; color: var(--accent); }
+.batch-details summary { cursor: pointer; color: var(--accent-text); }
 .household-list { list-style: none; margin: 0 0 0.5rem; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
 .household-list li { align-items: center; }
 
@@ -662,6 +689,9 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
 .phone-share .qr img { width: 100%; height: 100%; image-rendering: pixelated; }
 .phone-share-steps { flex: 1; min-width: 14rem; margin: 0; padding-left: 1.2rem; display: grid; gap: 0.6rem; line-height: 1.4; }
 .tracking-switch { margin-bottom: 1rem; }
+/* Tyhjä tila kertoo, mitä tähän tulee, ja vie suoraan seuraavaan askeleeseen. */
+.empty-state { background: var(--panel); border: 1px dashed var(--border); border-radius: 12px; padding: 1.4rem; display: flex; flex-direction: column; align-items: flex-start; gap: 0.6rem; }
+.empty-state p { margin: 0; color: var(--text-muted); }
 
 /* Ohjelma luettavana ja ⋯-valikko (#112) */
 .program-summary h3 { margin: 0 0 0.2rem; }
@@ -704,6 +734,7 @@ legend { font-weight: 600; margin-bottom: 0.5rem; }
 .sync-token { display: flex; align-items: center; gap: 0.5rem; }
 .sync-token input { width: 22rem; max-width: 100%; }
 .stock-page { display: grid; gap: 1rem; }
+.stock-page > .panel { margin: 0; }
 .stock-rows { list-style: none; margin: 0.4rem 0 0; padding: 0; }
 .stock-rows li { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; padding: 0.35rem 0; border-bottom: 1px solid var(--border); }
 .stock-rows .name { flex: 1; min-width: 10rem; }

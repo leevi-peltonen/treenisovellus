@@ -1,5 +1,5 @@
 /* Kuntopiiri (#90) */
-.circuit-card { border: 1px solid var(--line, #dfe1e5); border-radius: 12px; padding: 0.8rem 1rem; background: var(--panel, #fff); margin-top: 1rem; }
+.circuit-card { border: 1px solid var(--line); border-radius: 12px; padding: 0.9rem 1.2rem; background: var(--panel); margin-top: 1rem; }
 .circuit-card.suggested { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .circuit-head { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
 .circuit-head h3 { margin: 0; }
@@ -9,6 +9,6 @@
 .circuit-stations li span + span { margin-left: 0.4rem; }
 .phase-badge { align-self: flex-start; font-size: 0.85rem; font-weight: 700; padding: 0.15rem 0.7rem; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; background: rgba(127, 127, 127, 0.15); }
 .phase-badge.tyo { background: var(--accent); color: var(--on-accent, #fff); }
-.phase-badge.lepo, .phase-badge.kierroslepo { background: rgba(80, 140, 220, 0.15); color: #3b74c4; }
-.circuit-clock.lepo .big, .circuit-clock.kierroslepo .big, .circuit-clock.valmistaudu .big { color: #3b74c4; }
-.cal-circuit { font-size: 0.75rem; color: #c2702b; }
+.phase-badge.lepo, .phase-badge.kierroslepo { background: rgba(80, 140, 220, 0.15); color: var(--info); }
+.circuit-clock.lepo .big, .circuit-clock.kierroslepo .big, .circuit-clock.valmistaudu .big { color: var(--info); }
+.cal-circuit { font-size: 0.75rem; color: var(--circuit); }

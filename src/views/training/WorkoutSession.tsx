@@ -172,16 +172,18 @@ export default function WorkoutSession({
           </div>
         )}
         <p className="muted">Seuraavan kerran painot ja toistot lasketaan näiden tulosten perusteella.</p>
-        <PostWorkoutStretch muscleGroups={muscleGroupsOf(draft.exercises.map((e) => e.slug))} />{" "}
-        <button
-          className="btn primary"
-          onClick={() => {
-            onChange(null);
-            onClose();
-          }}
-        >
-          Valmis
-        </button>
+        <div className="row">
+          <button
+            className="btn primary big"
+            onClick={() => {
+              onChange(null);
+              onClose();
+            }}
+          >
+            Valmis
+          </button>
+          <PostWorkoutStretch muscleGroups={muscleGroupsOf(draft.exercises.map((e) => e.slug))} />
+        </div>
       </div>
     );
 
@@ -199,11 +201,18 @@ export default function WorkoutSession({
         </div>
         <div className="row">
           <span className="muted">
-            {draft.exercises.reduce((n, e) => n + e.rows.filter((r) => r.done).length, 0)}/{totalSets} sarjaa
+            {doneSets.length}/{totalSets} sarjaa
           </span>
-          <button className="btn primary" onClick={() => setFocus(true)} title="Iso näkymä ja näppäinkomennot">
+          <button className="btn" onClick={() => setFocus(true)} title="Iso näkymä ja näppäinkomennot">
             ⛶ Treenitila
           </button>
+          {/* Tallennus on myös yläpalkissa, jotta pitkää treeniä ei tarvitse vierittää loppuun. */}
+          <button className="btn primary" onClick={finish} disabled={saving || doneSets.length === 0} title="Lopeta treeni ja tallenna tehdyt sarjat">
+            Tallenna
+          </button>
+        </div>
+        <div className="session-progress" aria-hidden="true">
+          <span style={{ width: `${totalSets ? (doneSets.length / totalSets) * 100 : 0}%` }} />
         </div>
       </header>
 
@@ -255,7 +264,7 @@ export default function WorkoutSession({
                   <th>Sarja</th>
                   {weighted && <th>kg</th>}
                   <th>{unit}</th>
-                  <th />
+                  <th>Tehty</th>
                 </tr>
               </thead>
               <tbody>

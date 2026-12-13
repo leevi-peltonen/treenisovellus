@@ -184,7 +184,7 @@ function StartPrompt({
         <p className="hint-text">Kevyempi päivä: apuliikkeistä lähtee yksi sarja, eivätkä painot nouse tänään.</p>
       )}
       <div className="row">
-        <button className="btn primary" onClick={() => onStart(budget, ask.data === false ? null : readiness)}>
+        <button className="btn primary big" onClick={() => onStart(budget, ask.data === false ? null : readiness)}>
           Aloita
         </button>
         {ask.data !== false && (

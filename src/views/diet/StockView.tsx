@@ -90,7 +90,7 @@ export default function StockView({ foods }: { foods: Food[] }) {
                 "Synkataan puhelimen kanssa."
               )
             ) : (
-              <button className="link small" onClick={() => navigate("settings", "puhelin")}>
+              <button className="link small to-settings" onClick={() => navigate("settings", "puhelin")}>
                 Yhdistä puhelin, niin kaupassa ja kotona skannatut tuotteet tulevat tänne
               </button>
             )}

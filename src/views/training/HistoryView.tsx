@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { formatLong, MONTHS } from "../../training/dates";
+import { navigate } from "../../nav";
 import { isTimed, isWeighted } from "../../training/meta";
 import {
   deleteWorkout,
@@ -43,7 +44,15 @@ export default function HistoryView({ workouts, onChanged }: { workouts: Workout
   const [selected, setSelected] = useState<string | null>(null);
   const current = entries.find((e) => e.key === selected) ?? entries[0] ?? null;
 
-  if (entries.length === 0) return <p className="muted">Ei vielä kirjattuja treenejä. Aloita ensimmäinen Tänään-sivulta.</p>;
+  if (entries.length === 0)
+    return (
+      <div className="empty-state">
+        <p>Ei vielä kirjattuja treenejä. Tehdyt treenit, kuntopiirit ja venyttelyt kertyvät tähän.</p>
+        <button className="btn primary" onClick={() => navigate("home")}>
+          Aloita treeni Tänään-sivulta
+        </button>
+      </div>
+    );
 
   const byMonth = new Map<string, Entry[]>();
   for (const e of entries) byMonth.set(e.date.slice(0, 7), [...(byMonth.get(e.date.slice(0, 7)) ?? []), e]);

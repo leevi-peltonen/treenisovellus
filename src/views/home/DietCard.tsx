@@ -122,9 +122,9 @@ export default function DietCard({
       )}
       <p className="home-left">
         <strong className={kcalLeft < 0 ? "over" : ""}>{fmtNum(Math.abs(kcalLeft), 0)}</strong>{" "}
-        <span className="muted">
-          kcal {kcalLeft < 0 ? "yli" : "jäljellä"} · proteiinia {proteinLeft > 0 ? `${fmtNum(proteinLeft, 0)} g jäljellä` : "tavoite täynnä"}
-        </span>
+        {/* Osat rivittyvät kokonaisina, ettei "jäljellä" jää kapeassa ikkunassa yksin riville. */}
+        <span className="muted nowrap">kcal {kcalLeft < 0 ? "yli" : "jäljellä"} ·</span>{" "}
+        <span className="muted nowrap">proteiinia {proteinLeft > 0 ? `${fmtNum(proteinLeft, 0)} g jäljellä` : "tavoite täynnä"}</span>
       </p>
       <p className="muted small">
         {training === true ? "Treenipäivän tavoite" : training === false ? "Lepopäivän tavoite" : "Päivän tavoite"} {fmtKcal(data.kcal)} · syöty{" "}

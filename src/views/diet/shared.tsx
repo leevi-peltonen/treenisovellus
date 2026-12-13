@@ -17,7 +17,8 @@ import {
 } from "../../diet/calc";
 import { oneOf } from "../../parse";
 import { macrosFor, searchFoods, type Food, type Macros } from "../../diet/foods";
-import type { NewEntry } from "../../diet/repo";
+import { addEntries, deleteEntries, type DiaryEntry, type NewEntry } from "../../diet/repo";
+import { consumeMeals, restoreDeleted } from "../../stock/consume";
 import { recipeAmountLabel, type PlannedMeal } from "../../diet/planner";
 import { WEEKDAY_SHORT, isoWeekday } from "../../training/dates";
 import { fmtNum } from "../../training/format";
@@ -410,6 +411,18 @@ export const fromPlan = (date: string, m: PlannedMeal): NewEntry[] =>
     grams: it.grams,
     planMeal: m.meal.key,
   }));
+
+/** Kirjaa suunnitelman ateriat syödyiksi ja vähentää niiden ainekset kotivarastosta (#130). */
+export async function logPlanned(date: string, meals: PlannedMeal[]): Promise<void> {
+  await addEntries(meals.flatMap((m) => fromPlan(date, m)));
+  await consumeMeals(date, meals);
+}
+
+/** Poistaa kirjaukset ja palauttaa suunnitelman aterian ainekset varastoon, jos koko ateria poistui. */
+export async function deleteLogged(entries: DiaryEntry[]): Promise<void> {
+  await deleteEntries(entries.map((e) => e.id));
+  await restoreDeleted(entries);
+}
 
 /**
  * Satsiruoan lyhyt kuvaus (#121): kokkauskerralla montako ateriaa satsi riittää, tähteellä

@@ -187,3 +187,30 @@ li.checked .name, li.checked .amount { color: var(--text-muted); text-decoration
 .sheet-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
 .sheet-actions .btn.primary { flex: 1 0 100%; }
 .sheet-actions .btn:not(.primary) { flex: 1 1 auto; white-space: nowrap; }
+
+/* Lista | Varasto ja Kaupassa | Kotona (#128). */
+.week-row { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+.segmented { display: inline-flex; border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 9px; overflow: hidden; }
+.segmented button { min-height: 34px; padding: 0 0.9rem; border: none; background: transparent; color: #fff; cursor: pointer; }
+.segmented button[aria-selected="true"] { background: #fff; color: #1e5a40; font-weight: 600; }
+.segmented.mode { display: flex; border-color: var(--accent); margin-bottom: 0.6rem; }
+.segmented.mode button { flex: 1; color: var(--accent); min-height: 40px; }
+.segmented.mode button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
+.cloud-line { margin: 0.35rem 0 0; font-size: 0.82rem; color: rgba(255, 255, 255, 0.85); }
+.cloud-line.error { color: #ffd7d3; font-weight: 600; }
+
+.home-group summary { cursor: pointer; color: var(--text-muted); font-weight: 600; padding: 0.6rem 0; }
+.home-group .home-row { display: flex; justify-content: space-between; gap: 0.8rem; padding: 0.6rem 1rem; color: var(--text-muted); }
+
+.stock-view { padding-top: 0.8rem; }
+.stock-list { list-style: none; margin: 0; padding: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.stock-list li { display: flex; align-items: center; gap: 0.5rem; padding-right: 0.6rem; }
+.stock-list li + li { border-top: 1px solid var(--line); }
+.stock-row { flex: 1; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; padding: 0.5rem 0 0.5rem 1rem; background: none; border: none; text-align: left; cursor: pointer; }
+.stock-row .amount { color: var(--text-muted); font-size: 0.9rem; text-align: right; }
+.stock-edit { flex: 1; padding: 0.6rem 0 0.7rem 1rem; }
+.stock-edit .input-row { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.4rem; }
+.stock-edit input { width: 5rem; min-height: 40px; padding: 0 0.6rem; border-radius: 10px; border: 1px solid var(--border); background: var(--panel); }
+.stock-edit .unit { flex: 1; color: var(--text-muted); font-size: 0.85rem; }
+.small-print { font-size: 0.85rem; margin-top: 0.8rem; }
+.btn.link.inline { margin: 0; min-height: 0; display: inline; text-decoration: underline; }

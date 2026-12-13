@@ -95,6 +95,8 @@ ladattavaksi työnkulun artefakteina, eikä julkaisua tehdä.
 | `src/components/UpdateBanner.tsx` | Päivitysilmoitus: uuden version tarkistus, varmuuskopio ja asennus |
 | `mobile/`, `vite.mobile.config.ts` | Puhelinsovellus: ostoslista iPhonelle (PWA, `npm run dev:mobile`, `npm run build:mobile`) |
 | `src/shopping/` | Ostoslistan siirtokoodi (QR-linkki), jota käyttävät työpöytä- ja puhelinsovellus |
+| `src/stock/` | Kotivarasto: tapahtumat, saldot, ostoslista miinus varasto, syödyt ateriat (`stock_ops`, migraatio 050) |
+| `src/sync/` | Salattu pilvisynkka koneen ja puhelimen välillä (GitHub Gist, AES-GCM) |
 | `.github/workflows/` | CI-tarkistukset, Windows-julkaisu ja puhelinsovelluksen julkaisu GitHub Pagesiin |
 
 Tietokanta tallentuu kansioon `%APPDATA%\fi.leevi.treenisovellus\treeni.db`.
@@ -111,7 +113,7 @@ Tietokanta tallentuu kansioon `%APPDATA%\fi.leevi.treenisovellus\treeni.db`.
 10. ✅ Puhelinsovellus: viikon ostoslista iPhonessa, siirto QR-koodilla
 11. ✅ Selkeämpi käyttöliittymä: Tänään-koti, asetukset ⚙-sivulla, neljä päävälilehteä, muokkaustyökalut napin takana,
     leveällä näytöllä keskitetty sisältö, lisää sarakkeita ja automaattinen näkymän koko
-12. 🚧 Viivakoodit ja kotivarasto: skannaus kaupassa ruksii ostoslistan ✅, salattu pilvisynkka (GitHub Gist)
+12. ✅ Viivakoodit ja kotivarasto: skannaus kaupassa ruksii ostoslistan, salattu pilvisynkka (GitHub Gist)
     ja kotivarasto, joka lyhentää ostoslistaa
 
 ## 3D-animaatiot
@@ -295,7 +297,7 @@ sisältä, koska iPhonen kamera avaa linkit Safariin, jolla on eri tallennustila
 sovelluksella.
 
 - Lista on pakattu QR-koodin linkin `#`-osaan (`src/shopping/shareCode.ts`), joka ei lähde palvelimelle.
-  Lista ja ruksit tallentuvat vain puhelimeen (`localStorage`), eikä mitään synkronoida takaisin koneelle.
+  Lista ja ruksit tallentuvat puhelimeen (`localStorage`). Ilman pilvisynkkaa mitään ei siirry takaisin koneelle.
 - Puhelimessa tuotteet ruksitaan napautuksella, kerätyt voi piilottaa ja omia tuotteita (esim. maito) voi
   lisätä. Kun saman viikon lista tuodaan uudelleen, ruksit ja omat tuotteet säilyvät. Yli neljä viikkoa
   vanhat listat poistuvat itsestään.
@@ -310,3 +312,23 @@ sovelluksella.
 - Siirtomuodon versio 2 kuljettaa riveillä ruoan tunnisteen ja grammat; puhelin avaa myös version 1 listat.
 - Kehitys: `npm run dev:mobile` → http://localhost:1430/treenisovellus/. Service worker (offline) on
   käytössä vain buildissa: `npm run build:mobile` ja `npx vite preview -c vite.mobile.config.ts`.
+
+### Kotivarasto ja pilvisynkka
+
+- **Käyttöönotto:** työpöydän Asetukset → **Puhelin ja pilvi** → Luo token GitHubissa (hienojakoinen token,
+  vain Gists-oikeus, voimassa vuoden) → liitä token → Ota käyttöön → skannaa näkyvä QR-koodi puhelimen
+  Skannaa-napilla. Sovellus luo yhden salaisen gistin, jossa varasto, opitut viivakoodit ja viikon
+  ostoslistat ovat AES-GCM-salattuina. Token, gistin tunniste ja avain ovat vain laitteilla (koneella
+  `settings`-taulussa, joten ne ovat myös paikallisissa varmuuskopioissa; puhelimessa `localStorage`ssa).
+- **Varasto on tapahtumaloki** (`src/stock/stock.ts`): osto (skannaus kaupassa), koti (skannaus kotona tai
+  käsin lisäys), syöty, asetus (korjaus, "Loppui") ja peru. Laitteet yhdistävät tapahtumat tunnisteen
+  mukaan, joten molemmat voivat muuttaa varastoa yhtä aikaa ja ilman verkkoa. Yli 60 päivää vanhat
+  tapahtumat tiivistetään saldoksi. Yksikkö on syötävät grammat, kuten ostoslistassa.
+- **Ostoslista miinus varasto:** Ruokavalio → Viikko vähentää kotivaraston ostoslistasta ("Vähennä
+  kotivarasto"), ja kokonaan kotoa löytyvät näkyvät ryhmässä "Kotona jo". Kuluvan ja tulevien viikkojen
+  lista lähtee pilveen puhelimelle, kun Viikko-näkymä avataan ja lista muuttuu.
+- **Syödyt ateriat:** "Söin tämän" vähentää suunnitelman aterian ainekset varastosta (satsiruoan
+  kokkauskerta koko satsin, tähde ei mitään). Kirjauksen poisto palauttaa ne.
+- **Puhelimessa** on Lista- ja Varasto-näkymä sekä skannaustilat Kaupassa (ruksii listan ja lisää
+  varastoon) ja Kotona (lisää pakkauksen varastoon ja lyhentää listaa). Synkka tapahtuu avattaessa,
+  etualalle palatessa ja hetki muutoksen jälkeen; koneella myös viiden minuutin välein.

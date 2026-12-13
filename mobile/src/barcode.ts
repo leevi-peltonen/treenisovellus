@@ -1,6 +1,7 @@
 import { FOODS, type Food } from "../../src/diet/foods";
 import { shoppingAmountLabel } from "../../src/diet/planner";
 import type { SharedItem } from "../../src/shopping/shareCode";
+import type { EanLink } from "../../src/stock/stock";
 import { itemKey, type StoredWeek } from "./store";
 
 /**
@@ -8,29 +9,7 @@ import { itemKey, type StoredWeek } from "./store";
  * skannaus ruksii ostoslistan rivin. Tiedoston funktiot ovat puhtaita, jotta ne voi testata.
  */
 
-/** Opittu viivakoodi: joko ruoka pakkauskokoineen tai oma tuote (ei ruoka). */
-export type EanLink = FoodLink | OwnLink;
-
-export interface FoodLink {
-  ean: string;
-  kind: "ruoka";
-  foodKey: string;
-  /** Pakkauksen syötävät grammat, sama yksikkö kuin ostoslistassa (esim. pussi 400 g pastaa = 1 000 g). */
-  grams: number;
-  /** Pakkauksen merkintä, esim. "rasia 400 g". */
-  label: string;
-  /** Tuotteen nimi kaupassa, esim. Open Food Factsista. */
-  name: string;
-  updatedAt: string;
-}
-
-export interface OwnLink {
-  ean: string;
-  kind: "oma";
-  /** Oman tuotteen nimi, esim. "Talouspaperi". */
-  name: string;
-  updatedAt: string;
-}
+export type { EanLink, FoodLink, OwnLink } from "../../src/stock/stock";
 
 export type EanLinks = Record<string, EanLink>;
 

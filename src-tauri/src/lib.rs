@@ -99,6 +99,12 @@ fn migrations() -> Vec<Migration> {
             sql: lf(include_str!("../migrations/040_circuits.sql")),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 50,
+            description: "stock",
+            sql: lf(include_str!("../migrations/050_stock.sql")),
+            kind: MigrationKind::Up,
+        },
     ]
 }
 

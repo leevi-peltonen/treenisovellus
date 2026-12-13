@@ -5,11 +5,11 @@ import { candidatesFor, planDay, type PlannedMeal } from "../../diet/planner";
 import { FILTER_KEY, parseFilter, type FoodFilter } from "../../diet/filter";
 import { HOUSEHOLD_KEY, parseHousehold } from "../../diet/household";
 import { CYCLE_KEY, closeAdapt, pendingAdapt, rejectAdapt, runAdaptive, type AdaptRecord } from "../../diet/adapt";
-import { addEntries, getDietProfile, listDiary, planChoices, setPlanChoice, type DiaryEntry } from "../../diet/repo";
+import { getDietProfile, listDiary, planChoices, setPlanChoice, type DiaryEntry } from "../../diet/repo";
 import { getSetting } from "../../training/repo";
 import { todayIso, weekStart } from "../../training/dates";
 import { fmtNum } from "../../training/format";
-import { batchNote, fmtKcal, fromPlan } from "../diet/shared";
+import { batchNote, fmtKcal, logPlanned } from "../diet/shared";
 
 interface DietData {
   profile: CompleteProfile;
@@ -139,7 +139,7 @@ export default function DietCard({
             {fmtKcal(next.totals.kcal)} · P {fmtNum(next.totals.protein, 0)} g
           </span>
           <div className="row small">
-            <button className="btn primary" onClick={() => run(addEntries(fromPlan(today, next)))}>
+            <button className="btn primary" onClick={() => run(logPlanned(today, [next]))}>
               Söin tämän
             </button>
             <MealSwap slot={next.slot} current={next.meal.key} profile={data.profile} filter={data.filter} onPick={(key) => run(setPlanChoice(today, next.slot, key))} />

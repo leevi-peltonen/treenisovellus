@@ -80,7 +80,7 @@ export function PostWorkoutStretch({ muscleGroups }: { muscleGroups: MuscleGroup
   const [done, setDone] = useState(false);
   return (
     <>
-      <button className="btn primary" disabled={done} onClick={() => planRoutine("treenin-jalkeen", 5, muscleGroups).then(setRunning)}>
+      <button className="btn big" disabled={done} onClick={() => planRoutine("treenin-jalkeen", 5, muscleGroups).then(setRunning)}>
         {done ? "✓ Venytelty" : "Venyttele 5 min"}
       </button>
       {running && (

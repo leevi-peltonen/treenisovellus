@@ -123,7 +123,7 @@ export default function DietView() {
           </button>
         ))}
         <span className="subtabs-info muted">
-          <button className="link small" onClick={() => navigate("settings", "ruokavalio")}>
+          <button className="link small to-settings" onClick={() => navigate("settings", "ruokavalio")}>
             Muuta tavoitteita
           </button>
         </span>

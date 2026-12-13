@@ -117,9 +117,8 @@ export default function ProgramView() {
             {t.label}
           </button>
         ))}
-        <span className="subtabs-info muted">
-          {program.name}
-        </span>
+        {/* Ohjelma-välilehdellä nimi on jo kortin otsikkona. */}
+        {tab !== "program" && <span className="subtabs-info muted">{program.name}</span>}
       </nav>
       {!isTauri() && <p className="dev-note">Selaintila: data tallentuu vain tämän selaimen muistiin.</p>}
 

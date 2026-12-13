@@ -10,7 +10,7 @@
   color: inherit;
 }
 .stretch-session.done { display: grid; grid-template-columns: 1fr; place-items: center; }
-.stretch-stage { position: relative; min-height: 0; background: #e9ecef; }
+.stretch-stage { position: relative; min-height: 0; background: var(--viewer-bg); }
 .stretch-stage canvas { display: block; width: 100%; height: 100%; }
 .stretch-panel {
   display: flex;
@@ -24,10 +24,10 @@
 .stretch-panel .eyebrow { margin: 0; }
 .stretch-progress { height: 6px; border-radius: 3px; background: var(--line, #dfe1e5); overflow: hidden; }
 .stretch-progress div { height: 100%; background: var(--accent); transition: width 0.3s; }
-.side-badge { align-self: flex-start; font-size: 0.85rem; font-weight: 600; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--soft, rgba(47, 125, 91, 0.1)); color: var(--accent); }
-.side-badge.oikea { background: rgba(154, 140, 240, 0.15); color: #6b5bd6; }
+.side-badge { align-self: flex-start; font-size: 0.85rem; font-weight: 600; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--soft, rgba(47, 125, 91, 0.1)); color: var(--accent-text); }
+.side-badge.oikea { background: rgba(154, 140, 240, 0.15); color: var(--series-2); }
 .stretch-clock { display: flex; align-items: baseline; gap: 0.5rem; }
-.stretch-clock .big { font-size: 4.2rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--accent); }
+.stretch-clock .big { font-size: 4.2rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--accent-text); }
 .stretch-clock.siirtyma .big { color: inherit; opacity: 0.55; }
 .stretch-clock .label { font-size: 0.95rem; opacity: 0.75; }
 .stretch-cue { margin: 0; font-size: 1.02rem; }
@@ -47,7 +47,8 @@
 
 /* Venyttely-välilehti */
 .stretching { display: grid; gap: 1rem; }
-.stretching .panel { padding: 1rem 1.2rem; border: 1px solid var(--line, #dfe1e5); border-radius: 12px; background: var(--panel, #fff); }
+/* Välit tulevat gridin gap-arvosta; .panel-luokan oma alamarginaali tuplaisi ne. */
+.stretching .panel { margin: 0; }
 .stretching h3 { margin: 0 0 0.5rem; }
 .routine-types { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; }
 .routine-types .card-option.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
@@ -57,10 +58,11 @@
 .routine-list select { font: inherit; max-width: 220px; }
 .stat-row { display: flex; gap: 1.5rem; flex-wrap: wrap; }
 .stat-row .big-num { font-size: 1.6rem; font-weight: 700; }
-.stretch-card { border: 1px solid var(--line, #dfe1e5); border-radius: 12px; padding: 0.8rem 1rem; background: var(--panel, #fff); margin-top: 1rem; }
+/* Sama reunus ja otsikko kuin muilla korteilla (.panel), jotta Tänään-sivun kortit ovat linjassa. */
+.stretch-card { border: 1px solid var(--line); border-radius: 12px; padding: 0.9rem 1.2rem; background: var(--panel); margin-top: 1rem; }
 .stretch-card h3 { margin: 0 0 0.4rem; }
 .stretch-card .row { flex-wrap: wrap; }
-.cal-stretch { font-size: 0.75rem; color: var(--accent); }
+.cal-stretch { font-size: 0.75rem; color: var(--accent-text); }
 
 @media (prefers-color-scheme: dark) {
   .stretch-stage { background: #2a2e33; }

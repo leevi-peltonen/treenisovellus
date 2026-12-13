@@ -30,22 +30,25 @@ export default function ReminderPanel() {
             </button>
           ))}
         </div>
-        <span>Työaika</span>
-        <select aria-label="Työaika alkaa" value={s.startHour} onChange={(e) => update({ startHour: Number(e.target.value) })}>
-          {hours.map((h) => (
-            <option key={h} value={h}>
-              {h}.00
-            </option>
-          ))}
-        </select>
-        –
-        <select aria-label="Työaika päättyy" value={s.endHour} onChange={(e) => update({ endHour: Number(e.target.value) })}>
-          {hours.filter((h) => h > s.startHour).map((h) => (
-            <option key={h} value={h}>
-              {h}.00
-            </option>
-          ))}
-        </select>
+        {/* Alku ja loppu pysyvät samalla rivillä, kun rivi rivittyy kapeassa ikkunassa. */}
+        <span className="row" style={{ margin: 0, gap: "0.4rem", flexWrap: "nowrap" }}>
+          <span>Työaika</span>
+          <select aria-label="Työaika alkaa" value={s.startHour} onChange={(e) => update({ startHour: Number(e.target.value) })}>
+            {hours.map((h) => (
+              <option key={h} value={h}>
+                {h}.00
+              </option>
+            ))}
+          </select>
+          –
+          <select aria-label="Työaika päättyy" value={s.endHour} onChange={(e) => update({ endHour: Number(e.target.value) })}>
+            {hours.filter((h) => h > s.startHour).map((h) => (
+              <option key={h} value={h}>
+                {h}.00
+              </option>
+            ))}
+          </select>
+        </span>
       </div>
       <div className="checks">
         {WEEKDAY_SHORT.map((d, i) => (

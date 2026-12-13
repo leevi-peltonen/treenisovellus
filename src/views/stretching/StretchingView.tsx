@@ -178,7 +178,7 @@ export default function StretchingView({ program, workouts }: { program: Program
       <section className="panel">
         <div className="row" style={{ justifyContent: "space-between" }}>
           <h3 style={{ margin: 0 }}>Tilanne</h3>
-          <button className="link small" onClick={() => navigate("settings", "venyttely")}>
+          <button className="link small to-settings" onClick={() => navigate("settings", "venyttely")}>
             Viikkotavoite ja taukomuistutus
           </button>
         </div>

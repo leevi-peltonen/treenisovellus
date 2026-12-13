@@ -77,16 +77,19 @@ function ExerciseBrowser({ switcher }: { switcher: ReactNode }) {
   return (
     <div className="exercises">
       <aside className="exercise-list">
-        {switcher}
-        <button
-          className="btn primary add-own"
-          onClick={() => {
-            setError(null);
-            setMode("new");
-          }}
-        >
-          + Oma liike
-        </button>
+        {/* Oma liike on harvinainen toiminto: pieni nappi vaihtimen vieressä jättää listalle tilaa. */}
+        <div className="list-head">
+          {switcher}
+          <button
+            className="btn small-btn"
+            onClick={() => {
+              setError(null);
+              setMode("new");
+            }}
+          >
+            + Oma liike
+          </button>
+        </div>
         <input
           type="search"
           placeholder="Hae liikettä, lihasta tai välinettä…"

@@ -41,8 +41,9 @@ export default function ProgramOverview({
             </h3>
             <p className="muted small">
               {[
-                program.level && LEVEL_INFO[program.level].label,
-                program.goal && GOAL_INFO[program.goal].label,
+                // Generoidun ohjelman nimessä on jo taso ja tavoite; ei toisteta niitä.
+                program.level && !program.name.includes(LEVEL_INFO[program.level].label) && LEVEL_INFO[program.level].label,
+                program.goal && !program.name.includes(GOAL_INFO[program.goal].label) && GOAL_INFO[program.goal].label,
                 `jakso alkoi ${formatShort(program.startDate)}, viikko ${Math.max(1, week)}/${program.blockWeeks}`,
                 program.weekdays.map((d) => WEEKDAY_SHORT[d - 1]).join(", "),
                 program.equipment.length > 0 && program.equipment.map((e) => EQUIPMENT_LABELS[e as Equipment] ?? e).join(", "),

@@ -11,6 +11,8 @@ export interface StoredWeek {
   own: OwnItem[];
   /** Kaupassa skannatut syötävät grammat riveittäin (#125); rivi ruksitaan, kun tarve täyttyy. */
   scanned?: Record<string, number>;
+  /** Milloin lista tehtiin koneella tai tuotiin (#128): sitä myöhemmin kotona skannatut vähennetään listasta. */
+  listAt?: string;
 }
 
 export interface OwnItem {
@@ -31,13 +33,13 @@ export const ownKey = (item: OwnItem) => `oma:${item.id}`;
  * Yhdistää tuodun listan samalle viikolle jo tallennettuun: ruksi säilyy, jos sama tuote
  * on uudessakin listassa, ja omat tuotteet ruksineen säilyvät aina.
  */
-export function mergeImport(prev: StoredWeek | undefined, list: SharedList): StoredWeek {
+export function mergeImport(prev: StoredWeek | undefined, list: SharedList, listAt = new Date().toISOString()): StoredWeek {
   const names = new Set(list.items.map(itemKey));
   const own = prev?.own ?? [];
   const ownKeys = new Set(own.map(ownKey));
   const checked = (prev?.checked ?? []).filter((k) => names.has(k) || ownKeys.has(k));
   const scanned = Object.fromEntries(Object.entries(prev?.scanned ?? {}).filter(([k]) => names.has(k)));
-  return { week: list.week, groups: list.groups, items: list.items, checked, own, scanned };
+  return { week: list.week, groups: list.groups, items: list.items, checked, own, scanned, listAt };
 }
 
 /** Poistaa viikot, joiden maanantai on yli neljä viikkoa ennen kuluvan viikon maanantaita. */

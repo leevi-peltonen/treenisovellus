@@ -10,6 +10,7 @@ import BreakReminder from "./views/stretching/BreakReminder";
 import UpdateBanner from "./components/UpdateBanner";
 import { startReminders } from "./reminders";
 import { startZoom } from "./zoom";
+import { startSync } from "./sync/desktop";
 import { onNavigate, type SettingsSection, type TabId } from "./nav";
 import "./App.css";
 
@@ -46,9 +47,12 @@ export default function App() {
     const stopZoom = startZoom();
     // Treenimuistutukset (#51) toimivat myös, kun ikkuna on piilossa ilmaisinalueella.
     const stopReminders = startReminders();
+    // Pilvisynkka puhelimen kanssa (#127), jos se on otettu käyttöön asetuksista.
+    const stopSync = startSync();
     return () => {
       stopZoom();
       stopReminders();
+      stopSync();
     };
   }, []);
 

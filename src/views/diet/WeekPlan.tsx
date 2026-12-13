@@ -10,6 +10,24 @@ import { fmtNum } from "../../training/format";
 import { toSharedList } from "../../shopping/fromDiet";
 import { batchNote, fmtKcal } from "./shared";
 import { PhoneShareDialog } from "./PhoneShare";
+import { currentStock } from "../../stock/repo";
+import { stockLabel, subtractStock, type StockRow } from "../../stock/stock";
+import { onStockChanged, publishList } from "../../sync/desktop";
+import type { SharedList } from "../../shopping/shareCode";
+
+/** Puhelimen ryhmä kokonaan kotoa löytyville (sama nimi kuin puhelimessa, `mobile/src/pantry.ts`). */
+const HOME_GROUP = "Kotona jo";
+
+/** Puhelimeen menevä lista: ostettavat ja lopuksi kotoa löytyvät määrällä 0 (#129). */
+function withHome(list: SharedList, atHome: StockRow[]): SharedList {
+  if (atHome.length === 0) return list;
+  const group = list.groups.length;
+  return {
+    ...list,
+    groups: [...list.groups, HOME_GROUP],
+    items: [...list.items, ...atHome.map((x) => ({ name: x.food.name, amount: "kotona", group, foodKey: x.food.key, grams: 0 }))],
+  };
+}
 
 /** Viikon ateriasuunnitelma ja siitä koottu ostoslista. */
 export default function WeekPlan({
@@ -36,6 +54,17 @@ export default function WeekPlan({
   const storageKey = `treeni.ostoslista.${start}`;
   const [checked, setChecked] = useState<string[]>([]);
   const [sharing, setSharing] = useState(false);
+  const [useStock, setUseStock] = useState(true);
+  const [stock, setStock] = useState<Map<string, number>>(new Map());
+
+  useEffect(() => {
+    const load = () =>
+      currentStock()
+        .then(setStock)
+        .catch(() => {});
+    load();
+    return onStockChanged(load);
+  }, []);
 
   const end = addDays(start, 6);
   useEffect(() => {
@@ -54,10 +83,21 @@ export default function WeekPlan({
     () => days.map((d) => planDay(d, targetsFor(d), mealsPerDayOf(profile), profile.style, choices.get(d) ?? {}, filter, { household, base, choices })),
     [days, targetsFor, profile, choices, filter, household, base],
   );
-  const list = useMemo(() => shoppingList(onlyUpcoming ? plans.filter((p) => p.date >= today) : plans), [plans, onlyUpcoming, today]);
-  const shared = useMemo(() => toSharedList(start, list), [start, list]);
+  const needed = useMemo(() => shoppingList(onlyUpcoming ? plans.filter((p) => p.date >= today) : plans), [plans, onlyUpcoming, today]);
+  // Kotivarasto vähennetään listasta (#129); kokonaan kotoa löytyvät näytetään erikseen.
+  const { buy: list, atHome } = useMemo(
+    () => (useStock ? subtractStock(needed, stock) : { buy: needed.map((x) => ({ ...x, have: 0 })), atHome: [] }),
+    [needed, stock, useStock],
+  );
+  const shared = useMemo(() => withHome(toSharedList(start, list), atHome), [start, list, atHome]);
   const byCategory = new Map<FoodCategory, typeof list>();
   for (const x of list) byCategory.set(x.food.category, [...(byCategory.get(x.food.category) ?? []), x]);
+
+  // Kuluvan ja tulevien viikkojen lista pilveen puhelimelle (#127), kun se muuttuu.
+  const current = start >= weekStart(today);
+  useEffect(() => {
+    if (current) publishList(shared).catch(() => {});
+  }, [shared, current]);
 
   function toggle(key: string) {
     const next = checked.includes(key) ? checked.filter((k) => k !== key) : [...checked, key];
@@ -135,10 +175,13 @@ export default function WeekPlan({
           <label className="small">
             <input type="checkbox" checked={onlyUpcoming} onChange={(e) => setOnlyUpcoming(e.target.checked)} /> Vain tulevat päivät
           </label>
+          <label className="small">
+            <input type="checkbox" checked={useStock} onChange={(e) => setUseStock(e.target.checked)} /> Vähennä kotivarasto
+          </label>
           <button className="btn" onClick={() => window.print()}>
             Tulosta
           </button>
-          <button className="btn" disabled={list.length === 0} onClick={() => setSharing(true)}>
+          <button className="btn" disabled={shared.items.length === 0} onClick={() => setSharing(true)}>
             Vie puhelimeen
           </button>
         </header>
@@ -147,7 +190,7 @@ export default function WeekPlan({
           <p className="hint-text">{household.batch === "molemmat" ? "Lounaat ja päivälliset" : "Päivälliset"} ovat listalla koko taloudelle, muut ateriat vain sinulle.</p>
         )}
         {list.length === 0 ? (
-          <p className="muted">Viikon päivät ovat jo menneet.</p>
+          <p className="muted">{needed.length === 0 ? "Viikon päivät ovat jo menneet." : "Kaikki löytyy kotoa."}</p>
         ) : (
           <div className="shopping">
             {[...byCategory.entries()].map(([cat, items]) => (
@@ -159,7 +202,10 @@ export default function WeekPlan({
                       <label>
                         <input type="checkbox" checked={checked.includes(x.food.key)} onChange={() => toggle(x.food.key)} />
                         <span>{x.food.name}</span>
-                        <span className="sub">{shoppingAmountLabel(x.food, x.grams)}</span>
+                        <span className="sub">
+                          {shoppingAmountLabel(x.food, x.grams)}
+                          {x.have > 0 && ` (kotona ${stockLabel(x.food, x.have)})`}
+                        </span>
                       </label>
                     </li>
                   ))}
@@ -167,6 +213,18 @@ export default function WeekPlan({
               </div>
             ))}
           </div>
+        )}
+        {atHome.length > 0 && (
+          <details className="shopping-home">
+            <summary>Kotona jo ({atHome.length})</summary>
+            <ul>
+              {atHome.map((x) => (
+                <li key={x.food.key}>
+                  <span>{x.food.name}</span> <span className="sub">{stockLabel(x.food, x.have)}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
         )}
       </div>
     </div>

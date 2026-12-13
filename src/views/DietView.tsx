@@ -20,16 +20,18 @@ import DietWizard from "./diet/DietWizard";
 import TodayDiet from "./diet/TodayDiet";
 import WeekPlan from "./diet/WeekPlan";
 import FoodsView from "./diet/FoodsView";
+import StockView from "./diet/StockView";
 import { navigate } from "../nav";
 
 const SUBTABS = [
   { id: "today", label: "Päivä" },
   { id: "week", label: "Viikko" },
+  { id: "stock", label: "Varasto" },
   { id: "foods", label: "Ruoat" },
 ] as const;
 type SubTab = (typeof SUBTABS)[number]["id"];
 
-/** Ruokavalio-välilehti: päivän ateriat, viikon suunnitelma ja ostoslista sekä ruoat. Paino on Seurannassa, tavoitteet Asetuksissa. */
+/** Ruokavalio-välilehti: päivän ateriat, viikon suunnitelma ja ostoslista, kotivarasto sekä ruoat. Paino on Seurannassa, tavoitteet Asetuksissa. */
 export default function DietView() {
   const [tab, setTab] = useState<SubTab>("today");
   const [profile, setProfile] = useState<DietProfile | null>(null);
@@ -155,6 +157,7 @@ export default function DietView() {
         <TodayDiet profile={profile} targetsFor={targetsFor} dayKind={dayKind} foods={foods} filter={filter} household={household} base={targets} />
       )}
       {tab === "week" && <WeekPlan profile={profile} targetsFor={targetsFor} dayKind={dayKind} filter={filter} household={household} base={targets} />}
+      {tab === "stock" && <StockView foods={foods} />}
       {tab === "foods" && <FoodsView foods={foods} onChanged={reload} />}
     </div>
   );

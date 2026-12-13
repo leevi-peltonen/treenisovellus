@@ -9,6 +9,7 @@ import ProfileSettings from "./settings/ProfileSettings";
 import DietSettings from "./settings/DietSettings";
 import StretchSettings from "./settings/StretchSettings";
 import DisplaySettings from "./settings/DisplaySettings";
+import SyncSettings from "./settings/SyncSettings";
 import { getInventory, saveInventory } from "../training/repo";
 import type { Inventory } from "../training/inventory";
 import type { SettingsSection } from "../nav";
@@ -54,6 +55,7 @@ const SECTIONS: { id: SettingsSection; label: string }[] = [
   { id: "venyttely", label: "Venyttely ja tauot" },
   { id: "ääni", label: "Ääni ja ilmoitukset" },
   { id: "näkymä", label: "Näkymä" },
+  { id: "puhelin", label: "Puhelin ja pilvi" },
   { id: "tiedot", label: "Tiedot ja varmuuskopiot" },
 ];
 
@@ -88,6 +90,7 @@ export default function SettingsView({ section: initial }: { section?: SettingsS
           </>
         )}
         {section === "näkymä" && <DisplaySettings />}
+        {section === "puhelin" && <SyncSettings />}
         {section === "tiedot" && (
           <>
             <ExportSettings />

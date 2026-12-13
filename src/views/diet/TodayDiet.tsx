@@ -5,11 +5,11 @@ import { mealByKey } from "../../diet/meals";
 import { amountLabel, candidatesFor, planDay, type PlannedMeal } from "../../diet/planner";
 import { swapLabels, type FoodFilter } from "../../diet/filter";
 import type { Household } from "../../diet/household";
-import { addEntries, deleteEntries, listDiary, planChoices, setPlanChoice, updateEntry, type DiaryEntry } from "../../diet/repo";
+import { addEntries, listDiary, planChoices, setPlanChoice, updateEntry, type DiaryEntry } from "../../diet/repo";
 import { addDays, formatLong, todayIso, weekStart } from "../../training/dates";
 import { fmtNum } from "../../training/format";
 import { NumInput } from "../training/shared";
-import { BatchDetails, FoodPicker, MacroBars, MacroLine, batchNote, fmtKcal, fromPlan } from "./shared";
+import { BatchDetails, FoodPicker, MacroBars, MacroLine, batchNote, deleteLogged, fmtKcal, logPlanned } from "./shared";
 
 /** Päiväkirjan rivi: grammojen tai ravintoarvojen muokkaus ja poisto. */
 function EntryRow({ e, onSave, onDelete }: { e: DiaryEntry; onSave: (e: DiaryEntry) => void; onDelete: () => void }) {
@@ -129,7 +129,7 @@ export default function TodayDiet({
     return (
       <ul className="entries">
         {list.map((e) => (
-          <EntryRow key={e.id} e={e} onSave={(n) => run(() => updateEntry(n))} onDelete={() => run(() => deleteEntries([e.id]))} />
+          <EntryRow key={e.id} e={e} onSave={(n) => run(() => updateEntry(n))} onDelete={() => run(() => deleteLogged([e]))} />
         ))}
       </ul>
     );
@@ -177,16 +177,16 @@ export default function TodayDiet({
                 </header>
 
                 {groups.map((key) => {
-                  const ids = slotEntries.filter((e) => e.planMeal === key).map((e) => e.id);
+                  const logged = slotEntries.filter((e) => e.planMeal === key);
                   return (
                     <div key={key} className="logged-meal">
                       <div className="row small">
                         <span className="done-note">✓ {mealByKey(key)?.name ?? "Suunnitelman ateria"}</span>
-                        <button className="link small" onClick={() => run(() => deleteEntries(ids))}>
+                        <button className="link small" onClick={() => run(() => deleteLogged(logged))}>
                           Peru
                         </button>
                       </div>
-                      {renderEntries(slotEntries.filter((e) => e.planMeal === key))}
+                      {renderEntries(logged)}
                     </div>
                   );
                 })}
@@ -215,7 +215,7 @@ export default function TodayDiet({
                     </ul>
                     <BatchDetails m={planned} />
                     <div className="row small">
-                      <button className="btn primary" onClick={() => run(() => addEntries(fromPlan(date, planned)))}>
+                      <button className="btn primary" onClick={() => run(() => logPlanned(date, [planned]))}>
                         Söin tämän
                       </button>
                       <select
@@ -258,7 +258,7 @@ export default function TodayDiet({
         <aside className="day-summary">
           <MacroBars eaten={eaten} targets={targets} />
           {unlogged.length > 0 && (
-            <button className="btn" onClick={() => run(() => addEntries(unlogged.flatMap((m) => fromPlan(date, m))))}>
+            <button className="btn" onClick={() => run(() => logPlanned(date, unlogged))}>
               Kirjaa {unlogged.length === plan.meals.length ? "koko päivä" : "loput ateriat"} suunnitelman mukaan
             </button>
           )}

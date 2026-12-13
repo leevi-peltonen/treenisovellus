@@ -128,9 +128,14 @@ li.checked .name, li.checked .amount { color: var(--text-muted); text-decoration
 .add-own input, .paste input { flex: 1; min-width: 0; min-height: 44px; padding: 0 0.8rem; border-radius: 10px; border: 1px solid var(--border); background: var(--panel); }
 
 .scan-view { padding-top: 0.6rem; }
-.viewfinder { position: relative; border-radius: 14px; overflow: hidden; background: #000; aspect-ratio: 3 / 4; max-height: 60dvh; margin: 0 auto; }
+/* Leveä kuva: viivakoodi on vaakasuora, ja lista mahtuu kameran alle (#123). */
+.viewfinder { position: relative; border-radius: 14px; overflow: hidden; background: #000; aspect-ratio: 16 / 9; max-height: 32dvh; margin: 0 auto; }
 .viewfinder video { width: 100%; height: 100%; object-fit: cover; display: block; }
-.viewfinder .frame { position: absolute; inset: 18%; border: 3px solid rgba(255, 255, 255, 0.85); border-radius: 16px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.35); }
+.viewfinder .frame { position: absolute; inset: 18% 8%; border: 3px solid rgba(255, 255, 255, 0.85); border-radius: 16px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.35); }
+.viewfinder.paused video { opacity: 0.4; }
+.viewfinder .flash { position: absolute; inset: 0; border: 6px solid #4fb388; border-radius: 14px; animation: flash 0.5s ease-out forwards; pointer-events: none; }
+@keyframes flash { from { opacity: 1; background: rgba(79, 179, 136, 0.35); } to { opacity: 0; background: transparent; } }
+.scan-progress { display: inline-block; margin-left: 0.5rem; padding: 0 0.45rem; border-radius: 999px; background: var(--soft); color: var(--accent); font-size: 0.85rem; font-weight: 600; }
 .error { color: var(--danger); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 0.8rem 1rem; }
 .paste { margin-top: 1.2rem; }
 .paste label { color: var(--text-muted); }
@@ -150,5 +155,35 @@ li.checked .name, li.checked .amount { color: var(--text-muted); text-decoration
   max-width: calc(100% - 2rem);
   z-index: 5;
 }
+.toast { display: flex; align-items: center; gap: 1rem; }
+.toast-action { background: none; border: none; color: #8fd3b4; font-weight: 700; padding: 0.3rem 0; min-height: 36px; cursor: pointer; }
 .toast.error { background: var(--danger); color: #fff; }
 @media (prefers-color-scheme: dark) { .toast.error { color: #3a0a07; } }
+
+/* Uuden viivakoodin kysely (#125): alhaalta nouseva paneeli. */
+.sheet-backdrop { position: fixed; inset: 0; z-index: 6; background: rgba(0, 0, 0, 0.45); display: flex; align-items: flex-end; }
+.sheet {
+  width: 100%;
+  max-height: 88dvh;
+  overflow-y: auto;
+  background: var(--bg);
+  border-radius: 18px 18px 0 0;
+  padding: 1rem calc(env(safe-area-inset-right) + 1rem) calc(env(safe-area-inset-bottom) + 1rem) calc(env(safe-area-inset-left) + 1rem);
+}
+.sheet h2 { margin: 0; font-size: 1.25rem; }
+.sheet .code { margin: 0.1rem 0 0.6rem; font-variant-numeric: tabular-nums; }
+.field { display: flex; flex-direction: column; gap: 0.25rem; margin-top: 0.7rem; }
+.field span { color: var(--text-muted); font-size: 0.9rem; }
+.field input { min-height: 44px; padding: 0 0.8rem; border-radius: 10px; border: 1px solid var(--border); background: var(--panel); }
+.field small { font-size: 0.85rem; }
+.options { list-style: none; margin: 0.5rem 0 0; padding: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.options li + li { border-top: 1px solid var(--line); }
+.options li.muted { padding: 0.7rem 1rem; }
+.option { width: 100%; min-height: 48px; text-align: left; padding: 0.5rem 1rem; background: none; border: none; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; cursor: pointer; }
+.tag { font-size: 0.8rem; color: var(--accent); background: var(--soft); border-radius: 999px; padding: 0.1rem 0.5rem; }
+.picked { margin-top: 0.8rem; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 0.7rem 1rem 0.9rem; }
+.picked-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.btn.small { min-height: 36px; padding: 0 0.8rem; }
+.sheet-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.sheet-actions .btn.primary { flex: 1 0 100%; }
+.sheet-actions .btn:not(.primary) { flex: 1 1 auto; white-space: nowrap; }

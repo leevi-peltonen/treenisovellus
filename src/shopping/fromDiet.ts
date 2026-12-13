@@ -8,6 +8,12 @@ export function toSharedList(week: string, list: { food: Food; grams: number }[]
   return {
     week,
     groups: used.map((c) => CATEGORY_LABELS[c]),
-    items: list.map((x) => ({ name: x.food.name, amount: shoppingAmountLabel(x.food, x.grams), group: used.indexOf(x.food.category) })),
+    items: list.map((x) => ({
+      name: x.food.name,
+      amount: shoppingAmountLabel(x.food, x.grams),
+      group: used.indexOf(x.food.category),
+      foodKey: x.food.key,
+      grams: Math.round(x.grams),
+    })),
   };
 }

@@ -9,6 +9,8 @@ export interface StoredWeek {
   /** Ruksitut: listan tuotteet nimellä, omat tuotteet `oma:<id>`. */
   checked: string[];
   own: OwnItem[];
+  /** Kaupassa skannatut syötävät grammat riveittäin (#125); rivi ruksitaan, kun tarve täyttyy. */
+  scanned?: Record<string, number>;
 }
 
 export interface OwnItem {
@@ -34,7 +36,8 @@ export function mergeImport(prev: StoredWeek | undefined, list: SharedList): Sto
   const own = prev?.own ?? [];
   const ownKeys = new Set(own.map(ownKey));
   const checked = (prev?.checked ?? []).filter((k) => names.has(k) || ownKeys.has(k));
-  return { week: list.week, groups: list.groups, items: list.items, checked, own };
+  const scanned = Object.fromEntries(Object.entries(prev?.scanned ?? {}).filter(([k]) => names.has(k)));
+  return { week: list.week, groups: list.groups, items: list.items, checked, own, scanned };
 }
 
 /** Poistaa viikot, joiden maanantai on yli neljä viikkoa ennen kuluvan viikon maanantaita. */
@@ -51,9 +54,17 @@ export function defaultWeek(weeks: Weeks, currentWeek: string): string | null {
   return upcoming ?? all[all.length - 1] ?? null;
 }
 
+/** Vaihtaa ruksin. Ruksin poisto nollaa myös rivin skannaukset, jotta laskenta alkaa alusta. */
 export function toggle(week: StoredWeek, key: string): StoredWeek {
-  const checked = week.checked.includes(key) ? week.checked.filter((k) => k !== key) : [...week.checked, key];
-  return { ...week, checked };
+  if (!week.checked.includes(key)) return { ...week, checked: [...week.checked, key] };
+  const scanned = { ...(week.scanned ?? {}) };
+  delete scanned[key];
+  return { ...week, checked: week.checked.filter((k) => k !== key), scanned };
+}
+
+/** Poistaa kaikki ruksit ja skannaukset. */
+export function clearChecks(week: StoredWeek): StoredWeek {
+  return { ...week, checked: [], scanned: {} };
 }
 
 export function addOwn(week: StoredWeek, name: string, id: string): StoredWeek {

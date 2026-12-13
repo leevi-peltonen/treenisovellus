@@ -37,6 +37,29 @@ describe("ostoslistan siirtokoodi", () => {
         }
   });
 
+  it("versio 2 kuljettaa ruoan tunnisteen ja grammat; sovelluksen ruoan määrä lasketaan puhelimessa", async () => {
+    const list: SharedList = {
+      week: "2026-12-14",
+      groups: ["Liha"],
+      items: [
+        { name: "Naudan jauheliha 10 %, kypsä", amount: "2 × rasia 400 g", group: 0, foodKey: "jauheliha", grams: 560 },
+        { name: "Oma proteiinijuoma", amount: "500 g", group: 0, foodKey: "oma-12", grams: 500 },
+      ],
+    };
+    expect(await decodeShoppingList(await encodeShoppingList(list))).toEqual(list);
+    const week = weekList(4, "kaikkiruokainen");
+    expect(week.items.every((i) => i.foodKey && Number.isInteger(i.grams))).toBe(true);
+  });
+
+  it("puhelin avaa yhä version 1 listan", async () => {
+    // Version 1 koodi rakennetaan käsin samalla pakkauksella kuin vanha työpöytäsovellus.
+    const wire = JSON.stringify({ v: 1, w: "2026-12-14", c: ["Kasvikset"], i: [["Porkkana", "5 kpl (300 g)", 0]] });
+    const stream = new Blob([new TextEncoder().encode(wire)]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+    const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+    const code = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    expect(await decodeShoppingList(code)).toEqual({ week: "2026-12-14", groups: ["Kasvikset"], items: [{ name: "Porkkana", amount: "5 kpl (300 g)", group: 0 }] });
+  });
+
   it("rikkinäinen koodi antaa virheen", async () => {
     await expect(decodeShoppingList("eitoimi")).rejects.toBeInstanceOf(ShareCodeError);
     const code = await encodeShoppingList(weekList(4, "kaikkiruokainen"));

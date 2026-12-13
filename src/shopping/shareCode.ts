@@ -7,10 +7,14 @@
  * joten siinä ei saa olla Tauri- eikä tietokantariippuvuuksia.
  */
 
+import { FOODS, type Food } from "../diet/foods";
+import { shoppingAmountLabel } from "../diet/planner";
+
 /** Puhelinsovelluksen osoite (GitHub Pages, #107). */
 export const MOBILE_APP_URL = "https://leevi-peltonen.github.io/treenisovellus/";
 
-const VERSION = 1;
+/** Versio 2 (#124) lisää riveille ruoan tunnisteen ja grammat. Versio 1 avautuu yhä. */
+const VERSION = 2;
 const HASH_PREFIX = "#l=";
 
 export interface SharedItem {
@@ -19,6 +23,10 @@ export interface SharedItem {
   amount: string;
   /** Indeksi `groups`-listaan. */
   group: number;
+  /** Ruoan tunniste (`Food.key`), jolla skannattu viivakoodi yhdistetään riviin. Puuttuu version 1 listoista. */
+  foodKey?: string;
+  /** Tarve syötävinä grammoina, sama yksikkö kuin `shoppingList()`. Puuttuu version 1 listoista. */
+  grams?: number;
 }
 
 export interface SharedList {
@@ -34,7 +42,8 @@ interface Wire {
   v: number;
   w: string;
   c: string[];
-  i: [string, string, number][];
+  /** Rivi: nimi, määrä, ryhmä ja versiosta 2 alkaen ruoan tunniste ja grammat. */
+  i: ([string, string, number] | [string, string, number, string, number])[];
 }
 
 /** Virhe, kun koodi ei ole tämän sovelluksen ostoslista. */
@@ -42,7 +51,19 @@ export class ShareCodeError extends Error {}
 
 /** Pakkaa listan base64url-koodiksi. */
 export async function encodeShoppingList(list: SharedList): Promise<string> {
-  const wire: Wire = { v: VERSION, w: list.week, c: list.groups, i: list.items.map((x) => [x.name, x.amount, x.group]) };
+  const wire: Wire = {
+    v: VERSION,
+    w: list.week,
+    c: list.groups,
+    i: list.items.map((x) => {
+      if (x.foodKey === undefined || x.grams === undefined) return [x.name, x.amount, x.group];
+      const grams = Math.round(x.grams);
+      // Sovelluksen omien ruokien määrä lasketaan puhelimessa uudelleen, mikä pitää QR-koodin pienenä.
+      const food = FOOD_BY_KEY.get(x.foodKey);
+      const amount = food && shoppingAmountLabel(food, grams) === x.amount ? "" : x.amount;
+      return [x.name, amount, x.group, x.foodKey, grams];
+    }),
+  };
   const bytes = new TextEncoder().encode(JSON.stringify(wire));
   return toBase64Url(await transform(bytes, new CompressionStream("deflate-raw")));
 }
@@ -59,8 +80,12 @@ export async function decodeShoppingList(code: string): Promise<SharedList> {
   if (!isObject(wire)) throw new ShareCodeError("Koodi ei ole ostoslista.");
   if (typeof wire.v === "number" && wire.v > VERSION)
     throw new ShareCodeError("Lista on tehty uudemmalla sovellusversiolla. Päivitä puhelinsovellus avaamalla se verkossa.");
-  if (wire.v !== VERSION || !isWire(wire)) throw new ShareCodeError("Koodi ei ole ostoslista.");
-  return { week: wire.w, groups: wire.c, items: wire.i.map(([name, amount, group]) => ({ name, amount, group })) };
+  if ((wire.v !== 1 && wire.v !== VERSION) || !isWire(wire)) throw new ShareCodeError("Koodi ei ole ostoslista.");
+  return {
+    week: wire.w,
+    groups: wire.c,
+    items: wire.i.map((r) => (r.length === 5 ? { name: r[0], amount: r[1] || amountFor(r[3], r[4]), group: r[2], foodKey: r[3], grams: r[4] } : { name: r[0], amount: r[1], group: r[2] })),
+  };
 }
 
 /** Koko linkki, joka laitetaan QR-koodiin. */
@@ -77,6 +102,13 @@ export function codeFromText(text: string): string | null {
   const at = t.indexOf(HASH_PREFIX);
   const code = at >= 0 ? t.slice(at + HASH_PREFIX.length) : t;
   return /^[A-Za-z0-9_-]{8,}$/.test(code) ? code : null;
+}
+
+const FOOD_BY_KEY = new Map<string, Food>(FOODS.map((f) => [f.key, f]));
+
+function amountFor(key: string, grams: number): string {
+  const food = FOOD_BY_KEY.get(key);
+  return food ? shoppingAmountLabel(food, grams) : `${grams} g`;
 }
 
 async function transform(bytes: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
@@ -110,7 +142,7 @@ function isWire(x: Record<string, unknown>): x is Record<string, unknown> & Wire
     i.every(
       (r) =>
         Array.isArray(r) &&
-        r.length === 3 &&
+        (r.length === 3 || (r.length === 5 && typeof r[3] === "string" && typeof r[4] === "number" && r[4] >= 0)) &&
         typeof r[0] === "string" &&
         typeof r[1] === "string" &&
         Number.isInteger(r[2]) &&

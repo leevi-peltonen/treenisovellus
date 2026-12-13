@@ -111,6 +111,8 @@ Tietokanta tallentuu kansioon `%APPDATA%\fi.leevi.treenisovellus\treeni.db`.
 10. ✅ Puhelinsovellus: viikon ostoslista iPhonessa, siirto QR-koodilla
 11. ✅ Selkeämpi käyttöliittymä: Tänään-koti, asetukset ⚙-sivulla, neljä päävälilehteä, muokkaustyökalut napin takana,
     leveällä näytöllä keskitetty sisältö, lisää sarakkeita ja automaattinen näkymän koko
+12. 🚧 Viivakoodit ja kotivarasto: skannaus kaupassa ruksii ostoslistan ✅, salattu pilvisynkka (GitHub Gist)
+    ja kotivarasto, joka lyhentää ostoslistaa
 
 ## 3D-animaatiot
 
@@ -297,5 +299,14 @@ sovelluksella.
 - Puhelimessa tuotteet ruksitaan napautuksella, kerätyt voi piilottaa ja omia tuotteita (esim. maito) voi
   lisätä. Kun saman viikon lista tuodaan uudelleen, ruksit ja omat tuotteet säilyvät. Yli neljä viikkoa
   vanhat listat poistuvat itsestään.
+- **Skannaus kaupassa:** Skannaa-napin takana kamera lukee myös tuotteiden viivakoodit (EAN-13/EAN-8)
+  `barcode-detector`-kirjastolla (zxing-wasm, wasm-tiedosto tarjoillaan sovelluksen omasta osoitteesta ja
+  toimii ilman nettiä). Kun tuote laitetaan koriin ja skannataan, listan rivi saa edistymisen (esim. 1/2)
+  ja ruksitaan, kun kaikki pakkaukset on skannattu. Peru-nappi peruu viimeisen skannauksen.
+- **Uusi viivakoodi** opitaan kerran (`mobile/src/barcode.ts`, `localStorage`-avain `viivakoodit.v1`):
+  Open Food Facts ehdottaa nimeä, ja valitaan vastaava ruoka sekä pakkauksen syötävät grammat
+  (oletus ruoan kauppapakkauksesta). Ei-ruoan voi yhdistää omaan tuotteeseen. Kaupan omille
+  2-alkuisille koodeille (punnitut tuotteet) kysytään ruoka ja paino joka kerta.
+- Siirtomuodon versio 2 kuljettaa riveillä ruoan tunnisteen ja grammat; puhelin avaa myös version 1 listat.
 - Kehitys: `npm run dev:mobile` → http://localhost:1430/treenisovellus/. Service worker (offline) on
   käytössä vain buildissa: `npm run build:mobile` ja `npx vite preview -c vite.mobile.config.ts`.

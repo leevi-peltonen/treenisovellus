@@ -18,7 +18,8 @@ import {
 import { oneOf } from "../../parse";
 import { macrosFor, searchFoods, type Food, type Macros } from "../../diet/foods";
 import type { NewEntry } from "../../diet/repo";
-import type { PlannedMeal } from "../../diet/planner";
+import { recipeAmountLabel, type PlannedMeal } from "../../diet/planner";
+import { WEEKDAY_SHORT, isoWeekday } from "../../training/dates";
 import { fmtNum } from "../../training/format";
 import { NumInput } from "../training/shared";
 
@@ -409,3 +410,36 @@ export const fromPlan = (date: string, m: PlannedMeal): NewEntry[] =>
     grams: it.grams,
     planMeal: m.meal.key,
   }));
+
+/**
+ * Satsiruoan lyhyt kuvaus (#121): kokkauskerralla montako ateriaa satsi riittää, tähteellä
+ * mistä se on peräisin. Muille aterioille null.
+ */
+export function batchNote(m: PlannedMeal, date: string): string | null {
+  const b = m.batch;
+  if (!b) return null;
+  const what = b.multiplier > 1 ? `${b.multiplier} × ${b.label}` : b.label;
+  if (b.cook) return `Kokkaa ${what}, riittää ${b.meals} ateriaksi${b.spare > 0 ? ` (+${b.spare} pakkaseen)` : ""}`;
+  const when = b.cookDate === date ? "" : `${WEEKDAY_SHORT[isoWeekday(b.cookDate) - 1]} `;
+  return `Tähde: ${when}${SLOT_LABELS[b.cookSlot].toLowerCase()} (${b.index}/${b.meals})`;
+}
+
+/** Kokkauskerran koko satsin ainekset ja oma osuus. */
+export function BatchDetails({ m }: { m: PlannedMeal }) {
+  const b = m.batch;
+  if (!b?.cook) return null;
+  return (
+    <details className="batch-details">
+      <summary>Koko satsin ainekset</summary>
+      <ul className="plan-items">
+        {b.pot.map((it) => (
+          <li key={it.food.key}>
+            <span>{it.food.name}</span>
+            <span className="sub">{recipeAmountLabel(it.food, it.grams)}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="hint-text">Oma annoksesi on noin {fmtNum(b.share * 100, 0)} % satsista. Tähteet tulevat suunnitelmaan seuraaville aterioille.</p>
+    </details>
+  );
+}

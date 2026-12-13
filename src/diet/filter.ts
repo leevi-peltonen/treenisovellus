@@ -76,25 +76,30 @@ export function substituteFor(food: Food, f: FoodFilter): Food | undefined {
  */
 const swapGrams = (from: Food, to: Food, g: number) => g * Math.min(1.5, Math.max(2 / 3, from.kcal / to.kcal));
 
-/** Ateria rajoitusten mukaan muokattuna, tai null jos jollekin ruoalle ei löydy korvaajaa. */
+/** Ateria rajoitusten mukaan muokattuna, tai null jos jollekin ruoalle ei löydy korvaajaa. Satsin resepti muokataan samoin. */
 export function adaptMeal(meal: MealDef, f: FoodFilter): MealDef | null {
-  const items = new Map<string, number>();
   const swaps: Swap[] = [];
-  for (const [key, g] of meal.items) {
+  const subs = new Map<string, Food>();
+  for (const [key] of [...meal.items, ...(meal.pot?.items ?? [])]) {
     const food = builtinFood(key)!;
-    let use = food;
-    let grams = g;
-    if (excludedBy(food, f)) {
-      const sub = substituteFor(food, f);
-      if (!sub) return null;
-      swaps.push({ from: key, to: sub.key });
-      use = sub;
-      grams = swapGrams(food, sub, g);
-    }
-    // Korvaaja voi olla jo aterialla (esim. skyr → raejuusto), jolloin määrät yhdistetään.
-    items.set(use.key, (items.get(use.key) ?? 0) + grams);
+    if (subs.has(key) || !excludedBy(food, f)) continue;
+    const sub = substituteFor(food, f);
+    if (!sub) return null;
+    subs.set(key, sub);
+    swaps.push({ from: key, to: sub.key });
   }
-  return swaps.length ? { ...meal, items: [...items].map(([k, g]) => [k, Math.round(g)]), swaps } : meal;
+  if (!swaps.length) return meal;
+  const adapt = (list: [string, number][]): [string, number][] => {
+    const items = new Map<string, number>();
+    for (const [key, g] of list) {
+      const sub = subs.get(key);
+      const use = sub?.key ?? key;
+      // Korvaaja voi olla jo aterialla (esim. skyr → raejuusto), jolloin määrät yhdistetään.
+      items.set(use, (items.get(use) ?? 0) + (sub ? swapGrams(builtinFood(key)!, sub, g) : g));
+    }
+    return [...items].map(([k, g]) => [k, Math.round(g)]);
+  };
+  return { ...meal, items: adapt(meal.items), pot: meal.pot && { ...meal.pot, items: adapt(meal.pot.items) }, swaps };
 }
 
 /** Korvausten kuvaus käyttäjälle, esim. "Banaani → Päärynä". */

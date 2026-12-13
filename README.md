@@ -250,6 +250,12 @@ ja painoindeksistä, joten ne ovat valmiiksi valittuina.
   ruoat pois sekä rastittaa allergeeneja ja yksittäisiä ruokia, joita ei syö. Suunnitelma korvaa ne saman
   korvausryhmän ruoalla, jonka makrojakauma on lähimpänä (esim. lohi → seiti, banaani → omena). Jos
   korvaajaa ei ole, ateriaa ei ehdoteta. Asetus tallentuu settings-tauluun (`diet.filter`).
+- **Satsiruoat ja talous** (`src/diet/household.ts`, satsiketju `planner.ts`:ssa): lämpimillä ruoilla on
+  vuoan tai kattilan resepti kaupan pakkauskoista (`pot` tiedostossa `meals.ts`, pakkaukset `PACKS`
+  tiedostossa `foods.ts`). Sovellus kokkaa satsin noin kahdeksi päiväksi koko taloudelle (tarvittaessa
+  tuplana), ja tähteet täyttävät seuraavat lounaat ja päivälliset. Talouden muut syöjät ja satsiaterioiden
+  valinta ovat Asetukset → Ruokavalio -ryhmässä (`diet.household`). Ostoslistalla satsi on kerran koko
+  talouden määränä ja pakkauksina myytävät ruoat pakkauksina.
 - **Elintarvikkeet** (`src/diet/foods.ts`): noin sata yleistä elintarviketta, ravintoarvot per 100 g.
   Omia elintarvikkeita voi lisätä pakkauksen tiedoista. Lisäksi haussa on Finelin (THL) koko aineisto,
   noin 4 000 elintarviketta (`src/diet/fineli.ts`, data `src/data/fineli.json`, lisenssi CC BY 4.0).

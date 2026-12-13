@@ -6,7 +6,8 @@ import { ALLERGENS, FOODS, builtinFood, macrosFor, searchFoods } from "./foods";
 import { fineliFoods, type FineliData } from "./fineli";
 import fineliData from "../data/fineli.json";
 import { MEALS, mealByKey } from "./meals";
-import { amountLabel, candidatesFor, filterEffect, mealIsVeg, planDay, roundGrams, shoppingList } from "./planner";
+import { amountLabel, candidatesFor, filterEffect, mealIsVeg, planDay, potMacros, roundGrams, shoppingAmountLabel, shoppingList, type BatchContext, type DayPlan } from "./planner";
+import { DEFAULT_HOUSEHOLD, parseHousehold, serializeHousehold, type Household } from "./household";
 import { NO_FILTER, adaptMeal, excludedBy, parseFilter, serializeFilter, substituteFor, swapLabels, type FoodFilter } from "./filter";
 import { adaptiveChange, estimateExpenditure, movingAverage, suggestAdjustment, weeklyTrend, type WeightEntry } from "./weight";
 import { addDays } from "../training/dates";
@@ -388,5 +389,116 @@ describe("ruokarajoitukset", () => {
     const all: FoodFilter = { avoidPricey: true, allergens: ["maito", "gluteeni"], foods: ["banaani"] };
     for (const r of RHYTHMS[5]) expect(candidatesFor(r.slot, "kaikkiruokainen", all).length, r.slot).toBeGreaterThanOrEqual(2);
     for (const x of foodsIn(week(all, "kaikkiruokainen", 5))) expect(excludedBy(x, all), x.key).toBeNull();
+  });
+});
+
+describe("satsiruoat (#121)", () => {
+  const t = calcTargets(leevi, 2026);
+  const monday = "2026-12-14";
+  const pair: Household = { members: [{ name: "Nainen", kcal: 2000 }], batch: "molemmat" };
+  const ctx = (household: Household, choices: BatchContext["choices"] = new Map()): BatchContext => ({ household, base: t, choices });
+  const week = (c: BatchContext, meals: 3 | 4 | 5 = 4, filter: FoodFilter = NO_FILTER, style: "kaikkiruokainen" | "kasvis" = "kaikkiruokainen") =>
+    Array.from({ length: 7 }, (_, i) => addDays(monday, i)).map((d) => planDay(d, t, meals, style, c.choices.get(d) ?? {}, filter, c));
+  const warm = (plans: DayPlan[]) => plans.flatMap((p) => p.meals.filter((m) => m.slot === "lounas" || m.slot === "paivallinen").map((m) => ({ date: p.date, m })));
+
+  it("tähteet tulevat kokkauskerran satsista, ja kokkauksia on harvemmin kuin aterioita", () => {
+    for (const meals of [3, 4, 5] as const)
+      for (const style of ["kaikkiruokainen", "kasvis"] as const)
+        for (const h of [DEFAULT_HOUSEHOLD, pair]) {
+          const list = warm(week(ctx(h), meals, NO_FILTER, style));
+          const cooks = list.filter((x) => x.m.batch?.cook);
+          expect(cooks.length, `${meals} ${style}`).toBeLessThanOrEqual(5);
+          expect(list.every((x) => x.m.batch), `${meals} ${style}`).toBe(true);
+          let current = list[0].m;
+          for (const { m } of list) {
+            if (m.batch!.cook) current = m;
+            else {
+              expect(m.meal.key).toBe(current.meal.key);
+              expect(m.batch!.cookDate).toBe(current.batch!.cookDate);
+              expect(m.batch!.index).toBeLessThanOrEqual(m.batch!.meals);
+            }
+          }
+          // Samaa ruokaa ei kokata heti uudelleen.
+          for (let i = 1; i < cooks.length; i++) expect(cooks[i].m.meal.key).not.toBe(cooks[i - 1].m.meal.key);
+        }
+  });
+
+  it("riittävyys lasketaan koko talouden tarpeesta", () => {
+    // Makaroonilaatikon vuoka on noin 2 600 kcal: yksin se riittää kolmeksi ateriaksi, kahdelle tuplana neljäksi.
+    const macaroni = (h: Household) =>
+      warm(week(ctx(h, new Map([[monday, { lounas: "makaroonilaatikko" }]]))))[0].m.batch!;
+    expect(potMacros(mealByKey("makaroonilaatikko")!).kcal).toBeGreaterThan(2400);
+    const alone = macaroni(DEFAULT_HOUSEHOLD);
+    const two = macaroni(pair);
+    expect(alone.multiplier).toBe(1);
+    expect(alone.meals).toBeGreaterThanOrEqual(3);
+    expect(two.multiplier).toBe(2);
+    expect(two.meals).toBeGreaterThanOrEqual(3);
+    expect(two.share).toBeLessThan(alone.share);
+    // Vain päivällisillä yksi vuoka riittää kahdelle kahdeksi päiväksi.
+    const dinners = warm(week(ctx({ ...pair, batch: "paivallinen" }, new Map([[monday, { paivallinen: "makaroonilaatikko" }]]))));
+    expect(dinners.find((x) => x.m.slot === "paivallinen")!.m.batch).toMatchObject({ multiplier: 1, meals: 2 });
+    expect(dinners.find((x) => x.m.slot === "lounas")!.m.batch).toBeUndefined();
+  });
+
+  it("ostoslistassa satsi on kerran koko talouden määränä", () => {
+    const plans = week(ctx(pair, new Map([[monday, { lounas: "makaroonilaatikko" }]])));
+    const first = plans[0].meals.find((m) => m.slot === "lounas")!;
+    expect(first.shop).toBe(first.batch!.pot);
+    for (const { m } of warm(plans)) if (!m.batch!.cook) expect(m.shop).toEqual([]);
+    const pasta = (list: { food: { key: string }; grams: number }[]) => list.filter((x) => x.food.key === "pasta").reduce((s, x) => s + x.grams, 0);
+    const pots = warm(plans).filter((x) => x.m.batch!.cook).flatMap((x) => x.m.batch!.pot);
+    const others = plans.flatMap((p) => p.meals.filter((m) => !m.batch).flatMap((m) => m.shop ?? m.items));
+    expect(pasta(shoppingList(plans))).toBe(pasta(pots) + pasta(others));
+    // Oma annos on osa satsista, ei koko satsi.
+    expect(pasta(first.items)).toBeLessThan(pasta(first.batch!.pot) / 2);
+  });
+
+  it("kertaruoka ei kuluta satsia, ja oma satsiruoka aloittaa uuden satsin", () => {
+    const base = warm(week(ctx(pair)));
+    const leftover = base.find((x) => !x.m.batch!.cook && x.m.batch!.index < x.m.batch!.meals)!;
+    // Salaatti tähteen tilalle: satsin tähteet siirtyvät seuraavalle aterialle.
+    const lounasDay = base.find((x) => x.m.slot === "lounas" && !x.m.batch!.cook)!;
+    const withSalad = warm(week(ctx(pair, new Map([[lounasDay.date, { lounas: "kanasalaatti" }]]))));
+    const i = withSalad.findIndex((x) => x.date === lounasDay.date && x.m.slot === "lounas");
+    expect(withSalad[i].m.meal.key).toBe("kanasalaatti");
+    expect(withSalad[i].m.batch).toBeUndefined();
+    expect(withSalad[i].m.shop!.find((x) => x.food.key === "broileri")!.grams).toBeGreaterThan(withSalad[i].m.items.find((x) => x.food.key === "broileri")!.grams);
+    expect(withSalad[i + 1].m.meal.key).toBe(lounasDay.m.meal.key);
+    // Eri satsiruoka tähteen paikalle alkaa uutena satsina.
+    const other = candidatesFor(leftover.m.slot, "kaikkiruokainen").find((m) => m.pot && m.key !== leftover.m.meal.key)!;
+    const changed = warm(week(ctx(pair, new Map([[leftover.date, { [leftover.m.slot]: other.key }]]))));
+    const j = changed.findIndex((x) => x.date === leftover.date && x.m.slot === leftover.m.slot);
+    expect(changed[j].m.batch).toMatchObject({ cook: true });
+    expect(changed[j].m.chosen).toBe(true);
+    expect(changed[j + 1].m.meal.key).toBe(other.key);
+  });
+
+  it("päivä osuu tavoitteeseen, kun satsin annos on kiinteä", () => {
+    for (const meals of [4, 5] as const)
+      for (const p of week(ctx(pair), meals)) expect(Math.abs(p.totals.kcal - t.kcal) / t.kcal, `${meals} ${p.date}`).toBeLessThan(0.08);
+  });
+
+  it("ruokarajoitukset korvaavat ruoat myös satsin reseptissä", () => {
+    const f: FoodFilter = { ...NO_FILTER, allergens: ["gluteeni"] };
+    const plans = week(ctx(pair), 4, f);
+    for (const { m } of warm(plans)) for (const it of m.batch?.pot ?? []) expect(it.food.allergens, it.food.key).not.toContain("gluteeni");
+    const adapted = adaptMeal(mealByKey("makaroonilaatikko")!, f)!;
+    expect(adapted.pot!.items.map(([k]) => k)).not.toContain("pasta");
+  });
+
+  it("ilman satsiruokia suunnitelma on ennallaan", () => {
+    const off = week(ctx({ ...pair, batch: "pois" }));
+    off.forEach((p, i) => expect(p).toEqual(planDay(addDays(monday, i), t, 4, "kaikkiruokainen")));
+  });
+
+  it("pakkaukset ostoslistassa ja talouden asetus", () => {
+    expect(shoppingAmountLabel(builtinFood("jauheliha")!, 600)).toBe("2 × rasia 400 g");
+    expect(shoppingAmountLabel(builtinFood("pasta")!, 1020)).toBe("1 × pussi 400 g");
+    expect(shoppingAmountLabel(builtinFood("pasta")!, 1300)).toBe("2 × pussi 400 g");
+    expect(shoppingAmountLabel(builtinFood("banaani")!, 240)).toBe(amountLabel(builtinFood("banaani")!, 240));
+    expect(parseHousehold(serializeHousehold(pair))).toEqual(pair);
+    expect(parseHousehold("rikki")).toEqual(DEFAULT_HOUSEHOLD);
+    expect(parseHousehold('{"members":[{"name":"X","kcal":99999},{"kcal":"a"}],"batch":"outo"}')).toEqual({ members: [{ name: "X", kcal: 6000 }], batch: "molemmat" });
   });
 });

@@ -4,11 +4,12 @@ import { sumMacros, type Food } from "../../diet/foods";
 import { mealByKey } from "../../diet/meals";
 import { amountLabel, candidatesFor, planDay, type PlannedMeal } from "../../diet/planner";
 import { swapLabels, type FoodFilter } from "../../diet/filter";
+import type { Household } from "../../diet/household";
 import { addEntries, deleteEntries, listDiary, planChoices, setPlanChoice, updateEntry, type DiaryEntry } from "../../diet/repo";
-import { addDays, formatLong, todayIso } from "../../training/dates";
+import { addDays, formatLong, todayIso, weekStart } from "../../training/dates";
 import { fmtNum } from "../../training/format";
 import { NumInput } from "../training/shared";
-import { FoodPicker, MacroBars, MacroLine, fmtKcal, fromPlan } from "./shared";
+import { BatchDetails, FoodPicker, MacroBars, MacroLine, batchNote, fmtKcal, fromPlan } from "./shared";
 
 /** Päiväkirjan rivi: grammojen tai ravintoarvojen muokkaus ja poisto. */
 function EntryRow({ e, onSave, onDelete }: { e: DiaryEntry; onSave: (e: DiaryEntry) => void; onDelete: () => void }) {
@@ -62,26 +63,32 @@ export default function TodayDiet({
   dayKind,
   foods,
   filter,
+  household,
+  base,
 }: {
   profile: CompleteProfile;
   targetsFor: (date: string) => Targets;
   dayKind: (date: string) => "treeni" | "lepo" | null;
   foods: Food[];
   filter: FoodFilter;
+  household: Household;
+  /** Perustavoite ilman treeni- ja lepopäivän vaihtelua, satsiruokien mitoitukseen. */
+  base: Targets;
 }) {
   const [date, setDate] = useState(todayIso());
   const targets = useMemo(() => targetsFor(date), [targetsFor, date]);
   const kind = dayKind(date);
   const [entries, setEntries] = useState<DiaryEntry[]>([]);
-  const [choices, setChoices] = useState<Partial<Record<Slot, string>>>({});
+  // Satsiruoat tarvitsevat viikon valinnat maanantaista asti, koska tähde riippuu kokkauspäivästä.
+  const [weekChoices, setWeekChoices] = useState<Map<string, Partial<Record<Slot, string>>>>(new Map());
   const [picker, setPicker] = useState<Slot | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const [list, ch] = await Promise.all([listDiary(date), planChoices(date, date)]);
+      const [list, ch] = await Promise.all([listDiary(date), planChoices(weekStart(date), date)]);
       setEntries(list);
-      setChoices(ch.get(date) ?? {});
+      setWeekChoices(ch);
       setError(null);
     } catch (e) {
       setError(String((e as Error)?.message ?? e));
@@ -92,7 +99,10 @@ export default function TodayDiet({
     load();
   }, [load]);
 
-  const plan = useMemo(() => planDay(date, targets, mealsPerDayOf(profile), profile.style, choices, filter), [date, targets, profile, choices, filter]);
+  const plan = useMemo(
+    () => planDay(date, targets, mealsPerDayOf(profile), profile.style, weekChoices.get(date) ?? {}, filter, { household, base, choices: weekChoices }),
+    [date, targets, profile, weekChoices, filter, household, base],
+  );
   const eaten = sumMacros(entries);
   const loggedPlanMeals = new Set(entries.filter((e) => e.planMeal).map((e) => `${e.slot}:${e.planMeal}`));
   const isLogged = (m: PlannedMeal) => loggedPlanMeals.has(`${m.slot}:${m.meal.key}`);
@@ -186,6 +196,7 @@ export default function TodayDiet({
                     <div className="planned-head">
                       <span className="eyebrow">{slotEntries.length ? "Suunnitelmassa oli" : "Ehdotus"}</span>
                       <strong>{planned.meal.name}</strong>
+                      {planned.batch && <span className="sub batch-note">{batchNote(planned, date)}</span>}
                       <MacroLine m={planned.totals} />
                       {planned.meal.swaps && (
                         <span className="sub swap-note" title="Ruokarajoitusten takia korvatut ruoat (Asetukset → Ruokavalio)">
@@ -193,6 +204,7 @@ export default function TodayDiet({
                         </span>
                       )}
                     </div>
+                    {planned.batch && <span className="sub">Oma annoksesi:</span>}
                     <ul className="plan-items">
                       {planned.items.map((it) => (
                         <li key={it.food.key}>
@@ -201,6 +213,7 @@ export default function TodayDiet({
                         </li>
                       ))}
                     </ul>
+                    <BatchDetails m={planned} />
                     <div className="row small">
                       <button className="btn primary" onClick={() => run(() => addEntries(fromPlan(date, planned)))}>
                         Söin tämän

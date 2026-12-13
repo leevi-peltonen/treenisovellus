@@ -18,6 +18,18 @@ export interface MealDef {
   items: [string, number][];
   /** Korvatut ruoat, kun ateria on muokattu ruokarajoitusten mukaan. */
   swaps?: Swap[];
+  /**
+   * Satsiruoka: resepti yhdelle vuoalle tai kattilalle kaupan pakkauskoista (ks. `PACKS` tiedostossa
+   * `diet/foods.ts`). Ateriasuunnitelma kokkaa sen kerran, ja tähteet riittävät seuraaville aterioille.
+   */
+  pot?: Pot;
+}
+
+export interface Pot {
+  /** Mikä satsi on, esim. "vuoka" tai "kattila". */
+  label: string;
+  /** [elintarvikkeen avain, grammat] koko satsille. */
+  items: [string, number][];
 }
 
 const AAMU: Slot[] = ["aamupala", "iltapala"];
@@ -87,12 +99,24 @@ export const MEALS: MealDef[] = [
     name: "Broileri, riisi ja wokkivihannekset",
     slots: RUOKA,
     items: [["broileri", 150], ["riisi", 200], ["wokkivihannes", 150], ["rypsioljy", 7]],
+    pot: { label: "pannullinen", items: [["broileri", 680], ["riisi", 1000], ["wokkivihannes", 1000], ["rypsioljy", 30]] },
   },
   {
     key: "jauhelihapasta",
     name: "Jauhelihakastike ja täysjyväpasta",
     slots: RUOKA,
     items: [["jauheliha", 120], ["tajyvapasta", 200], ["tomaattimurska", 150], ["sipuli", 30], ["juusto-17", 15]],
+    pot: { label: "kattila", items: [["jauheliha", 600], ["tajyvapasta", 1000], ["tomaattimurska", 780], ["sipuli", 120], ["juusto-17", 60]] },
+  },
+  {
+    key: "makaroonilaatikko",
+    name: "Makaroonilaatikko ja kurkku",
+    slots: RUOKA,
+    items: [["pasta", 250], ["jauheliha", 75], ["maito-kevyt", 150], ["kananmuna", 30], ["sipuli", 15], ["juusto-17", 12], ["kurkku", 60]],
+    pot: {
+      label: "vuoka",
+      items: [["pasta", 1000], ["jauheliha", 300], ["maito-kevyt", 600], ["kananmuna", 120], ["sipuli", 60], ["juusto-17", 50], ["kurkku", 240]],
+    },
   },
   {
     key: "lohi-peruna",
@@ -105,24 +129,28 @@ export const MEALS: MealDef[] = [
     name: "Broileri, bataatti ja parsakaali",
     slots: RUOKA,
     items: [["broileri", 140], ["bataatti", 250], ["parsakaali", 150], ["oliivioljy", 7]],
+    pot: { label: "pellillinen", items: [["broileri", 680], ["bataatti", 1000], ["parsakaali", 800], ["oliivioljy", 30]] },
   },
   {
     key: "tofu-kikhernecurry",
     name: "Tofu-kikhernecurry ja riisi",
     slots: RUOKA,
     items: [["tofu", 100], ["kikherne", 150], ["tomaattimurska", 150], ["ruokakerma", 50], ["wokkivihannes", 100], ["riisi", 150]],
+    pot: { label: "kattila", items: [["tofu", 500], ["kikherne", 480], ["tomaattimurska", 780], ["ruokakerma", 200], ["wokkivihannes", 500], ["riisi", 1000]] },
   },
   {
     key: "linssikeitto",
     name: "Linssikeitto ja juustoleipä",
     slots: RUOKA,
     items: [["linssit", 200], ["peruna", 100], ["porkkana", 60], ["sipuli", 30], ["tomaattimurska", 100], ["ruisleipa", 35], ["juusto-17", 20]],
+    pot: { label: "kattila", items: [["linssit", 1250], ["peruna", 500], ["porkkana", 240], ["sipuli", 120], ["tomaattimurska", 390], ["ruisleipa", 140], ["juusto-17", 80]] },
   },
   {
     key: "tonnikalapasta",
     name: "Tonnikalapasta",
     slots: RUOKA,
     items: [["tonnikala", 130], ["pasta", 200], ["pastakastike", 100], ["herne", 50]],
+    pot: { label: "kattila", items: [["tonnikala", 520], ["pasta", 1000], ["pastakastike", 500], ["herne", 250]] },
   },
   {
     key: "kanatortillat",
@@ -135,6 +163,7 @@ export const MEALS: MealDef[] = [
     name: "Porsaanfilee, peruna ja parsakaali",
     slots: RUOKA,
     items: [["possu", 150], ["peruna", 250], ["parsakaali", 150], ["ruokakerma", 40]],
+    pot: { label: "pellillinen", items: [["possu", 600], ["peruna", 1000], ["parsakaali", 600], ["ruokakerma", 200]] },
   },
   {
     key: "tofuwokki",
@@ -147,6 +176,7 @@ export const MEALS: MealDef[] = [
     name: "Kalakeitto ja ruisleipä",
     slots: RUOKA,
     items: [["seiti", 150], ["peruna", 200], ["porkkana", 60], ["sipuli", 30], ["ruokakerma", 60], ["ruisleipa", 35]],
+    pot: { label: "kattila", items: [["seiti", 800], ["peruna", 1000], ["porkkana", 240], ["sipuli", 120], ["ruokakerma", 200], ["ruisleipa", 140]] },
   },
   {
     key: "kanasalaatti",
@@ -159,12 +189,14 @@ export const MEALS: MealDef[] = [
     name: "Lihapullat, peruna ja kurkku",
     slots: RUOKA,
     items: [["lihapullat", 150], ["peruna", 250], ["kurkku", 60]],
+    pot: { label: "satsi", items: [["lihapullat", 800], ["peruna", 1000], ["kurkku", 240]] },
   },
   {
     key: "soijabolognese",
     name: "Soijabolognese ja täysjyväpasta",
     slots: RUOKA,
     items: [["soijarouhe", 40], ["tajyvapasta", 200], ["tomaattimurska", 150], ["sipuli", 30], ["juusto-17", 15]],
+    pot: { label: "kattila", items: [["soijarouhe", 200], ["tajyvapasta", 1000], ["tomaattimurska", 780], ["sipuli", 120], ["juusto-17", 60]] },
   },
   {
     key: "pihvi-peruna",
